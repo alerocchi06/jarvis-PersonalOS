@@ -1,0 +1,629 @@
+/* ---------- Dieta (Salute) — la scheda del nutrizionista, non un dato
+   che cambia da solo: colazione/spuntini fissi, pranzo/cena del giorno,
+   il resto (sostituzioni, alimenti per colore) a scomparsa perché è
+   materiale di consultazione, non qualcosa da leggere ogni volta. ---------- */
+:is(#card-salute, .dieta-spesa) .diet-plan { margin-top: 4px; display: flex; flex-direction: column; }
+/* Chiusi, i due contenitori (dieta, lista) restavano nel flusso vuoti e la
+   scheda mostrava un buco di due spaziature tra le pillole e i riquadri. */
+:is(#card-salute, .dieta-spesa) .diet-plan:empty { display: none; }
+/* Sempre affiancati, mai uno sopra l'altro (anche stretti, su telefono):
+   metà larghezza ciascuno, il testo si accorcia con "…" se non ci sta —
+   prima "flex-wrap: wrap" li impilava appena i due insieme superavano la
+   larghezza della scheda. */
+:is(#card-salute, .dieta-spesa, #card-banca) .diet-toggles-row { display: flex; flex-wrap: nowrap; gap: 8px; margin-top: 4px; }
+:is(#card-salute, .dieta-spesa, #card-banca) .diet-toggles-row .diet-toggle { align-self: auto; flex: 1 1 0; min-width: 0; }
+/* Stessa pillola del toggle storico sopra — un solo linguaggio per ogni
+   "menu a scomparsa" della app, non ognuno con il suo stile. */
+:is(#card-salute, .dieta-spesa, #card-banca) .diet-toggle {
+  appearance: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  background: var(--bg-sunken); border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-dim); font-family: inherit; font-size: 11.5px; font-weight: 600;
+  padding: 5px 12px; align-self: flex-start;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+:is(#card-salute, .dieta-spesa, #card-banca) .diet-toggle:hover { color: var(--text); border-color: var(--border-strong); }
+:is(#card-salute, .dieta-spesa, #card-banca) .diet-toggle svg {
+  width: 12px; height: 12px; flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+:is(#card-salute, .dieta-spesa, #card-banca) .diet-toggle.open svg { transform: rotate(180deg); }
+:is(#card-salute, .dieta-spesa) .diet-plan-body {
+  display: flex; flex-direction: column; gap: 8px; margin-top: 8px;
+  padding: 10px 12px; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: var(--fs-sm); line-height: 1.5; color: var(--text-dim);
+}
+:is(#card-salute, .dieta-spesa) .diet-target { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: var(--fs-sm); color: var(--text-dim); }
+:is(#card-salute, .dieta-spesa) .diet-target strong { color: var(--text); font-family: var(--font-mono); }
+:is(#card-salute, .dieta-spesa) .diet-today-head { font-weight: 600; color: var(--text); margin-top: 2px; }
+:is(#card-salute, .dieta-spesa) .diet-gym-badge { font-weight: 400; color: var(--text-dim); }
+:is(#card-salute, .dieta-spesa) .diet-meal { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+:is(#card-salute, .dieta-spesa) .diet-meal strong { color: var(--text); }
+:is(#card-salute, .dieta-spesa) .diet-meal-log-btn {
+  appearance: none; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-dim);
+  font-family: inherit; font-size: 11px; padding: 2px 8px; border-radius: 6px; cursor: pointer; flex-shrink: 0;
+}
+:is(#card-salute, .dieta-spesa) .diet-meal-log-btn:disabled { opacity: 0.6; cursor: default; }
+/* Registrato: spunta verde piena, non un bottone spento — si distingue
+   da "Registra" anche di sfuggita. */
+:is(#card-salute, .dieta-spesa) .diet-meal-log-btn.done { opacity: 1; background: rgba(70,209,137,0.18); color: var(--green); border-color: rgba(70,209,137,0.4); }
+:is(#card-salute, .dieta-spesa) .diet-notes { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; }
+/* Stessa riga di .diet-meal (nome + pulsante a destra) — un farmaco si
+   "registra" allo stesso modo di un pasto, non è solo testo da leggere. */
+/* Stesso linguaggio di .bar-row: rosa finché non è presa, verde quando
+   lo è — un colpo d'occhio sulle medicine di oggi, non solo il testo
+   barrato. */
+:is(#card-salute, .dieta-spesa) .diet-medicine {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--text-faint); font-size: 11.5px;
+  padding: 7px 10px; border-radius: var(--radius-sm); border-left: 3px solid var(--pink);
+  background: color-mix(in srgb, var(--pink) 6%, var(--bg-sunken));
+}
+:is(#card-salute, .dieta-spesa) .diet-medicine.taken {
+  border-left-color: var(--green); background: color-mix(in srgb, var(--green) 6%, var(--bg-sunken));
+}
+:is(#card-salute, .dieta-spesa) .diet-extra { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+:is(#card-salute, .dieta-spesa) .diet-extra-block strong { display: block; color: var(--text); margin-bottom: 3px; }
+:is(#card-salute, .dieta-spesa) .diet-extra-block ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; }
+:is(#card-salute, .dieta-spesa) .diet-extra-block p { margin: 0; }
+:is(#card-salute, .dieta-spesa) .diet-extra-block p.dim { color: var(--text-faint); font-size: var(--fs-xs); margin-top: 4px; }
+
+/* Palestra della settimana — un tocco per giorno, cambia colazione/spuntino
+   del giorno (vedi lib/dietPlan.js), non un promemoria: si imposta quando
+   si vuole, si legge quando serve. A scomparsa come il resto: non serve
+   vederla ogni volta che si apre la dieta, solo quando la si aggiorna. */
+:is(#card-salute, .dieta-spesa) .diet-gym-schedule {
+  padding: 8px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  display: flex; flex-direction: column;
+}
+:is(#card-salute, .dieta-spesa) .diet-gym-schedule-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; margin-top: 6px; }
+:is(#card-salute, .dieta-spesa) .diet-gym-schedule-row { display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-xs); color: var(--text-dim); }
+:is(#card-salute, .dieta-spesa) .diet-gym-schedule-row select {
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: 11.5px; padding: 4px 6px;
+}
+
+/* Dieta non ancora caricata, o aggiornabile con una nuova — stesso
+   linguaggio di scansione già usato in Nutrizione/Spese (fotocamera +
+   testo), niente di nuovo da imparare. */
+:is(#card-salute, .dieta-spesa) .diet-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+:is(#card-salute, .dieta-spesa) .diet-scan-btn {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  background: var(--accent); color: var(--ink); font-weight: 600; font-size: var(--fs-sm);
+  padding: 7px 12px; border-radius: 8px;
+}
+:is(#card-salute, .dieta-spesa) .diet-scan-btn.small { background: var(--bg-card); color: var(--text-dim); border: 1px solid var(--border); font-weight: 500; padding: 5px 10px; }
+:is(#card-salute, .dieta-spesa) .diet-scan-btn.disabled { opacity: 0.6; pointer-events: none; }
+:is(#card-salute, .dieta-spesa) .diet-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+/* Ora è un <button> (era uno <span onClick>, irraggiungibile da
+   tastiera) — reset dell'aspetto nativo, altezza minima 24px per il
+   target di tocco. */
+:is(#card-salute, .dieta-spesa) .diet-remove-link {
+  appearance: none; border: none; background: none; font-family: inherit;
+  color: var(--text-faint); font-size: var(--fs-xs); cursor: pointer;
+  min-height: 24px; display: inline-flex; align-items: center;
+}
+:is(#card-salute, .dieta-spesa) .diet-remove-link:hover { color: var(--red); }
+
+/* Lista della spesa — generata dalla dieta della settimana (pulsante,
+   mai da sola), resta lì spuntabile finché non se ne genera una nuova,
+   così si può controllare anche dopo essere tornati dal supermercato. */
+:is(#card-salute, .dieta-spesa) .shopping-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+:is(#card-salute, .dieta-spesa) .shopping-items li { display: flex; align-items: center; gap: 8px; }
+/* Intestazione di reparto: la lista si legge per corsia del supermercato
+   (frutta e verdura, carne e pesce…), non nell'ordine di uscita del
+   modello. Stesso registro delle altre etichette piccole in maiuscolo. */
+:is(#card-salute, .dieta-spesa) .shopping-items li.shopping-group {
+  margin-top: 8px; font-size: var(--fs-2xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-faint);
+}
+:is(#card-salute, .dieta-spesa) .shopping-items li.shopping-group:first-child { margin-top: 0; }
+:is(#card-salute, .dieta-spesa) .shopping-items li.bought .shopping-item-name,
+:is(#card-salute, .dieta-spesa) .shopping-items li.bought .shopping-item-qty { text-decoration: line-through; color: var(--text-faint); }
+/* Stesso rimbalzo dell'abitudine spuntata — riparte solo quando la riga
+   diventa "comprata" (mai a un re-render a parità di stato). */
+:is(#card-salute, .dieta-spesa) .shopping-items li.bought .shopping-item-check {
+  animation: habit-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(#card-salute, .dieta-spesa) .shopping-items li.bought .shopping-item-check { animation: none; }
+}
+:is(#card-salute, .dieta-spesa) .shopping-item-check { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; cursor: pointer; }
+:is(#card-salute, .dieta-spesa) .shopping-item-check input[type="checkbox"] { flex-shrink: 0; }
+:is(#card-salute, .dieta-spesa) .shopping-item-name { color: var(--text); }
+:is(#card-salute, .dieta-spesa) .shopping-item-qty { color: var(--text-faint); font-size: var(--fs-xs); white-space: nowrap; }
+/* "Ce l'ho": la voce non va comprata perché è già in casa — un tocco,
+   al posto della vecchia dispensa con quantità e consumo a settimana.
+   Da attiva diventa un'etichetta "in casa" accanto al nome; un altro
+   tocco la rimette in lista. */
+:is(#card-salute, .dieta-spesa) .shopping-item-stock {
+  appearance: none; border: 1px solid var(--border); background: none; font-family: inherit;
+  color: var(--text-faint); cursor: pointer; font-size: var(--fs-2xs); flex-shrink: 0;
+  padding: 2px 7px; border-radius: 999px; min-height: 24px;
+}
+:is(#card-salute, .dieta-spesa) .shopping-item-stock:hover { color: var(--text); border-color: var(--text-faint); }
+:is(#card-salute, .dieta-spesa) .shopping-item-stock.active { color: var(--orange); border-color: var(--orange); }
+/* "Ne ho già un po'" (haveAmount) — un numero, non un tocco come "ce
+   l'ho": la voce resta da comprare, solo per la differenza. */
+:is(#card-salute, .dieta-spesa) .shopping-item-have {
+  appearance: none; border: 1px solid var(--border); background: none; font-family: inherit;
+  color: var(--text-faint); cursor: pointer; font-size: var(--fs-2xs); flex-shrink: 0;
+  padding: 2px 7px; border-radius: 999px; min-height: 24px;
+}
+:is(#card-salute, .dieta-spesa) .shopping-item-have:hover { color: var(--text); border-color: var(--text-faint); }
+:is(#card-salute, .dieta-spesa) .shopping-item-have.active { color: var(--teal); border-color: var(--teal); }
+:is(#card-salute, .dieta-spesa) .shopping-item-have-edit { display: inline-flex; flex-shrink: 0; }
+:is(#card-salute, .dieta-spesa) .shopping-item-have-edit input {
+  width: 64px; background: var(--bg-sunken-2); border: 1px solid var(--accent); border-radius: 999px;
+  color: var(--text); font-family: inherit; font-size: var(--fs-2xs); padding: 2px 8px; min-height: 24px;
+}
+/* Ora è un <button> (era uno <span onClick>) — reset dell'aspetto
+   nativo, min-width/height 24px per il target di tocco, simbolo "✕"
+   invariato. */
+:is(#card-salute, .dieta-spesa) .shopping-item-remove {
+  appearance: none; border: none; background: none; font-family: inherit;
+  color: var(--text-faint); cursor: pointer; font-size: var(--fs-xs); flex-shrink: 0;
+  min-width: 24px; min-height: 24px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+:is(#card-salute, .dieta-spesa) .shopping-item-remove:hover { color: var(--red); }
+:is(#card-salute, .dieta-spesa) .shopping-add-form { display: flex; gap: 6px; margin-top: 4px; }
+:is(#card-salute, .dieta-spesa) .shopping-add-form input {
+  flex: 1; min-width: 0; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text); font-family: inherit; font-size: 12.5px; padding: 6px 8px;
+}
+:is(#card-salute, .dieta-spesa) .shopping-add-form button {
+  appearance: none; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-dim);
+  font-family: inherit; font-size: var(--fs-md); padding: 4px 10px; border-radius: var(--radius-sm); cursor: pointer;
+}
+/* Registrare la spesa fatta resta un gesto a parte dallo spuntare gli
+   articoli — carta o contanti si sceglie qui, mai indovinato. */
+:is(#card-salute, .dieta-spesa) .shopping-expense-form { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+:is(#card-salute, .dieta-spesa) .shopping-expense-form input {
+  flex: 1 1 120px; min-width: 0; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text); font-family: inherit; font-size: 12.5px; padding: 6px 8px;
+}
+:is(#card-salute, .dieta-spesa) .shopping-expense-payment { display: flex; gap: 4px; flex-shrink: 0; }
+:is(#card-salute, .dieta-spesa) .shopping-expense-payment button {
+  appearance: none; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text-dim);
+  font-family: inherit; font-size: 11.5px; padding: 6px 10px; border-radius: var(--radius-sm); cursor: pointer;
+}
+:is(#card-salute, .dieta-spesa) .shopping-expense-payment button.active { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+:is(#card-salute, .dieta-spesa) .shopping-expense-submit {
+  flex: 1 1 100%; appearance: none; border: none; background: var(--accent); color: var(--ink);
+  font-family: inherit; font-size: 12.5px; font-weight: 600; padding: 7px 10px; border-radius: var(--radius-sm); cursor: pointer;
+}
+:is(#card-salute, .dieta-spesa) .shopping-expense-submit:disabled { opacity: 0.6; cursor: default; }
+
+/* ---------- Obiettivi ---------- */
+/* Unica scheda con un accento diverso dal blu di Jarvis — l'oro segna i
+   traguardi, si distingue apposta dal resto (come nel riferimento). */
+#card-obiettivi { border-color: rgba(251,191,36,0.2); }
+#card-obiettivi .card-title svg { background: rgba(251,191,36,0.16); color: var(--orange); }
+#card-obiettivi .goal-group { display: flex; flex-direction: column; gap: 6px; }
+#card-obiettivi .goal-add-toggle {
+  appearance: none; border: none; background: none; padding: 0; font-family: inherit;
+  font-size: var(--fs-xs); color: var(--text-dim); cursor: pointer;
+}
+#card-obiettivi .goal-add-toggle:hover { color: var(--text); }
+#card-obiettivi .goal-row { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); padding: 4px 0; }
+#card-obiettivi .goal-remove { opacity: 0.45; cursor: pointer; color: var(--text-faint); font-size: var(--fs-xs); padding: 2px 4px; }
+#card-obiettivi .goal-row:hover .goal-remove { opacity: 1; }
+#card-obiettivi .goal-add-row { display: flex; gap: 4px; margin-top: 4px; }
+#card-obiettivi .goal-add {
+  flex: 1; min-width: 0; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: var(--fs-sm); padding: 6px 8px;
+}
+#card-obiettivi .goal-add-target { width: 74px; flex-shrink: 0; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-family: inherit; font-size: var(--fs-sm); padding: 6px 8px; }
+#card-obiettivi .goal-savings-toggle {
+  appearance: none; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text-dim);
+  border-radius: 6px; width: 28px; flex-shrink: 0; font-weight: 700; font-size: var(--fs-sm); cursor: pointer;
+}
+#card-obiettivi .goal-savings-toggle.active { background: rgba(251,191,36,0.16); border-color: rgba(251,191,36,0.4); color: var(--orange); }
+/* L'obiettivo di risparmio non ha una spunta — è una barra che segue da
+   sola il patrimonio, non una promessa che chiudi tu. Stesso linguaggio
+   di .bar-row: un filo colorato a sinistra, oro finché si risparmia,
+   verde quando il traguardo è raggiunto. */
+#card-obiettivi .goal-row.savings {
+  flex-direction: column; align-items: stretch; padding: 8px 10px; border-radius: var(--radius-sm);
+  border-left: 3px solid var(--orange); background: color-mix(in srgb, var(--orange) 6%, var(--bg-sunken));
+}
+#card-obiettivi .goal-row.savings.done {
+  border-left-color: var(--green); background: color-mix(in srgb, var(--green) 7%, var(--bg-sunken));
+}
+#card-obiettivi .goal-savings { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+#card-obiettivi .goal-savings-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#card-obiettivi .goal-savings-text { font-size: var(--fs-md); }
+#card-obiettivi .goal-savings-bar { height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; }
+#card-obiettivi .goal-savings-fill { height: 100%; background: var(--orange); border-radius: 3px; transition: width 0.2s; }
+#card-obiettivi .goal-savings-nums { font-size: var(--fs-xs); font-family: var(--font-mono); color: var(--text-dim); display: flex; align-items: center; gap: 10px; }
+#card-obiettivi .goal-savings-projection { font-size: var(--fs-xs); color: var(--text-faint); }
+#card-obiettivi .goal-sparkline { margin-left: auto; }
+
+/* ---------- Debiti e crediti ---------- */
+#card-finanze .debt-toggle-head { cursor: pointer; user-select: none; }
+#card-finanze .debt-summary { font-size: 11.5px; }
+#card-finanze .debt-caret { font-size: var(--fs-2xs); color: var(--text-faint); transition: transform 0.15s; }
+#card-finanze .debt-caret.open { transform: rotate(180deg); }
+#card-finanze .debt-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+/* [hidden] da solo perde contro il display:flex qui sopra (stessa
+   specificità, questa regola viene dopo nel foglio) — va detto di
+   nuovo, esplicitamente, per la lista a scomparsa. */
+#card-finanze .debt-list[hidden] { display: none; }
+/* Stesso linguaggio di .bar-row: verde per chi ti deve, rosso per chi devi
+   tu — a colpo d'occhio senza dover leggere il segno dell'importo. */
+#card-finanze .debt-row {
+  display: flex; align-items: center; justify-content: space-between; padding: 8px 10px;
+  background: var(--bg-sunken); border-radius: var(--radius-sm); border-left: 3px solid var(--border-strong);
+}
+#card-finanze .debt-row.credit { border-left-color: var(--green); background: color-mix(in srgb, var(--green) 7%, var(--bg-sunken)); }
+#card-finanze .debt-row.debit { border-left-color: var(--red); background: color-mix(in srgb, var(--red) 7%, var(--bg-sunken)); }
+#card-finanze .debt-info { display: flex; flex-direction: column; gap: 2px; }
+#card-finanze .debt-name { font-size: 12.5px; }
+#card-finanze .debt-when { font-size: 11px; color: var(--text-faint); }
+#card-finanze .debt-amount { font-family: var(--font-mono); font-size: 14.5px; font-weight: 700; }
+#card-finanze .debt-history {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 6px 10px 8px 16px; margin-top: -2px;
+  border-left: 2px solid var(--border);
+}
+#card-finanze .debt-history-row { display: flex; flex-direction: column; gap: 1px; padding: 4px 0; }
+#card-finanze .debt-history-main { display: flex; gap: 8px; align-items: baseline; font-family: var(--font-mono); font-size: 11.5px; }
+#card-finanze .debt-history-meta { font-size: var(--fs-2xs); color: var(--text-faint); }
+#card-finanze .debt-reminder-btn {
+  appearance: none; border: 1px dashed var(--border); background: transparent; color: var(--text-dim);
+  font-family: inherit; font-size: var(--fs-xs); padding: 6px 8px; border-radius: 6px; cursor: pointer; margin-top: 4px;
+}
+#card-finanze .debt-reminder-btn:hover { background: var(--bg-card-hover); color: var(--text); }
+#card-finanze .debt-delete-btn {
+  appearance: none; border: 1px dashed var(--border); background: transparent; color: var(--text-faint);
+  font-family: inherit; font-size: var(--fs-xs); padding: 6px 8px; border-radius: 6px; cursor: pointer; margin-top: 4px;
+}
+#card-finanze .debt-delete-btn:hover { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.4); color: var(--red); }
+#card-finanze .debt-delete-btn:disabled { opacity: 0.5; cursor: default; }
+#card-finanze .debt-reminder-panel {
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 8px 10px; margin-top: 4px; display: flex; flex-direction: column; gap: 6px;
+}
+#card-finanze .debt-reminder-text { font-size: var(--fs-sm); line-height: 1.5; color: var(--text); white-space: pre-wrap; }
+#card-finanze .debt-reminder-panel button {
+  align-self: flex-start; appearance: none; border: none; background: var(--accent); color: var(--ink);
+  font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 6px; cursor: pointer;
+}
+#card-finanze .debt-reminder-actions { display: flex; align-items: center; gap: 8px; }
+#card-finanze .debt-reminder-wa {
+  font-size: 11.5px; font-weight: 600; color: var(--green); text-decoration: none; cursor: pointer;
+}
+#card-finanze .debt-reminder-wa:hover { text-decoration: underline; }
+#card-finanze .debt-form { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
+#card-finanze .debt-form-row { display: flex; gap: 6px; }
+#card-finanze .debt-form input, #card-finanze .debt-form select {
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: 11.5px; padding: 6px 8px; min-width: 0;
+}
+#card-finanze .debt-form-row input[type="text"] { flex: 1.4; }
+#card-finanze .debt-form-row input[type="number"] { flex: 1; }
+#card-finanze .debt-form-row select { flex: 1.3; }
+#card-finanze .debt-form-desc { width: 100%; }
+#card-finanze .debt-form button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  border-radius: 6px; padding: 6px 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+}
+#card-finanze .debt-form button:disabled { opacity: 0.5; cursor: default; }
+
+/* ---------- Spese ---------- */
+#card-spese .expense-totals { display: flex; gap: 18px; font-size: 12.5px; color: var(--text-dim); flex-wrap: wrap; }
+/* Barrette degli ultimi 14 giorni (CardSpese, dayBars): altezza in
+   proporzione al giorno più caro, oggi nel colore dell'app, i giorni a
+   zero un puntino appena visibile. Crescono dal basso alla comparsa. */
+#card-spese .expense-bars { display: flex; align-items: flex-end; gap: 4px; height: 34px; margin-top: -2px; }
+#card-spese .expense-bar {
+  flex: 1; border-radius: 3px 3px 1px 1px; min-height: 3px;
+  height: max(3px, var(--h));
+  background: var(--border-strong);
+  transform-origin: bottom; animation: bar-grow 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+#card-spese .expense-bar.empty { background: var(--border); }
+#card-spese .expense-bar.today { background: var(--accent); }
+@keyframes bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { #card-spese .expense-bar { animation: none; } }
+#card-spese .expense-totals b { color: var(--accent-text); font-family: var(--font-mono); font-size: 22px; font-weight: 700; letter-spacing: -0.01em; display: block; }
+#card-spese .subs-block { border: 1px solid var(--border); border-radius: 10px; margin: 8px 0; overflow: hidden; }
+#card-spese .subs-toggle {
+  display: flex; align-items: center; gap: 4px; font-size: var(--fs-sm); padding: 7px 10px;
+  cursor: pointer; user-select: none;
+}
+#card-spese .subs-caret { margin-left: auto; color: var(--text-faint); }
+#card-spese .subs-list { border-top: 1px solid var(--border); padding: 4px 10px; }
+#card-spese .subs-row {
+  display: flex; align-items: center; gap: 10px; font-size: var(--fs-sm); padding: 5px 0;
+  border-bottom: 1px solid var(--border);
+}
+#card-spese .subs-row:last-child { border-bottom: none; }
+#card-spese .subs-desc { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#card-spese .subs-amount { font-family: var(--font-mono); flex-shrink: 0; }
+#card-spese .scan-btn {
+  appearance: none; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text-dim);
+  border-radius: 999px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0;
+}
+#card-spese .scan-btn:hover { background: var(--bg-card-hover); color: var(--text); }
+#card-spese .scan-btn:disabled { opacity: 0.5; cursor: default; }
+#card-spese .scan-review {
+  background: var(--accent-dim); border: 1px solid rgba(91,143,255,0.3); border-radius: var(--radius-sm);
+  padding: 10px; display: flex; flex-direction: column; gap: 6px;
+}
+#card-spese .scan-review-label { font-size: var(--fs-xs); color: var(--accent-text); }
+#card-spese .scan-review-row { display: flex; gap: 6px; align-items: center; }
+#card-spese .scan-review-row input[type="text"] {
+  flex: 1; min-width: 0; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: var(--fs-sm); padding: 6px 8px;
+}
+#card-spese .scan-review-row input[type="number"] {
+  width: 70px; flex-shrink: 0; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: var(--fs-sm); padding: 6px 8px;
+}
+#card-spese .scan-review-warranty {
+  width: 118px; flex-shrink: 0; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: var(--fs-xs); padding: 5px 6px;
+}
+#card-spese .scan-review-warranty-add { flex-shrink: 0; opacity: 0.4; cursor: pointer; font-size: var(--fs-md); }
+#card-spese .scan-review-warranty-add:hover { opacity: 1; }
+/* Su schermo stretto, descrizione+importo+garanzia+elimina tutti sulla
+   stessa riga senza andare a capo lasciavano alla descrizione (l'unica
+   cosa da controllare per davvero dopo uno scan) meno di 100px — proprio
+   nel momento in cui serve leggerla bene. La descrizione va sulla sua
+   riga, il resto sotto. */
+@media (max-width: 480px) {
+  #card-spese .scan-review-row { flex-wrap: wrap; }
+  #card-spese .scan-review-row input[type="text"] { flex: 1 1 100%; }
+}
+#card-spese .scan-review-actions { display: flex; gap: 6px; margin-top: 2px; }
+#card-spese .scan-review-actions button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  font-family: inherit; font-size: var(--fs-sm); font-weight: 700; padding: 7px 12px; border-radius: 6px; cursor: pointer;
+}
+#card-spese .scan-review-actions button.ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); font-weight: 600; }
+#card-spese .scan-review-actions button:disabled { opacity: 0.5; cursor: default; }
+/* "Annulla" dopo una cancellazione (CardSpese, handleRemove): una riga
+   scura con la barra del tempo che si consuma in cinque secondi. */
+.undo-toast {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 12px; border-radius: var(--radius-sm);
+  background: var(--bg-sunken-2); border: 1px solid var(--border-strong);
+  font-size: var(--fs-sm); color: var(--text-dim);
+  animation: chip-in 0.2s ease;
+}
+.undo-toast button {
+  appearance: none; border: none; background: transparent; cursor: pointer;
+  color: var(--accent); font-family: inherit; font-weight: 700; font-size: var(--fs-sm); padding: 2px 4px;
+}
+.undo-toast::after {
+  content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%;
+  background: var(--accent); transform-origin: left;
+  animation: undo-drain 5s linear forwards;
+}
+.crm-undo { margin-bottom: 12px; }
+@keyframes undo-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+/* Chiusa di default, stessa ricetta di "Debiti e crediti" in
+   CardFinanze.js — non serve vedere ogni singola spesa in Home appena
+   apri l'app, solo su richiesta. */
+#card-spese .spese-divider { height: 1px; background: var(--border); margin: 2px 0; }
+#card-spese .expense-toggle-head { cursor: pointer; user-select: none; }
+#card-spese .expense-summary { font-size: 11.5px; }
+#card-spese .expense-caret { font-size: var(--fs-2xs); color: var(--text-faint); transition: transform 0.15s; }
+#card-spese .expense-caret.open { transform: rotate(180deg); }
+#card-spese .expense-list { display: flex; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto; }
+#card-spese .expense-list[hidden] { display: none; }
+#card-spese .expense-row {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--bg-sunken); border-radius: var(--radius-sm);
+}
+#card-spese .expense-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+#card-spese .expense-desc { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+#card-spese .expense-when { font-size: 11px; color: var(--text-faint); cursor: pointer; }
+#card-spese .expense-desc-input {
+  width: 100%; background: var(--bg-sunken-2); border: 1px solid var(--accent); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: 12.5px; padding: 2px 6px;
+}
+#card-spese .expense-date-input {
+  background: var(--bg-sunken-2); border: 1px solid var(--accent); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: 11px; padding: 1px 4px;
+}
+#card-spese .expense-amount { font-family: var(--font-mono); font-size: 12.5px; color: var(--text); cursor: pointer; flex-shrink: 0; }
+#card-spese .expense-amount.missing { color: var(--orange); font-family: inherit; font-size: var(--fs-xs); }
+#card-spese .expense-amount-input {
+  width: 70px; background: var(--bg-sunken-2); border: 1px solid var(--accent); border-radius: 6px; color: var(--text);
+  font-family: var(--font-mono); font-size: var(--fs-sm); padding: 4px 6px; flex-shrink: 0;
+}
+#card-spese .expense-warranty { font-size: 11px; color: var(--text-faint); cursor: pointer; flex-shrink: 0; white-space: nowrap; }
+#card-spese .expense-networth-pct { font-size: 11px; color: var(--text-faint); flex-shrink: 0; white-space: nowrap; }
+#card-spese .expense-remove { opacity: 0.45; cursor: pointer; color: var(--text-faint); font-size: var(--fs-xs); flex-shrink: 0; }
+#card-spese .expense-row:hover .expense-remove { opacity: 1; }
+#card-spese .expense-form { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+#card-spese .expense-report-only {
+  flex: 1 1 100%; display: flex; align-items: center; gap: 6px;
+  font-size: var(--fs-xs); color: var(--text-dim); cursor: pointer;
+}
+#card-spese .expense-report-only-tag {
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-faint);
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 999px; padding: 1px 6px; flex-shrink: 0;
+}
+#card-spese .expense-form input {
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: 11.5px; padding: 6px 8px; min-width: 0;
+}
+#card-spese .expense-form input[type="text"] { flex: 1.6; }
+#card-spese .expense-form input[type="number"] { flex: 1; }
+#card-spese .expense-form button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  border-radius: 6px; padding: 6px 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+}
+#card-spese .expense-form button:disabled { opacity: 0.5; cursor: default; }
+#card-spese .expense-fx-toggle { background: var(--bg-sunken-2); color: var(--text); border: 1px solid var(--border); }
+#card-spese .expense-fx-panel {
+  flex: 1 1 100%; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px;
+}
+#card-spese .expense-fx-panel input { flex: 1; min-width: 80px; }
+#card-spese .expense-fx-panel select {
+  background: var(--bg-sunken-2); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: 11.5px; padding: 6px 8px;
+}
+#card-spese .expense-fx-error { flex: 1 1 100%; font-size: 11px; color: var(--red); }
+#card-spese .expense-cat-budget { font-size: var(--fs-xs); color: var(--text-faint); cursor: pointer; white-space: nowrap; }
+#card-spese .expense-cat-budget:hover { color: var(--accent); }
+#card-spese .expense-cat-budget.over { color: var(--red); }
+#card-spese .expense-budget-input {
+  width: 90px; background: var(--bg-sunken-2); border: 1px solid var(--accent); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: 11px; padding: 2px 6px; text-align: right;
+}
+
+/* ---------- Mercati ---------- */
+#card-mercati .market-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+/* Stesso linguaggio di .bar-row: verde/rosso in base al verso della
+   giornata, non solo nel numero della variazione a destra. */
+#card-mercati .market-row {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--bg-sunken); border-radius: var(--radius-sm);
+  border-left: 3px solid var(--border-strong);
+}
+#card-mercati .market-row.up { border-left-color: var(--green); background: color-mix(in srgb, var(--green) 7%, var(--bg-sunken)); }
+#card-mercati .market-row.down { border-left-color: var(--red); background: color-mix(in srgb, var(--red) 7%, var(--bg-sunken)); }
+#card-mercati .market-info { display: flex; flex-direction: column; width: 140px; flex-shrink: 0; min-width: 0; }
+#card-mercati .market-symbol { font-size: 12.5px; font-family: var(--font-mono); }
+#card-mercati .market-label { font-size: 11px; color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#card-mercati .market-ranges {
+  display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--text-faint); font-family: var(--font-mono); flex: 1;
+}
+#card-mercati .market-change {
+  display: flex; flex-direction: column; align-items: flex-end; font-family: var(--font-mono); font-size: 12.5px; flex-shrink: 0; width: 100px;
+}
+#card-mercati .market-change.green { color: var(--green); }
+#card-mercati .market-change.red { color: var(--red); }
+#card-mercati .market-pct { font-size: 11px; }
+#card-mercati .market-remove { opacity: 0.45; cursor: pointer; color: var(--text-faint); font-size: var(--fs-xs); flex-shrink: 0; }
+#card-mercati .market-row:hover .market-remove { opacity: 1; }
+#card-mercati .market-position-btn {
+  appearance: none; border: none; background: none; opacity: 0.45; cursor: pointer;
+  font-size: var(--fs-xs); flex-shrink: 0; padding: 0; margin-right: 4px;
+}
+#card-mercati .market-row:hover .market-position-btn { opacity: 1; }
+#card-mercati .market-position-summary {
+  display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  font-size: 11px; color: var(--text-faint); padding: 2px 0 6px; font-family: var(--font-mono);
+}
+#card-mercati .market-position-summary .green { color: var(--green); }
+#card-mercati .market-position-summary .red { color: var(--red); }
+#card-mercati .market-position-edit { display: flex; gap: 6px; flex-wrap: wrap; padding: 6px 0 8px; }
+#card-mercati .market-position-edit input {
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: 11.5px; padding: 6px 8px; flex: 1; min-width: 100px;
+}
+#card-mercati .market-position-edit button {
+  appearance: none; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card-hover);
+  color: var(--text); font-family: inherit; font-size: 11.5px; padding: 6px 10px; cursor: pointer;
+}
+/* Su telefono le due larghezze fisse (nome 140px + variazione 100px) più
+   i range non ci stanno: prezzo e ✕ finivano fuori dallo schermo, e il ✕
+   non si poteva premere (misurato a 375px). Via le larghezze fisse e i
+   range di giornata/52 settimane, che sono il dettaglio meno importante. */
+@media (max-width: 600px) {
+  #card-mercati .market-info { width: auto; flex: 1; }
+  #card-mercati .market-ranges { display: none; }
+  #card-mercati .market-change { width: auto; }
+  #card-mercati .market-remove { opacity: 0.7; }
+  #card-mercati .market-position-btn { opacity: 0.7; }
+}
+#card-mercati .market-summary {
+  margin-top: 8px; padding: 10px 12px; background: var(--bg-sunken); border-radius: var(--radius-sm);
+  font-size: 12.5px; line-height: 1.5; color: var(--text-dim);
+}
+#card-mercati .market-form { display: flex; gap: 6px; margin-top: 6px; }
+#card-mercati .market-form input {
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: 11.5px; padding: 6px 8px; min-width: 0; flex: 1;
+}
+#card-mercati .market-form button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  border-radius: 6px; padding: 6px 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+}
+#card-mercati .market-form button:disabled { opacity: 0.5; cursor: default; }
+
+/* ---------- Sport ---------- */
+.sport-search-form { display: flex; gap: 6px; margin-top: 6px; }
+.sport-search-form input {
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: 11.5px; padding: 6px 8px; min-width: 0; flex: 1;
+}
+.sport-search-form button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  border-radius: 6px; padding: 6px 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+}
+.sport-search-form button:disabled { opacity: 0.5; cursor: default; }
+.sport-results { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.sport-result-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px;
+  background: var(--bg-sunken); border-radius: var(--radius-sm); cursor: pointer; font-size: 12.5px;
+}
+.sport-result-row:hover { background: var(--bg-card-hover); }
+.sport-team-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.sport-crest { width: 32px; height: 32px; object-fit: contain; flex-shrink: 0; }
+.sport-team-name { font-size: var(--fs-md); font-weight: 600; }
+.sport-matchup { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.sport-side { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.sport-side-name { font-size: 11.5px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.sport-vs-date { font-size: 11px; color: var(--text-faint); flex-shrink: 0; text-align: center; }
+.sport-vs-rel { display: block; margin-top: 3px; font-size: var(--fs-2xs); color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; text-align: center; }
+.sport-last-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--fs-sm);
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+}
+.sport-result { font-size: var(--fs-xs); font-weight: 600; flex-shrink: 0; }
+.sport-result.green { color: var(--green); }
+.sport-result.red { color: var(--red); }
+/* Ora è un <button> (era uno <span onClick>) — reset dell'aspetto
+   nativo, altezza minima 24px per il target di tocco. */
+.sport-remove-link {
+  appearance: none; border: none; background: none; font-family: inherit;
+  display: inline-flex; align-items: center; margin-top: 10px; min-height: 24px;
+  font-size: var(--fs-xs); color: var(--text-faint); cursor: pointer;
+}
+.sport-remove-link:hover { color: var(--text); }
+.sport-round { margin-top: 10px; }
+.sport-round-toggle { font-size: 11.5px; color: var(--text-dim); cursor: pointer; }
+.sport-round-toggle:hover { color: var(--text); }
+.sport-round-list { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+.sport-round-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px;
+  padding: 5px 8px; background: var(--bg-sunken); border-radius: var(--radius-sm);
+}
+.sport-round-date { color: var(--text-faint); font-family: var(--font-mono); font-size: 11px; flex-shrink: 0; }
+.sport-round-teams { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
+/* Dieta rivista: prossimi pasti, giorni della settimana a scelta, il pasto in arrivo in evidenza */
+.dieta-spesa .diet-prossimi { display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); }
+.dieta-spesa .diet-prossimi-titolo { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim); margin-bottom: 2px; }
+.dieta-spesa .diet-prossimi-riga { appearance: none; display: flex; gap: 10px; align-items: baseline; text-align: left; border: 0; background: transparent; color: var(--text-dim); font: inherit; font-size: var(--fs-sm); padding: 6px 2px; cursor: pointer; min-height: 36px; }
+.dieta-spesa .diet-prossimi-riga strong { color: var(--text); }
+.dieta-spesa .diet-prossimi-quando { flex: 0 0 52px; font-weight: 600; color: var(--text); }
+.dieta-spesa .diet-giorni { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.dieta-spesa .diet-giorno { appearance: none; display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 44px; padding: 5px 0; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--text-dim); font: inherit; font-size: 11px; cursor: pointer; }
+.dieta-spesa .diet-giorno b { font-size: 15px; color: var(--text); font-family: var(--font-mono); }
+.dieta-spesa .diet-giorno.on { background: var(--bg-card); border-color: var(--text-dim); color: var(--text); }
+.dieta-spesa .diet-meal { padding: 6px 0; border-bottom: 1px solid var(--border); }
+.dieta-spesa .diet-meal.fatto { opacity: .6; }
+.dieta-spesa .diet-meal.prossimo { padding: 10px; border: 1px solid rgba(70,209,137,.45); border-radius: 10px; background: rgba(70,209,137,.07); }
+.dieta-spesa .diet-meal-tag { display: block; font-style: normal; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--green); margin-bottom: 2px; }
+.dieta-spesa .diet-meal.prossimo .diet-meal-log-btn { font-size: 13px; padding: 8px 14px; align-self: center; }
+@media (pointer: coarse) { .dieta-spesa .diet-meal-log-btn { min-height: 40px; min-width: 64px; } }
+
+/* Palestra questa settimana: una riga semplice (non un bottone a pillola dentro un riquadro); aperta, un giorno per riga */
+:is(#card-salute, .dieta-spesa) .diet-gym-schedule { padding: 0; background: transparent; border: 0; border-top: 1px solid var(--border); margin-top: 10px; }
+:is(#card-salute, .dieta-spesa) .diet-gym-schedule > .diet-toggle { width: 100%; border: 0; background: transparent; border-radius: 0; padding: 12px 2px; justify-content: space-between; flex-direction: row-reverse; font-size: 14.5px; font-weight: 600; color: var(--text-dim); }
+:is(#card-salute, .dieta-spesa) .diet-gym-schedule > .diet-toggle:hover { border: 0; color: var(--text); }
+:is(#card-salute, .dieta-spesa) .diet-gym-schedule-rows { display: flex; flex-direction: column; gap: 0; margin: 0 0 6px; }
+:is(#card-salute, .dieta-spesa) .diet-gym-schedule-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 2px; border-bottom: 1px solid var(--border); font-size: 14px; color: var(--text); }
+:is(#card-salute, .dieta-spesa) .diet-gym-schedule-row:last-child { border-bottom: 0; }
+:is(#card-salute, .dieta-spesa) .diet-gym-schedule-row select { flex: 0 0 55%; min-height: 38px; }
+#card-mercati .market-remove.conferma { opacity: 1; color: #e5655a; font-weight: 700; font-size: 13px; width: auto; padding: 0 10px; }

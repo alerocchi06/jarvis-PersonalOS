@@ -1,0 +1,42 @@
+{
+  "name": "jarvis",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --no-warnings --test tests/*.test.mjs",
+    "e2e": "node e2e/run.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.122.0",
+    "@honcho-ai/sdk": "^2.5.1",
+    "@sparticuz/chromium-min": "^149.0.0",
+    "@supabase/supabase-js": "^2.112.4",
+    "exceljs": "^4.4.0",
+    "ical.js": "^2.2.1",
+    "imapflow": "^2.11.0",
+    "jszip": "^3.10.2",
+    "mailparser": "^3.14.2",
+    "next": "16.4.6",
+    "nodemailer": "10.3.1",
+    "openai": "^7.8.0",
+    "pdfjs-dist": "^6.5.438",
+    "puppeteer-core": "^25.10.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "three": "^0.185.1",
+    "tsdav": "^2.3.2",
+    "web-push": "^3.6.7"
+  },
+  "overrides": {
+    "uuid": "^11.1.1",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.63.0"
+  },
+  "license": "Apache-2.0",
+  "description": "Personal life dashboard with an assistant that knows your data (Next.js + Supabase)"
+}

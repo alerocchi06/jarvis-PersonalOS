@@ -1,0 +1,16 @@
+/* La pagina Notifiche (13 nov 2026): le schede in alto, poi una voce per avviso; il testo intero si apre con un tocco. */
+[data-look="nuovo"] .notif-schede { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+[data-look="nuovo"] .notif-scheda { border: 0; border-radius: 999px; padding: 8px 14px; min-height: 36px; background: var(--bg-sunken); color: var(--text-dim); font-size: 13px; font-weight: 600; cursor: pointer; }
+[data-look="nuovo"] .notif-scheda.on { background: var(--accent); color: var(--bg, #000); }
+[data-look="nuovo"] .notif-vuoto { margin: 10px 2px; font-size: 14px; }
+[data-look="nuovo"] .notif-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+[data-look="nuovo"] .notif-voce { background: var(--bg-sunken); border-radius: 14px; padding: 4px 14px 12px; }
+[data-look="nuovo"] .notif-titolo::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; background: var(--text-dim); }
+[data-look="nuovo"] .notif-voce.tipo-ricerca .notif-titolo::before { background: var(--accent); }
+[data-look="nuovo"] .notif-voce.tipo-posta .notif-titolo::before { background: #6aa6ff; }
+[data-look="nuovo"] .notif-voce.urgente .notif-titolo::before { background: #ff6b5e; }
+[data-look="nuovo"] .notif-testa { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; background: none; border: 0; padding: 10px 0 4px; color: inherit; cursor: pointer; min-height: 44px; }
+[data-look="nuovo"] .notif-titolo { font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
+[data-look="nuovo"] .notif-quando { font-size: 12px; }
+[data-look="nuovo"] .notif-testo { margin: 4px 0 0; font-size: 14px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+[data-look="nuovo"] .notif-testo.aperto { display: block; -webkit-line-clamp: unset; overflow: visible; }

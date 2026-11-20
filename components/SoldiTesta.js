@@ -1,0 +1,141 @@
+"use client";
+
+import { useCallback, useMemo, useState } from "react";
+import { cachedFetch } from "@/lib/fetchCache";
+import { fraseSoldi, sommaTipo } from "@/lib/soldiFrase";
+import { groupByCategory } from "@/lib/expenseCategories";
+import { righeBudget, testoBudget } from "@/lib/budget";
+import { useAutoRefresh } from "@/lib/useAutoRefresh";
+import AreaChart from "./AreaChart";
+import { IconTrendUp, IconReceipt, IconHandshake, IconDatabase } from "./icons";
+
+// La cima della schermata Soldi, "da banca" (6 nov 2026, terza versione): una riga, poi i grafici protagonisti —
+// l'andamento del patrimonio, la ripartizione (ciambella), le spese del mese per categoria, i conti con le persone.
+// Dati già letti dalle schede (stessa cache). I numeri si sfocano con la privacy (classe "privacy-sensitive").
+const eur = (v, d = 0) => `€ ${Number(v).toLocaleString("it-IT", { maximumFractionDigits: d })}`;
+const con = (v) => `${v > 0 ? "+" : "−"} ${eur(Math.abs(v))}`;
+const senzaEmoji = (s) => String(s).replace(/^[^\p{L}\p{N}]+/u, "");
+
+function Ciambella({ parti }) {
+  const R = 52, C = 2 * Math.PI * R;
+  const tot = parti.reduce((s, p) => s + p.valore, 0);
+  let acc = 0;
+  return (
+    <div className="ciambella">
+      <svg viewBox="0 0 140 140" role="img" aria-label={parti.map((p) => `${p.nome} ${Math.round((p.valore / (tot || 1)) * 100)}%`).join(", ")}>
+        <circle cx="70" cy="70" r={R} fill="none" stroke="var(--bg-sunken-2)" strokeWidth="16" />
+        {tot > 0 && parti.map((p) => {
+          const len = (p.valore / tot) * C;
+          const el = <circle key={p.nome} cx="70" cy="70" r={R} fill="none" stroke={p.colore} strokeWidth="16" strokeDasharray={`${Math.max(len - 3, 0)} ${C}`} strokeDashoffset={-acc} transform="rotate(-90 70 70)" strokeLinecap="round" />;
+          acc += len;
+          return el;
+        })}
+      </svg>
+    </div>
+  );
+}
+
+export default function SoldiTesta({ active }) {
+  const [d, setD] = useState({ ok: false, fin: null, spese: null, debiti: [], budgets: {}, regole: [] });
+  const carica = useCallback(async () => {
+    const leggi = (url) => cachedFetch(url).catch(() => null);
+    // il profilo intero (come la scheda Spese: stessa lettura in cache) perché i tetti per categoria non stanno in quello leggero
+    const [fin, spese, debiti, profilo] = await Promise.all([leggi("/api/finance"), leggi("/api/expenses"), leggi("/api/debts"), leggi("/api/profile")]);
+    setD({ ok: true, fin, spese, debiti: Array.isArray(debiti) ? debiti : [], budgets: profilo?.profile?.expenseBudgets || {}, regole: profilo?.profile?.expenseRules || [] });
+  }, []);
+  useAutoRefresh(carica, 90000, active);
+
+  const latest = d.fin?.latest || null;
+  const prec = d.fin?.previous || null;
+  const delta = latest && prec ? Math.round(latest.netWorth - prec.netWorth) : null;
+  const punti = (d.fin?.snapshots || []).map((s) => ({ date: s.extractedAt, value: s.netWorth }));
+  const liq = latest ? sommaTipo(latest.categories, "liquidita") : 0;
+  const inv = latest ? sommaTipo(latest.categories, "investito") : 0;
+  const senzaRip = liq + inv > 0 && (liq === 0 || inv === 0);
+  const pl = liq + inv > 0 ? Math.round((liq / (liq + inv)) * 100) : 0;
+  const t = d.spese?.totals || null;
+  const vsMese = t && t.lastMonthToDate > 0 ? Math.round(t.month - t.lastMonthToDate) : null;
+  const categorieMese = useMemo(() => {
+    const mese = new Date(); mese.setDate(1); mese.setHours(0, 0, 0, 0);
+    return groupByCategory((d.spese?.expenses || []).filter((e) => new Date(e.createdAt) >= mese), d.regole);
+  }, [d.spese, d.regole]);
+  // le categorie con un tetto (barra piena = tetto) e, sotto, le altre più care (barra relativa alla più cara)
+  const { conBudget, senza } = useMemo(() => righeBudget(categorieMese, d.budgets), [categorieMese, d.budgets]);
+  const categorie = senza.slice(0, Math.max(3, 6 - conBudget.length));
+  const massimo = categorie[0]?.total || 1;
+  const persone = d.debiti.filter((x) => x.saldo !== 0).sort((a, b) => Math.abs(b.saldo) - Math.abs(a.saldo));
+  const saldo = persone.reduce((s, x) => s + x.saldo, 0);
+  const frase = d.ok ? fraseSoldi({ patrimonio: latest?.netWorth ?? null, precedente: prec?.netWorth ?? null, speseMese: t ? t.month : null, mesePrima: t?.lastMonthToDate ?? null }) : "";
+
+  return (
+    <>
+      <header className="corpo-testa">
+        <h1 className="home-frase privacy-sensitive">{d.ok ? frase : " "}</h1>
+      </header>
+      <div className="soldi-banca privacy-sensitive">
+        <section className={`rq soldi-b-patrimonio${senzaRip ? " tutta" : ""}`} aria-label="Patrimonio netto">
+          <span className="rq-et"><IconTrendUp /> Patrimonio</span>
+          <span className="rq-grande">{!d.ok ? "…" : latest ? eur(latest.netWorth) : "—"}</span>
+          <span className="rq-nota">{delta ? `${con(delta)} dall'ultima istantanea` : latest ? "Nessuna variazione" : "Nessuna istantanea ancora"}</span>
+          {punti.length >= 2 && <AreaChart points={punti} format={(v) => eur(v)} fill timeScale />}
+        </section>
+
+        {/* La ripartizione si mostra solo se dice qualcosa: con tutto in una voce sola (un anello pieno "Liquidità 100%") occupava 316 px per niente */}
+        {!senzaRip && (
+        <section className="rq soldi-b-ripartizione" aria-label="Ripartizione">
+          <span className="rq-et"><IconDatabase /> Ripartizione</span>
+          {liq + inv > 0 ? (
+            <>
+              <Ciambella parti={[{ nome: "Liquidità", valore: liq, colore: "var(--green)" }, { nome: "Investito", valore: inv, colore: "var(--accent)" }]} />
+              <ul className="soldi-leg">
+                <li><i style={{ background: "var(--green)" }} />Liquidità<b>{pl}%</b></li>
+                <li><i style={{ background: "var(--accent)" }} />Investito<b>{100 - pl}%</b></li>
+              </ul>
+            </>
+          ) : <span className="rq-nota">{d.ok ? "Nessuna voce ancora" : "…"}</span>}
+        </section>
+        )}
+
+        <section className="rq soldi-b-spese" aria-label="Spese del mese">
+          <span className="rq-et"><IconReceipt /> Spese del mese</span>
+          <span className="soldi-b-tot"><b>{!d.ok ? "…" : t ? eur(t.month) : "—"}</b>
+            <span className="rq-nota">{vsMese == null ? "" : vsMese === 0 ? "come il mese scorso" : `${eur(Math.abs(vsMese))} ${vsMese > 0 ? "più" : "meno"} del mese scorso`}</span></span>
+          {t && <span className="rq-nota">oggi {eur(t.today)} · ultimi 7 giorni {eur(t.week)}</span>}
+          {conBudget.length + categorie.length > 0 ? (
+            <ul className="soldi-barre">
+              {conBudget.map((r) => (
+                <li key={r.categoria} className={`bud ${r.stato}`} title={`Tetto mensile ${eur(r.budget)}`}>
+                  <span>{senzaEmoji(r.categoria)}</span>
+                  <span className="soldi-barra"><i style={{ width: `${Math.min(1, r.perc) * 100}%` }} /></span>
+                  <b>{eur(r.speso)} <small>/ {eur(r.budget)}</small></b>
+                  <em className="bud-resta">{testoBudget(r, eur)}</em>
+                </li>
+              ))}
+              {categorie.map((c) => (
+                <li key={c.category}>
+                  <span>{senzaEmoji(c.category)}</span>
+                  <span className="soldi-barra"><i style={{ width: `${(c.total / massimo) * 100}%` }} /></span>
+                  <b>{eur(c.total)}</b>
+                </li>
+              ))}
+            </ul>
+          ) : <span className="rq-nota">{d.ok ? "Nessuna spesa registrata questo mese" : ""}</span>}
+          {d.ok && conBudget.length === 0 && categorie.length > 0 && <span className="rq-nota">Per vedere qui un tetto: Spese → «Budget e confronto per categoria».</span>}
+        </section>
+
+        <section className="rq soldi-b-persone" aria-label="Con le persone">
+          <span className="rq-et"><IconHandshake /> Con le persone</span>
+          <span className="soldi-b-tot"><b>{!d.ok ? "…" : saldo === 0 ? "In pari" : eur(Math.abs(saldo))}</b>
+            <span className="rq-nota">{saldo > 0 ? "ti devono, in tutto" : saldo < 0 ? "devi, in tutto" : ""}</span></span>
+          {persone.length > 0 ? (
+            <ul className="soldi-persone">
+              {persone.slice(0, 5).map((p) => (
+                <li key={p.id}><span>{p.persona}</span><b className={p.saldo < 0 ? "red" : "green"}>{p.saldo < 0 ? "−" : "+"} {eur(Math.abs(p.saldo))}</b></li>
+              ))}
+            </ul>
+          ) : <span className="rq-nota">{d.ok ? "Nessun conto aperto" : ""}</span>}
+        </section>
+      </div>
+    </>
+  );
+}

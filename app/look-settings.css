@@ -1,0 +1,53 @@
+/* Impostazioni (6 nov 2026): una frase al posto del titolo; le quattro categorie come grandi tessere (2×2) invece di una colonna di righe;
+   dentro una categoria il titolo è la frase stessa. */
+[data-look="nuovo"] #screen-settings .settings-search { max-width: 520px; margin-bottom: 22px; height: 44px; border-radius: 14px; }
+[data-look="nuovo"] #screen-settings .settings-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 900px; }
+[data-look="nuovo"] #screen-settings .settings-row { flex-direction: column; align-items: flex-start; gap: 18px; padding: 22px 24px; min-height: 170px; border-radius: 24px; background: var(--bg-card); border: 1px solid var(--border); position: relative; text-align: left; }
+[data-look="nuovo"] #screen-settings .settings-row-icon { width: 48px; height: 48px; border-radius: 16px; background: var(--accent-soft, color-mix(in srgb, var(--accent) 14%, var(--bg-card))); color: var(--accent); }
+[data-look="nuovo"] #screen-settings .settings-row-icon svg { width: 24px; height: 24px; }
+[data-look="nuovo"] #screen-settings .settings-row-text { gap: 6px; margin-top: auto; }
+[data-look="nuovo"] #screen-settings .settings-row-label { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+[data-look="nuovo"] #screen-settings .settings-row-sub { font-size: 13.5px; line-height: 1.4; }
+[data-look="nuovo"] #screen-settings .settings-row-arrow { position: absolute; top: 20px; right: 22px; }
+@media (max-width: 640px) { [data-look="nuovo"] #screen-settings .settings-rows { grid-template-columns: minmax(0, 1fr); } [data-look="nuovo"] #screen-settings .settings-row { min-height: 0; flex-direction: row; align-items: center; gap: 14px; padding: 16px 18px; } [data-look="nuovo"] #screen-settings .settings-row-text { margin-top: 0; } [data-look="nuovo"] #screen-settings .settings-row-arrow { position: static; } }
+[data-look="nuovo"] #screen-settings .settings-cat-bar { margin-bottom: 20px; }
+
+/* Le tue regole «se… allora…» */
+[data-look="nuovo"] .aut-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+[data-look="nuovo"] .aut-lista li { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; background: var(--bg-sunken); border-radius: 16px; padding: 14px 18px; }
+[data-look="nuovo"] .aut-lista li > div:first-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 280px; }
+[data-look="nuovo"] .aut-lista li b { font-size: 14.5px; }
+[data-look="nuovo"] .aut-lista li span { font-size: 13px; color: var(--text-dim); line-height: 1.45; }
+[data-look="nuovo"] .aut-lista li.spenta { opacity: 0.55; }
+[data-look="nuovo"] .aut-azioni { display: flex; gap: 8px; flex-wrap: wrap; }
+[data-look="nuovo"] .aut-azioni button { height: 34px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+[data-look="nuovo"] .aut-azioni button.aut-primario { border-color: transparent; background: var(--accent); color: var(--ink); height: 40px; padding: 0 18px; }
+[data-look="nuovo"] .aut-azioni button:disabled { opacity: 0.4; cursor: default; }
+[data-look="nuovo"] .aut-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; max-width: 760px; }
+[data-look="nuovo"] .aut-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-dim); min-width: 0; }
+[data-look="nuovo"] .aut-form .aut-largo { grid-column: 1 / -1; }
+[data-look="nuovo"] .aut-form input, [data-look="nuovo"] .aut-form select { height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-sunken); color: var(--text); font: inherit; font-size: 14px; }
+[data-look="nuovo"] .aut-form .aut-azioni { grid-column: 1 / -1; }
+[data-look="nuovo"] .aut-nota { font-size: 13px; line-height: 1.5; }
+[data-look="nuovo"] .aut-errore { font-size: 13px; color: var(--red); }
+@media (max-width: 640px) { [data-look="nuovo"] .aut-form { grid-template-columns: minmax(0, 1fr); } }
+
+/* Le tue regole «se… allora…» */
+[data-look="nuovo"] .aut-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+[data-look="nuovo"] .aut-lista li { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; background: var(--bg-sunken); border-radius: 16px; padding: 14px 18px; }
+[data-look="nuovo"] .aut-lista li > div:first-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 280px; }
+[data-look="nuovo"] .aut-lista li b { font-size: 14.5px; }
+[data-look="nuovo"] .aut-lista li span { font-size: 13px; color: var(--text-dim); line-height: 1.45; }
+[data-look="nuovo"] .aut-lista li.spenta { opacity: 0.55; }
+[data-look="nuovo"] .aut-azioni { display: flex; gap: 8px; flex-wrap: wrap; }
+[data-look="nuovo"] .aut-azioni button { height: 34px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+[data-look="nuovo"] .aut-azioni button.aut-primario { border-color: transparent; background: var(--accent); color: var(--ink); height: 40px; padding: 0 18px; }
+[data-look="nuovo"] .aut-azioni button:disabled { opacity: 0.4; cursor: default; }
+[data-look="nuovo"] .aut-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; max-width: 760px; }
+[data-look="nuovo"] .aut-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-dim); min-width: 0; }
+[data-look="nuovo"] .aut-form .aut-largo { grid-column: 1 / -1; }
+[data-look="nuovo"] .aut-form input, [data-look="nuovo"] .aut-form select { height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-sunken); color: var(--text); font: inherit; font-size: 14px; }
+[data-look="nuovo"] .aut-form .aut-azioni { grid-column: 1 / -1; }
+[data-look="nuovo"] .aut-nota { font-size: 13px; line-height: 1.5; }
+[data-look="nuovo"] .aut-errore { font-size: 13px; color: var(--red); }
+@media (max-width: 640px) { [data-look="nuovo"] .aut-form { grid-template-columns: minmax(0, 1fr); } }

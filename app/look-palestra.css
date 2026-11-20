@@ -1,0 +1,95 @@
+/* La Palestra sul modello di Lyfta (14 nov 2026): riepilogo della settimana a riquadri, allenamenti come schede con le miniature degli
+   esercizi e i record, progressi di un esercizio con il record in grande. */
+[data-look="nuovo"] .pal2 { display: flex; flex-direction: column; gap: 26px; }
+[data-look="nuovo"] #card-palestra.pal2 { background: transparent; border: 0; box-shadow: none; padding: 0; }
+[data-look="nuovo"] #card-palestra.pal2 > .card-head .card-title { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+[data-look="nuovo"] #card-palestra.pal2 > .card-head .card-title svg { width: 26px; height: 26px; }
+[data-look="nuovo"] .pal2 .card-head { margin-bottom: 0; }
+[data-look="nuovo"] .pal2-et { font-size: 12px; font-weight: 650; letter-spacing: 0.04em; color: var(--text-dim); text-transform: uppercase; }
+[data-look="nuovo"] .pal2-h { margin: 0 0 12px; font-size: 20px; font-weight: 750; letter-spacing: -0.01em; }
+[data-look="nuovo"] .pal2-vuoto { margin: 4px 2px; font-size: 14px; }
+
+/* la settimana: pallini + tre riquadri */
+[data-look="nuovo"] .pal2-sett { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 16px 14px 14px; }
+[data-look="nuovo"] .pal2-sett-testa { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+[data-look="nuovo"] .pal2-obiettivo { display: inline-flex; align-items: center; gap: 4px; }
+[data-look="nuovo"] .pal2-obiettivo b { min-width: 44px; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .pal2-obiettivo button { width: 36px; height: 36px; border-radius: 99px; border: 0; background: var(--bg-card-hover); color: var(--text); font-size: 18px; line-height: 1; cursor: pointer; }
+[data-look="nuovo"] .pal2-giorni { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+[data-look="nuovo"] .pal2-g { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+[data-look="nuovo"] .pal2-g-l { font-size: 12px; color: var(--text-dim); font-weight: 600; }
+[data-look="nuovo"] .pal2-g-p { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--border, rgba(255,255,255,0.14)); font-size: 15px; font-weight: 700; color: var(--bg); }
+[data-look="nuovo"] .pal2-g.fatto .pal2-g-p { background: var(--accent); border-color: var(--accent); }
+[data-look="nuovo"] .pal2-g.oggi .pal2-g-p { outline: 2px solid var(--accent); outline-offset: 2px; }
+[data-look="nuovo"] .pal2-g.oggi .pal2-g-l { color: var(--text); }
+[data-look="nuovo"] .pal2-g.prog .pal2-g-p { border-style: dashed; border-color: var(--accent); }
+[data-look="nuovo"] .pal2-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+[data-look="nuovo"] .pal2-tiles > div { background: var(--bg-card-hover); border-radius: 14px; padding: 10px 10px 9px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+[data-look="nuovo"] .pal2-tiles b { font-size: 19px; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+[data-look="nuovo"] .pal2-tiles b small { font-size: 12.5px; font-weight: 600; color: var(--text-dim); }
+[data-look="nuovo"] .pal2-tiles span { font-size: 12px; color: var(--text-dim); }
+
+/* il prossimo allenamento */
+[data-look="nuovo"] .pal2-prossimo { display: flex; flex-direction: column; gap: 3px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 16px; }
+[data-look="nuovo"] .pal2-prossimo b { font-size: 18px; font-weight: 750; overflow-wrap: anywhere; }
+[data-look="nuovo"] .pal2-prossimo .dim { font-size: 13.5px; }
+
+/* gli allenamenti come schede */
+[data-look="nuovo"] .pal2-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+[data-look="nuovo"] .pal2-card { width: 100%; display: flex; flex-direction: column; gap: 12px; text-align: left; background: var(--bg-card); border: 1px solid var(--border); color: inherit; border: 0; border-radius: 20px; padding: 16px 14px 14px; cursor: pointer; font: inherit; }
+[data-look="nuovo"] .pal2-card-testa { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+[data-look="nuovo"] .pal2-card-tt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+[data-look="nuovo"] .pal2-card-titolo { font-size: 19px; font-weight: 750; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+[data-look="nuovo"] .pal2-card-data { font-size: 13px; }
+[data-look="nuovo"] .pal2-vai { flex: none; font-size: 26px; line-height: 1; color: var(--text-dim); }
+[data-look="nuovo"] .pal2-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+[data-look="nuovo"] .pal2-pill { font-size: 12.5px; font-weight: 600; padding: 5px 10px; border-radius: 99px; background: var(--bg-card-hover); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .pal2-pill-rec { color: var(--accent); }
+[data-look="nuovo"] .pal2-es { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--border, rgba(255,255,255,0.08)); }
+[data-look="nuovo"] .pal2-es-riga { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+[data-look="nuovo"] .pal2-img { flex: none; width: 46px; height: 46px; border-radius: 12px; background: #fff; display: grid; place-items: center; overflow: hidden; }
+[data-look="nuovo"] .pal2-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+[data-look="nuovo"] .pal2-img i { font-style: normal; font-size: 20px; }
+[data-look="nuovo"] .pal2-es-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+[data-look="nuovo"] .pal2-es-nome { font-size: 14.5px; font-weight: 650; overflow-wrap: anywhere; }
+[data-look="nuovo"] .pal2-es-sub { font-size: 13px; font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .pal2-trofeo { flex: none; font-size: 17px; }
+[data-look="nuovo"] .pal2-es-altri { font-size: 13px; padding-top: 2px; }
+[data-look="nuovo"] .pal2-altri { margin-top: 12px; min-height: 44px; width: 100%; border: 0; border-radius: 14px; background: transparent; color: var(--text-dim); font-size: 14px; font-weight: 600; cursor: pointer; }
+
+/* i progressi */
+[data-look="nuovo"] .pal2-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; scrollbar-width: none; }
+[data-look="nuovo"] .pal2-chips::-webkit-scrollbar { display: none; }
+[data-look="nuovo"] .pal2-chip { flex: none; min-height: 40px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-card); color: var(--text-dim); font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+[data-look="nuovo"] .pal2-chip.on { background: var(--accent); color: var(--bg); }
+[data-look="nuovo"] .pal2-record { display: flex; flex-direction: column; gap: 2px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 16px; margin-bottom: 12px; }
+[data-look="nuovo"] .pal2-record b { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+[data-look="nuovo"] .pal2-record b small { font-size: 16px; font-weight: 600; color: var(--text-dim); letter-spacing: 0; }
+[data-look="nuovo"] .pal2-record .dim { font-size: 13.5px; }
+[data-look="nuovo"] .pal2-storico { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; }
+[data-look="nuovo"] .pal2-storico li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: baseline; padding: 11px 2px; font-size: 14px; border-top: 1px solid var(--border, rgba(255,255,255,0.08)); font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .pal2-storico li .dim { font-size: 13px; }
+
+/* aggiungere a mano, in fondo e chiuso */
+[data-look="nuovo"] .pal2-mano { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 2px 16px 16px; }
+[data-look="nuovo"] .pal2-mano > summary { min-height: 48px; display: flex; align-items: center; }
+
+/* il popup: la miniatura accanto al nome dell'esercizio, e "Togli" per le voci scritte a mano */
+[data-look="nuovo"] .pal-popup-nome { display: flex; align-items: center; gap: 10px; }
+[data-look="nuovo"] .pal-popup-nome .pal2-img { width: 40px; height: 40px; border-radius: 10px; }
+[data-look="nuovo"] .pal-popup-nometesto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+[data-look="nuovo"] .pal-popup-togli { flex: none; min-height: 32px; padding: 4px 10px; border: 0; border-radius: 99px; background: var(--bg-sunken); color: var(--text-dim); font-size: 12px; font-weight: 600; cursor: pointer; }
+
+/* la distribuzione dei muscoli */
+[data-look="nuovo"] .pal2-sez-testa { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+[data-look="nuovo"] .pal2-sez-testa .pal2-h { margin: 0; }
+[data-look="nuovo"] .pal2-fin { display: inline-flex; gap: 4px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 99px; padding: 3px; }
+[data-look="nuovo"] .pal2-fin button { min-height: 34px; padding: 4px 11px; border: 0; border-radius: 99px; background: transparent; color: var(--text-dim); font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+[data-look="nuovo"] .pal2-fin button.on { background: var(--accent); color: var(--bg); }
+[data-look="nuovo"] .pal2-musc { list-style: none; margin: 0; padding: 14px; display: flex; flex-direction: column; gap: 14px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; }
+[data-look="nuovo"] .pal2-musc li { display: grid; grid-template-columns: 96px 1fr auto; gap: 10px; align-items: center; font-size: 14px; }
+[data-look="nuovo"] .pal2-musc-n { font-weight: 650; overflow-wrap: anywhere; }
+[data-look="nuovo"] .pal2-musc-b { height: 10px; border-radius: 99px; background: var(--bg-card-hover); overflow: hidden; }
+[data-look="nuovo"] .pal2-musc-b i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+[data-look="nuovo"] .pal2-musc b { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-look="nuovo"] .pal2-musc small { font-size: 12px; font-weight: 500; color: var(--text-dim); }

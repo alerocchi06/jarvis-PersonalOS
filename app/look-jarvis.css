@@ -1,0 +1,245 @@
+/* La Modalità Jarvis nello stile della Home (10 nov 2026, components/JarvisMode.js e JarvisSide.js): stessi colori, stesso carattere,
+   stesse schede arrotondate. Via gli effetti da film (griglia, righe di scansione, mirino, anelli, bagliori ambra); segue il tema
+   dell'app (chiaro o scuro) invece di restare sempre nero. Il funzionamento non cambia: solo l'aspetto, sopra 10-modalita-jarvis.css. */
+[data-look="nuovo"] .jm {
+  --jm-amber: var(--accent);
+  --jm-amber-hot: var(--accent);
+  --jm-ink: var(--text);
+  --jm-dim: var(--text-dim);
+  --jm-line: var(--border-strong);
+  background: var(--bg); color: var(--text);
+}
+/* sfondo: un velo caldo in alto, niente griglia né righe */
+[data-look="nuovo"] .jm-bg { background: radial-gradient(ellipse 70% 40% at 50% 0%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%); }
+[data-look="nuovo"] .jm.busy .jm-bg { animation: none; }
+[data-look="nuovo"] .jm-corner, [data-look="nuovo"] .jm-ring { display: none; }
+
+/* barra in alto */
+[data-look="nuovo"] .jm-top { gap: 8px; padding: max(18px, env(safe-area-inset-top)) 20px 10px; }
+[data-look="nuovo"] .jm-brand { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.03em; color: var(--text); text-shadow: none; }
+[data-look="nuovo"] .jm-status { font-size: 14px; color: var(--text-dim); padding-left: 6px; }
+[data-look="nuovo"] .jm-status em { color: var(--text-faint); opacity: 1; }
+[data-look="nuovo"] .jm-dot { background: var(--text-faint); }
+[data-look="nuovo"] .jm.busy .jm-dot, [data-look="nuovo"] .jm.listening .jm-dot { background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); }
+[data-look="nuovo"] .jm-icon { width: 44px; height: 44px; border-radius: 50%; color: var(--text-dim); background: var(--bg-card); border: 1px solid var(--border); }
+[data-look="nuovo"] .jm-icon:hover, [data-look="nuovo"] .jm-icon.on { color: var(--ink); background: var(--accent); border-color: var(--accent); }
+
+/* la casa (e l'anello) al centro */
+[data-look="nuovo"] .jm-stage .casa-canvas { border-radius: 24px; box-shadow: 0 0 0 1px var(--border-strong), 0 30px 70px -34px rgba(20, 18, 10, 0.55); }
+[data-look="nuovo"] .casa-room.on { box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 24px color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+[data-look="nuovo"] .casa-room.pick:hover { background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7); }
+[data-look="nuovo"] .casa-room.sel { box-shadow: inset 0 0 0 3px var(--accent); }
+[data-look="nuovo"] .casa-room.sel .casa-label { background: var(--accent); color: var(--ink); }
+[data-look="nuovo"] .casa-bubble { font-family: var(--font-sans); border-radius: 10px; box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.5); }
+
+/* pannello sotto: introduzione, proposte, risposta */
+[data-look="nuovo"] .jm-intro { font-size: 15px; color: var(--text-dim); }
+[data-look="nuovo"] .jm-chips button, [data-look="nuovo"] .jm-quick button, [data-look="nuovo"] .jm-arredo button { color: var(--text); background: var(--bg-card); border: 1px solid var(--border-strong); font-size: 14px; min-height: 40px; padding: 8px 16px; }
+[data-look="nuovo"] .jm-chips button:hover, [data-look="nuovo"] .jm-quick button:hover { background: color-mix(in srgb, var(--accent) 14%, var(--bg-card)); border-color: var(--accent); }
+[data-look="nuovo"] .jm-chips .jm-day, [data-look="nuovo"] .jm-arredo button.on { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+[data-look="nuovo"] .jm-feed { font-family: var(--font-sans); font-size: 13px; }
+[data-look="nuovo"] .jm-feed b { color: var(--accent); font-weight: 600; }
+[data-look="nuovo"] .jm-answer { border-radius: 24px; background: var(--bg-card); border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(20, 18, 10, 0.05), 0 16px 36px -22px rgba(20, 18, 10, 0.35); padding: 18px 20px; }
+[data-look="nuovo"] .jm-answer-agent { font-size: 13px; letter-spacing: 0; text-transform: none; font-weight: 650; color: var(--text-dim); }
+[data-look="nuovo"] .jm-answer-text { font-size: 17px; line-height: 1.55; }
+[data-look="nuovo"] .jm-caret { background: var(--accent); }
+[data-look="nuovo"] .jm-action, [data-look="nuovo"] .jm-learn { border-radius: 20px; background: var(--bg-card); border: 1px solid var(--border); }
+[data-look="nuovo"] .jm-learn { border-style: dashed; border-color: var(--border-strong); }
+[data-look="nuovo"] .jm-action.pending { border-color: var(--accent); box-shadow: none; }
+[data-look="nuovo"] .jm-action-btns button, [data-look="nuovo"] .jm-learn-btns button { color: var(--text); border: 1px solid var(--border-strong); border-radius: 999px; min-height: 42px; }
+[data-look="nuovo"] .jm-action-btns .go, [data-look="nuovo"] .jm-learn-btns .go, [data-look="nuovo"] .jm-retry { color: var(--ink); background: var(--accent); border-color: var(--accent); box-shadow: none; border-radius: 999px; }
+[data-look="nuovo"] .jm-action-res.ok { color: var(--green); }
+[data-look="nuovo"] .jm-action-res.err { color: var(--red); }
+[data-look="nuovo"] .jm-undo { color: var(--accent); border-color: var(--border-strong); }
+[data-look="nuovo"] .jm-chosen { font-size: 13px; }
+[data-look="nuovo"] .jm-chosen b { color: var(--text); }
+
+/* barra di scrittura: come la riga "Cosa hai mangiato?" del Cibo */
+[data-look="nuovo"] .jm-input input { height: 54px; border-radius: 999px; padding: 0 22px; color: var(--text); background: var(--bg-card); border: 1px solid var(--border-strong); }
+[data-look="nuovo"] .jm-input input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+[data-look="nuovo"] .jm-input input::placeholder { color: var(--text-faint); }
+[data-look="nuovo"] .jm-mic, [data-look="nuovo"] .jm-send { width: 54px; height: 54px; }
+[data-look="nuovo"] .jm-mic { color: var(--text); background: var(--bg-card); border: 1px solid var(--border-strong); }
+[data-look="nuovo"] .jm-mic.on { color: var(--ink); background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent); }
+[data-look="nuovo"] .jm-send { color: var(--ink); background: var(--accent); box-shadow: none; }
+
+/* anello (vista alternativa): agenti come pastiglie */
+[data-look="nuovo"] .jm-agent-ico { background: var(--bg-card); border: 1px solid var(--border-strong); backdrop-filter: none; }
+[data-look="nuovo"] .jm-agent.work .jm-agent-ico { background: color-mix(in srgb, var(--accent) 20%, var(--bg-card)); border-color: var(--accent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 20%, transparent); }
+[data-look="nuovo"] .jm-agent-name { font-size: 11px; color: var(--text-dim); }
+[data-look="nuovo"] .jm-agent.work .jm-agent-name { color: var(--text); }
+[data-look="nuovo"] .jm-link { stroke: var(--border); }
+[data-look="nuovo"] .jm-link.done { stroke: var(--border-strong); }
+[data-look="nuovo"] .jm-link.work { stroke: var(--accent); filter: none; }
+
+/* pannelli ai lati (solo monitor larghi): due schede come quelle della Home */
+@media (min-width: 1180px) {
+  [data-look="nuovo"] .jm-side { border-radius: 24px; background: var(--bg-card); border: 1px solid var(--border); backdrop-filter: none; padding: 20px 20px; font-size: 14px; box-shadow: 0 1px 2px rgba(20, 18, 10, 0.05), 0 16px 36px -22px rgba(20, 18, 10, 0.35); }
+  [data-look="nuovo"] .jm-side h3 { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; text-transform: none; color: var(--text); margin-bottom: 14px; }
+  [data-look="nuovo"] .jm-side li { border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+  [data-look="nuovo"] .jm-side li.fail .jm-side-q { color: var(--red); }
+  [data-look="nuovo"] .jm-side-top span, [data-look="nuovo"] .jm-side-dim, [data-look="nuovo"] .jm-side-grid span { font-size: 12px; }
+  [data-look="nuovo"] .jm-side-label { font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-dim); margin-bottom: 8px; }
+  [data-look="nuovo"] .jm-side-row span:first-child { color: var(--accent); font-weight: 600; }
+  [data-look="nuovo"] .jm-side-big { font-family: var(--font-display); font-size: 40px; letter-spacing: -0.04em; line-height: 1; color: var(--text); }
+  [data-look="nuovo"] .jm-side-big small { font-family: var(--font-sans); font-size: 14px; letter-spacing: 0; color: var(--text-dim); }
+  [data-look="nuovo"] .jm-side-grid b { font-family: var(--font-display); font-size: 20px; letter-spacing: -0.03em; }
+}
+
+@media (max-width: 600px) {
+  [data-look="nuovo"] .jm-brand { font-size: 19px; }
+  [data-look="nuovo"] .jm-top { padding-inline: 14px; }
+  [data-look="nuovo"] .jm-icon { width: 40px; height: 40px; }
+  [data-look="nuovo"] .jm-status { font-size: 13px; }
+}
+
+/* ---------- Seconda mano (10 nov 2026): la casa grande al centro, i pannelli ai lati a misura del contenuto ---------- */
+/* la casa prende lo spazio che c'è (altezza dello schermo meno testata, proposte e barra); quando Jarvis risponde si stringe per far posto al testo */
+@media (min-width: 900px) {
+  [data-look="nuovo"] .jm-stage.casa { width: min(100%, 900px, calc((100vh - 300px) * 1.327)); transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  [data-look="nuovo"] .jm.parla .jm-stage.casa { width: min(100%, 600px, calc((100vh - 470px) * 1.327)); }
+}
+@media (min-width: 1180px) {
+  [data-look="nuovo"] .jm-stage.casa { width: min(900px, calc((100vh - 300px) * 1.327), calc(100vw - 720px)); }
+  [data-look="nuovo"] .jm.parla .jm-stage.casa { width: min(600px, calc((100vh - 470px) * 1.327), calc(100vw - 720px)); }
+
+  /* pannelli: altezza del contenuto, in alto accanto alla casa, niente colonne vuote */
+  [data-look="nuovo"] .jm-side { top: 84px; bottom: auto; width: 304px; max-height: calc(100vh - 200px); overflow-y: auto; padding: 22px 20px; scrollbar-width: none; }
+  [data-look="nuovo"] .jm-side::-webkit-scrollbar { display: none; }
+  [data-look="nuovo"] .jm-side-left { left: max(24px, calc(50% - 700px)); }
+  [data-look="nuovo"] .jm-side-right { right: max(24px, calc(50% - 700px)); }
+  [data-look="nuovo"] .jm-side h3 { font-family: var(--font-display); font-size: 20px; letter-spacing: -0.03em; margin-bottom: 16px; }
+
+  /* sinistra: ultime risposte, una per riga con l'icona dell'agente */
+  [data-look="nuovo"] .jm-reg { gap: 4px; }
+  [data-look="nuovo"] .jm-reg li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  [data-look="nuovo"] .jm-reg li:last-child { border-bottom: 0; }
+  [data-look="nuovo"] .jm-reg-ico { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; background: color-mix(in srgb, var(--text) 7%, transparent); }
+  [data-look="nuovo"] .jm-reg-testo { min-width: 0; flex: 1; }
+  [data-look="nuovo"] .jm-reg .jm-side-top b { font-size: 13.5px; font-weight: 650; }
+  [data-look="nuovo"] .jm-reg .jm-side-q { font-size: 14px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 3px 0 6px; }
+  [data-look="nuovo"] .jm-reg-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+  [data-look="nuovo"] .jm-reg-meta i { font-style: normal; font-size: 11.5px; padding: 2px 8px; border-radius: 99px; color: var(--text-dim); background: color-mix(in srgb, var(--text) 7%, transparent); }
+  [data-look="nuovo"] .jm-reg-meta i.no { color: var(--red); background: color-mix(in srgb, var(--red) 14%, transparent); }
+
+  /* destra: riquadri come quelli della Home */
+  [data-look="nuovo"] .jm-tile { padding: 16px 18px; border-radius: 20px; margin-bottom: 10px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+  [data-look="nuovo"] .jm-tile:last-child { margin-bottom: 0; }
+  [data-look="nuovo"] .jm-tile-accent { background: var(--accent); color: var(--ink); }
+  [data-look="nuovo"] .jm-tile-accent .jm-side-label { color: inherit; opacity: 0.85; }
+  [data-look="nuovo"] .jm-tile-grande { margin: 4px 0 2px; font-family: var(--font-display); font-size: 40px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums; }
+  [data-look="nuovo"] .jm-tile-testo { margin: 4px 0 0; font-size: 15px; font-weight: 500; line-height: 1.3; }
+  [data-look="nuovo"] .jm-tile-nota { margin: 6px 0 0; font-size: 12.5px; opacity: 0.85; }
+  [data-look="nuovo"] .jm-tile-vuoto { margin: 6px 0 0; font-size: 14px; }
+  [data-look="nuovo"] .jm-dot-task { flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; border: 2px solid var(--border-strong); }
+  [data-look="nuovo"] .jm-tile .jm-side-row { margin-bottom: 6px; font-size: 14px; }
+  [data-look="nuovo"] .jm-tile .jm-side-row span:first-child:not(.jm-dot-task) { min-width: 0; font-size: 12.5px; color: var(--text-dim); font-weight: 500; }
+}
+
+/* "Dopo": data sopra e titolo sotto, al massimo due righe (i titoli lunghi, come quelli della F1, non spingono fuori le altre schede) */
+@media (min-width: 1180px) {
+  [data-look="nuovo"] .jm-tile .jm-side-row:not(:has(.jm-dot-task)) { flex-direction: column; gap: 1px; }
+  [data-look="nuovo"] .jm-tile .jm-side-row:not(:has(.jm-dot-task)) span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  [data-look="nuovo"] .jm-tile .jm-side-row:has(.jm-dot-task) span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
+
+/* ---------- Terza mano (10 nov 2026): la conversazione resta a vista, la casa ha più aria ---------- */
+/* sfondo: un alone caldo dietro la casa, non solo in alto */
+[data-look="nuovo"] .jm-bg { background: radial-gradient(ellipse 55% 50% at 50% 42%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 72%), radial-gradient(ellipse 80% 30% at 50% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%); }
+/* la casa senza cornice: solo un'ombra che la stacca dal fondo */
+[data-look="nuovo"] .jm-stage .casa-canvas { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 50px 90px -40px rgba(0, 0, 0, 0.85), 0 0 80px -20px color-mix(in srgb, var(--accent) 22%, transparent); }
+
+/* conversazione: la tua domanda a destra in vermiglio, le risposte vecchie ridotte a sinistra */
+[data-look="nuovo"] .jm-turno { display: flex; flex-direction: column; gap: 8px; }
+[data-look="nuovo"] .jm-q { align-self: flex-end; max-width: 86%; padding: 10px 16px; font-size: 15px; line-height: 1.35; color: var(--ink); background: var(--accent); border-radius: 20px 20px 6px 20px; overflow-wrap: anywhere; animation: jm-line 0.3s ease-out both; }
+[data-look="nuovo"] .jm-a-mini { align-self: flex-start; max-width: 92%; padding: 10px 14px; font-size: 14px; line-height: 1.4; color: var(--text-dim); background: color-mix(in srgb, var(--text) 6%, transparent); border-radius: 20px 20px 20px 6px; overflow-wrap: anywhere; }
+[data-look="nuovo"] .jm-a-mini b { display: block; font-size: 12px; font-weight: 650; color: var(--text); margin-bottom: 2px; }
+[data-look="nuovo"] .jm-a-mini span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* la risposta corrente sta a sinistra, come un messaggio */
+[data-look="nuovo"] .jm-answer { align-self: flex-start; max-width: 100%; border-radius: 22px 22px 22px 8px; }
+
+/* telefono: la casa ha un po' di margine ai lati (non tocca i bordi) e la barra di scrittura lascia più posto al testo */
+@media (max-width: 600px) {
+  [data-look="nuovo"] .jm-stage.casa { width: calc(100% - 24px); }
+  [data-look="nuovo"] .jm-input { gap: 6px; padding-inline: 12px; }
+  [data-look="nuovo"] .jm-mic, [data-look="nuovo"] .jm-send { width: 48px; height: 48px; }
+  [data-look="nuovo"] .jm-input input { height: 48px; padding: 0 16px; font-size: 16px; }
+}
+
+/* Altezze che seguono lo schermo VISIBILE (dvh): sull'iPhone, nelle app aggiunte alla Home, 100vh può essere più alto dello schermo
+   (difetti noti di iOS 26). Se il telefono non conosce dvh, queste righe sono scartate e restano quelle con vh di sopra. */
+@media (min-width: 900px) {
+  [data-look="nuovo"] .jm-stage.casa { width: min(100%, 900px, calc((100dvh - 300px) * 1.327)); }
+  [data-look="nuovo"] .jm.parla .jm-stage.casa { width: min(100%, 600px, calc((100dvh - 470px) * 1.327)); }
+}
+@media (min-width: 1180px) {
+  [data-look="nuovo"] .jm-stage.casa { width: min(900px, calc((100dvh - 300px) * 1.327), calc(100vw - 720px)); }
+  [data-look="nuovo"] .jm.parla .jm-stage.casa { width: min(600px, calc((100dvh - 470px) * 1.327), calc(100vw - 720px)); }
+  [data-look="nuovo"] .jm-side { max-height: calc(100dvh - 200px); }
+}
+/* telefono: la casa non è più grande dello spazio che resta sopra le proposte e la barra */
+@media (max-width: 899px) {
+  [data-look="nuovo"] .jm-stage.casa { aspect-ratio: 207 / 156; width: min(calc(100% - 24px), calc((100dvh - 380px) * 1.327)); margin-inline: auto; }
+}
+
+/* ── Modalità Jarvis "da film": avvio, griglia, schede dei dati attorno all'orb, onda della voce, orologio, memoria ───────────────── */
+.hud-griglia { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .5;
+  background-image: linear-gradient(color-mix(in srgb, var(--accent) 14%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, transparent) 1px, transparent 1px);
+  background-size: 46px 46px; mask-image: radial-gradient(70% 60% at 50% 45%, #000 20%, transparent 80%); -webkit-mask-image: radial-gradient(70% 60% at 50% 45%, #000 20%, transparent 80%);
+  animation: hud-griglia 24s linear infinite; }
+@keyframes hud-griglia { to { background-position: 0 46px, 46px 0; } }
+
+.hud-avvio { position: absolute; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 18px; background: #090714; color: #9ff2ff; cursor: pointer; animation: hud-sfuma .5s ease 1.6s forwards; }
+@keyframes hud-sfuma { to { opacity: 0; visibility: hidden; } }
+.hud-avvio-anello { position: relative; width: 120px; height: 120px; }
+.hud-avvio-anello i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid transparent; border-top-color: #9ff2ff; animation: hud-gira 1s linear infinite; }
+.hud-avvio-anello i:nth-child(2) { inset: 14px; border-top-color: #ffd166; animation-duration: 1.5s; animation-direction: reverse; }
+.hud-avvio-anello i:nth-child(3) { inset: 30px; border-top-color: var(--accent, #7c5cff); animation-duration: .7s; }
+@keyframes hud-gira { to { transform: rotate(360deg); } }
+.hud-avvio ul { list-style: none; margin: 0; padding: 0; min-width: 220px; font: 600 .85rem/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; }
+.hud-avvio li::before { content: "› "; opacity: .6; } .hud-avvio li.ok { color: #7dffb2; }
+
+.hud-orologio { display: flex; flex-direction: column; line-height: 1.1; margin-right: auto; margin-left: 12px; font-variant-numeric: tabular-nums; }
+.hud-orologio b { font-size: 1.15rem; letter-spacing: .04em; } .hud-orologio span { font-size: .7rem; opacity: .65; text-transform: capitalize; }
+
+.hud-schede { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.hud-scheda { position: absolute; top: calc(104px + var(--riga) * 170px); width: 220px; padding: 12px 14px 14px; border-radius: 14px; pointer-events: auto;
+  background: color-mix(in srgb, #0d0a22 82%, var(--accent)); color: #e9f9ff; border: 1px solid color-mix(in srgb, #9ff2ff 45%, transparent);
+  box-shadow: 0 0 24px -6px color-mix(in srgb, #4fe3ff 60%, transparent), inset 0 0 22px -14px #4fe3ff; backdrop-filter: blur(6px);
+  opacity: 0; animation: hud-entra .6s cubic-bezier(.2,.9,.3,1.1) forwards; }
+.hud-scheda.sx { left: 22px; --da: -40px; } .hud-scheda.dx { right: 22px; --da: 40px; }
+@keyframes hud-entra { from { opacity: 0; transform: translateX(var(--da)) scale(.92); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.hud-scheda::before { content: ""; position: absolute; top: 22px; width: 38px; height: 1px; background: linear-gradient(90deg, #9ff2ff, transparent); }
+.hud-scheda.sx::before { right: -38px; } .hud-scheda.dx::before { left: -38px; transform: scaleX(-1); }
+.hud-titolo { display: block; font: 700 .68rem/1 ui-monospace, Menlo, monospace; letter-spacing: .16em; text-transform: uppercase; color: #9ff2ff; margin-bottom: 8px; }
+.hud-scheda ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: .86rem; }
+.hud-scheda li { padding-left: 12px; position: relative; } .hud-scheda li::before { content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 3px; border-radius: 3px; background: #4fe3ff; } .hud-scheda li.rit::before { background: #ff5d6c; } .hud-scheda li b { color: #ffd166; font-variant-numeric: tabular-nums; margin-right: 4px; }
+.hud-num { display: flex; flex-direction: column; gap: 2px; } .hud-num b { font-size: 2rem; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .hud-num span { font-size: .78rem; opacity: .7; }
+.hud-barra { height: 6px; margin-top: 8px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; } .hud-barra i { display: block; height: 100%; background: linear-gradient(90deg, #4fe3ff, #7dffb2); transform-origin: left; animation: hud-cresce 1s .3s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes hud-cresce { from { transform: scaleX(0); } to { transform: none; } }
+.hud-x { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border: 0; background: none; color: inherit; opacity: .5; cursor: pointer; font-size: .8rem; }
+.hud-vuoto, .hud-attesa { font-size: .85rem; opacity: .7; }
+
+.hud-onda { position: absolute; left: 50%; bottom: -6%; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 5px; height: 34px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.hud-onda i { width: 4px; height: 8px; border-radius: 3px; background: linear-gradient(#9ff2ff, var(--accent, #7c5cff)); }
+.jm.listening .hud-onda, .jm.busy .hud-onda { opacity: 1; }
+.jm.listening .hud-onda i { animation: hud-barra .7s ease-in-out infinite alternate; background: linear-gradient(#ff9aa5, #ff5d6c); }
+.jm.busy .hud-onda i { animation: hud-barra 1.1s ease-in-out infinite alternate; }
+.hud-onda i:nth-child(2) { animation-delay: -.1s; } .hud-onda i:nth-child(3) { animation-delay: -.25s; } .hud-onda i:nth-child(4) { animation-delay: -.05s; } .hud-onda i:nth-child(5) { animation-delay: -.3s; } .hud-onda i:nth-child(6) { animation-delay: -.15s; } .hud-onda i:nth-child(7) { animation-delay: -.35s; }
+@keyframes hud-barra { from { height: 6px; } to { height: 32px; } }
+
+.hud-memoria { position: absolute; top: 64px; right: 12px; bottom: 90px; z-index: 40; width: min(340px, calc(100vw - 24px)); padding: 14px; overflow: auto; border-radius: 16px; background: color-mix(in srgb, #0d0a22 90%, var(--accent)); color: #e9f9ff; border: 1px solid color-mix(in srgb, #9ff2ff 40%, transparent); box-shadow: 0 0 30px -8px #4fe3ff; animation: hud-entra .4s both; --da: 40px; }
+.hud-memoria header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; } .hud-memoria header button { border: 0; background: none; color: inherit; cursor: pointer; min-width: 36px; min-height: 36px; }
+.hud-memoria ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hud-memoria li { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.06); font-size: .85rem; }
+.hud-memoria li button { border: 0; background: none; color: #ff9aa5; cursor: pointer; min-width: 32px; min-height: 32px; }
+.hud-nota { font-size: .72rem; opacity: .6; margin: 10px 0 0; }
+
+@media (max-width: 700px) {
+  .hud-scheda { width: 41vw; padding: 9px 10px 10px; top: calc(76px + var(--riga) * 132px); } .hud-scheda.sx { left: 8px; } .hud-scheda.dx { right: 8px; }
+  .hud-scheda::before { display: none; } .hud-scheda ul { font-size: .78rem; } .hud-num b { font-size: 1.5rem; }
+  .hud-orologio { display: none; } .hud-memoria { top: 60px; bottom: 120px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-griglia, .hud-avvio, .hud-avvio-anello i, .hud-scheda, .hud-onda i, .hud-barra i, .hud-memoria { animation: none !important; } .hud-scheda { opacity: 1; } .hud-avvio { display: none; }
+}

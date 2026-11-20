@@ -1,0 +1,262 @@
+/* jarvis-ui — l'identità visiva di Jarvis estratta dall'app (app/globals.css).
+   I valori sono gli stessi dell'app; qui vivono senza gli id delle schede
+   (#card-welcome, #capture-bar…) così valgono per qualunque schermata
+   nuova disegnata con questo stile. Fonte di verità per l'app resta
+   app/globals.css: quando cambia lì, si riallinea qui. */
+
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap");
+
+:root {
+  /* Antracite scuro invece di nero puro — il nero piatto è la firma del
+     "dark mode" da template; un fondo con un filo di temperatura (qui
+     leggermente blu-freddo) è quello che fa sembrare scelto un colore,
+     non ereditato di default (vedi le note di design). */
+  --bg: #08090c;
+  --bg-card: #101317;
+  --bg-card-hover: #1a1e24;
+  --bg-sunken: #0c0e12;
+  --bg-sunken-2: #06070a;
+  --bg-translucent: rgba(8, 9, 12, 0.85);
+  --bg-translucent-strong: rgba(8, 9, 12, 0.92);
+  --border: #21252c;
+  --border-strong: #3a404a;
+  --text: #f1f2f4;
+  --text-dim: #949aa2;
+  /* Era #5c626b: 3.03:1 su --bg-card, sotto la soglia AA (4.5:1) per
+     testo normale — usato per orari, nomi, etichette, non solo decorazione.
+     Stessa tinta blu-freddo, solo più chiaro: 4.5-4.9:1 sugli sfondi scuri
+     reali dell'app. */
+  --text-faint: #767e89;
+  --accent: #5b8fff;
+  --accent-dim: #223059;
+  --accent-text: #c4d4ff;
+  --ink: #0a0c0f;
+  --green: #46d189;
+  --red: #f2685e;
+  --orange: #f2b431;
+  --teal: #29d1c4;
+  --purple: #b47ef5;
+  --radius: 14px;
+  --font-sans: "IBM Plex Sans";
+  --font-mono: "IBM Plex Mono";
+  --radius-sm: 8px;
+
+  /* Scala tipografica. I colori stavano gia tutti qui, le dimensioni del
+     testo no: erano 263 numeri sparsi nel foglio di stile piu altri 33
+     scritti dentro il JSX, per 24 misure diverse. Un "facciamo tutto un
+     filo piu grande" voleva dire trovarle una per una, e dimenticarne
+     qualcuna. Queste sette coprono le misure intere ricorrenti.
+     Restano fuori, letterali, le mezze misure — 10.5, 11.5, 12.5, 13.5,
+     14.5 — che sono 83 dichiarazioni e quasi certamente sedimentazione,
+     non scelte: nessun occhio distingue 12 da 12.5. Accorparle sposta i
+     pixel davvero, quindi va fatto guardando l'app, non alla cieca. */
+  --fs-2xs: 10px;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 14px;
+  --fs-xl: 16px;
+  --fs-2xl: 18px;
+}
+
+/* Jarvis è nato scuro — il chiaro è una scelta esplicita dell'utente
+   (interruttore in Impostazioni, salvato in localStorage), non segue il
+   tema del sistema: per questo non c'è una media query qui, solo
+   l'attributo. Ogni token sopra viene ridefinito, mai solo alcuni. */
+:root[data-theme="light"] {
+  /* Grigio-blu freddo invece del beige caldo di prima — quel crema/panna
+     è la scelta di default più vista in giro (vedi le note di design):
+     un neutro con una punta di blu lega meglio all'accento e resta un
+     colore scelto apposta, non un tono "carta" preso a caso. */
+  --bg: #eef0f4;
+  --bg-card: #ffffff;
+  --bg-card-hover: #e7eaf0;
+  --bg-sunken: #f2f4f7;
+  --bg-sunken-2: #e4e7ee;
+  --bg-translucent: rgba(238, 240, 244, 0.88);
+  --bg-translucent-strong: rgba(238, 240, 244, 0.94);
+  --border: #d9dce3;
+  --border-strong: #b9bec9;
+  --text: #171a20;
+  --text-dim: #565c68;
+  /* Stessa correzione del tema scuro: era #868c98 (3.38:1 su bianco),
+     ora 4.5-5:1 sugli sfondi chiari reali dell'app. */
+  --text-faint: #6a707c;
+  --accent: #395fe0;
+  --accent-dim: #dee5ff;
+  --accent-text: #2841a8;
+  --ink: #ffffff;
+  --green: #128a4c;
+  --red: #d1372c;
+  --orange: #9a5b0a;
+  --teal: #0c8f83;
+  --purple: #8129d9;
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+
+
+/* ---------- Base ---------- */
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: var(--fs-md); line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+button { font-family: inherit; }
+button:active { transform: scale(0.96); }
+.jv-mono { font-family: var(--font-mono); }
+.jv-dim { color: var(--text-dim); }
+.jv-faint { color: var(--text-faint); }
+
+/* ---------- Radice di schermata ---------- */
+.jv-screen { background: var(--bg); color: var(--text); font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: var(--fs-md); line-height: 1.45; min-height: 100%; -webkit-font-smoothing: antialiased; }
+.jv-screen-padded { padding: 20px; }
+/* Tema chiaro anche a livello di schermata (non solo su <html>): gli stessi
+   token di :root[data-theme="light"], per uno Screen chiaro dentro una pagina. */
+.jv-screen[data-theme="light"] {
+  --bg: #eef0f4; --bg-card: #ffffff; --bg-card-hover: #e7eaf0; --bg-sunken: #f2f4f7; --bg-sunken-2: #e4e7ee;
+  --bg-translucent: rgba(238, 240, 244, 0.88); --bg-translucent-strong: rgba(238, 240, 244, 0.94);
+  --border: #d9dce3; --border-strong: #b9bec9; --text: #171a20; --text-dim: #565c68; --text-faint: #6a707c;
+  --accent: #395fe0; --accent-dim: #dee5ff; --accent-text: #2841a8; --ink: #ffffff;
+  --green: #128a4c; --red: #d1372c; --orange: #9a5b0a; --teal: #0c8f83; --purple: #8129d9;
+}
+
+/* ---------- Intestazione di schermata ---------- */
+.jv-screen-header { margin-bottom: 8px; }
+.jv-screen-header-eyebrow { display: block; text-transform: uppercase; letter-spacing: 0.14em; font-size: var(--fs-xs); color: var(--text-faint); margin-bottom: 6px; }
+.jv-screen-header h2 { font-size: 40px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; color: var(--text); margin: 0; }
+
+/* ---------- Scheda ---------- */
+.jv-card {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 28px; display: flex; flex-direction: column; gap: 14px;
+  box-shadow: 0 12px 32px -20px rgba(0,0,0,0.5);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+@media (hover: hover) {
+  .jv-card:hover { transform: translateY(-3px); border-color: rgba(91,143,255,0.55); box-shadow: 0 18px 50px -16px rgba(91,143,255,0.75); }
+}
+@media (max-width: 900px) { .jv-card { padding: 20px; } }
+.jv-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.jv-card-title { font-size: var(--fs-sm); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); display: inline-flex; align-items: center; gap: 8px; }
+.jv-card-title .jv-icon { width: 28px; height: 28px; border-radius: 8px; background: var(--accent-dim); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+.jv-card-sub { font-size: var(--fs-sm); color: var(--text-faint); }
+
+/* ---------- Badge ---------- */
+.jv-badge { font-size: var(--fs-2xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 3px 7px; border-radius: 5px; white-space: nowrap; display: inline-block; }
+.jv-badge-late { background: rgba(248,113,113,0.15); color: var(--red); }
+.jv-badge-today { background: rgba(251,191,36,0.15); color: var(--orange); }
+.jv-badge-accent { background: var(--accent-dim); color: var(--accent-text); }
+.jv-badge-green { background: rgba(70,209,137,0.15); color: var(--green); }
+.jv-badge-record { background: rgba(242,180,49,0.15); color: var(--orange); border-radius: 999px; }
+
+/* ---------- Bottoni ---------- */
+.jv-btn { appearance: none; border: none; cursor: pointer; font-family: inherit; font-weight: 600; font-size: 12.5px; padding: 9px 14px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: transform 0.08s ease, opacity 0.08s ease; }
+.jv-btn-primary { background: var(--accent); color: var(--ink); }
+.jv-btn-success { background: var(--green); color: var(--ink); }
+.jv-btn-danger { background: rgba(248,113,113,0.15); color: var(--red); }
+.jv-btn-ghost { background: var(--bg-sunken); color: var(--text-dim); border: 1px solid var(--border); font-weight: 500; }
+.jv-btn-pill { border-radius: 999px; font-size: var(--fs-xs); padding: 5px 10px; font-weight: 500; }
+.jv-btn-outline { background: transparent; border: 1px dashed rgba(91,143,255,0.4); color: var(--accent); font-weight: 600; font-size: var(--fs-sm); }
+.jv-btn-outline:hover { background: var(--accent-dim); }
+.jv-btn-big { border-radius: 12px; padding: 13px 16px; font-size: var(--fs-lg); font-weight: 700; box-shadow: 0 10px 30px -12px rgba(91,143,255,0.8); }
+.jv-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* ---------- Chip (spunti rapidi) ---------- */
+.jv-chip { appearance: none; cursor: pointer; background: var(--bg-card); box-shadow: 0 6px 20px rgba(0,0,0,0.45); border: 1px solid var(--border-strong); border-radius: 999px; padding: 7px 12px; font-family: inherit; font-size: var(--fs-sm); color: var(--text-dim); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.jv-chip:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg-card-hover); }
+.jv-chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ---------- Campi ---------- */
+.jv-input { background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: inherit; font-size: var(--fs-lg); padding: 12px 14px; width: 100%; outline: none; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+.jv-input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(91,143,255,0.15); }
+.jv-input::placeholder { color: var(--text-faint); }
+.jv-field { display: flex; flex-direction: column; gap: 6px; }
+.jv-label { font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-faint); }
+
+/* ---------- Interruttore ---------- */
+.jv-toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; }
+.jv-toggle-label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text); }
+.jv-toggle-body { display: block; font-size: var(--fs-sm); color: var(--text-faint); line-height: 1.5; margin-top: 2px; }
+.jv-toggle input[type="checkbox"] { appearance: none; -webkit-appearance: none; flex-shrink: 0; width: 38px; height: 22px; border-radius: 999px; background: var(--border); border: none; cursor: pointer; position: relative; transition: background 0.15s; margin: 0; }
+.jv-toggle input[type="checkbox"]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.jv-toggle input[type="checkbox"]:checked { background: var(--accent); }
+.jv-toggle input[type="checkbox"]:checked::before { transform: translateX(16px); }
+
+/* ---------- Segmented (iOS) e view switch ---------- */
+.jv-segmented { position: relative; display: grid; grid-template-columns: repeat(var(--count), 1fr); background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 10px; padding: 2px; }
+.jv-segmented-thumb { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--count)); border-radius: 8px; background: var(--bg-card); box-shadow: 0 1px 4px rgba(0,0,0,0.18), 0 1px 1px rgba(0,0,0,0.1); transform: translateX(calc(var(--index) * 100%)); transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1); }
+.jv-segmented button { position: relative; z-index: 1; appearance: none; border: none; background: transparent; cursor: pointer; font-family: inherit; font-size: var(--fs-md); font-weight: 590; color: var(--text-dim); padding: 7px 4px; transition: color 0.2s; }
+.jv-segmented button.active { color: var(--text); }
+.jv-view-switch { display: inline-flex; gap: 4px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px; padding: 4px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.jv-view-switch button { flex-shrink: 0; appearance: none; border: none; background: transparent; color: var(--text-dim); font-family: inherit; font-size: 12.5px; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.jv-view-switch button.active { background: var(--accent); color: var(--ink); }
+
+/* ---------- Anello di avanzamento ---------- */
+.jv-ring { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: conic-gradient(var(--ring-color, var(--accent)) 0% var(--pct, 0%), var(--border) var(--pct, 0%) 100%); }
+.jv-ring span { width: 42px; height: 42px; border-radius: 50%; background: var(--bg-card); display: flex; align-items: center; justify-content: center; font-size: var(--fs-sm); font-weight: 700; font-family: var(--font-mono); }
+.jv-ring-row { display: flex; align-items: center; gap: 14px; }
+.jv-big-num { font-size: 38px; font-weight: 700; font-family: var(--font-mono); letter-spacing: -0.02em; color: var(--accent-text); line-height: 1; }
+.jv-big-num small { font-size: var(--fs-md); color: var(--text-dim); font-weight: 500; font-family: var(--font-sans); margin-left: 6px; }
+
+/* ---------- Riga task ---------- */
+.jv-task-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+.jv-task-row:hover { background: var(--bg-card-hover); }
+.jv-task-row-done { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; appearance: none; border: 1.5px solid var(--border-strong); background: transparent; color: transparent; font-size: var(--fs-sm); font-weight: 700; cursor: pointer; line-height: 1; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+.jv-task-row-done:hover { background: var(--green); border-color: var(--green); color: var(--ink); }
+.jv-task-title { flex: 1; font-size: var(--fs-md); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jv-task-person { font-size: var(--fs-sm); color: var(--text-faint); }
+
+/* ---------- Riga abitudine ---------- */
+.jv-habit-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--bg-sunken); border-left: 3px solid var(--border); cursor: pointer; user-select: none; transition: background 0.15s, border-color 0.15s; }
+.jv-habit-row.done { border-left-color: var(--green); background: rgba(70,209,137,0.08); }
+.jv-habit-row .jv-habit-name { flex: 1; font-size: var(--fs-md); color: var(--text-dim); }
+.jv-habit-row.done .jv-habit-name { color: var(--text); }
+.jv-habit-counter { font-size: 11.5px; font-family: var(--font-mono); color: var(--text-dim); }
+.jv-hdots { display: inline-flex; gap: 2px; }
+.jv-hdot { width: 4px; height: 4px; border-radius: 50%; background: var(--border); }
+.jv-hdot.on { background: var(--green); }
+
+/* ---------- Tessera statistica ---------- */
+.jv-stat { display: flex; flex-direction: column; gap: 3px; padding: 12px; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm); min-width: 0; }
+.jv-stat-num { font-family: var(--font-mono); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jv-stat-label { font-size: var(--fs-xs); color: var(--text-dim); }
+.jv-stat-delta { font-family: var(--font-mono); font-size: var(--fs-xs); margin-top: 2px; }
+.jv-stat-delta.up { color: var(--green); }
+.jv-stat-delta.down { color: var(--red); }
+.jv-stat-delta.flat { color: var(--text-faint); }
+.jv-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+
+/* ---------- Barra di cattura ---------- */
+.jv-capture { position: relative; width: min(600px, 100%); background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 18px; }
+.jv-capture input { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font-family: inherit; font-size: 13.5px; min-width: 0; }
+.jv-capture input::placeholder { color: var(--text-faint); }
+.jv-capture-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+.jv-capture-dot.busy { background: var(--orange); }
+.jv-capture-btn { width: 36px; height: 36px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--bg-sunken); color: var(--text-dim); }
+.jv-capture-btn.send { background: var(--accent); color: var(--ink); }
+.jv-capture-btn.listening { background: var(--red); color: #fff; }
+
+/* ---------- Tabbar (telefono) ---------- */
+.jv-tabbar { display: flex; background: var(--bg-translucent-strong); border-top: 1px solid var(--border); padding: 10px 10px 20px; gap: 6px; }
+.jv-tabbar button { flex: 1; appearance: none; border: none; cursor: pointer; background: transparent; color: var(--text-dim); font-family: inherit; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border-radius: var(--radius-sm); transition: background 0.15s, color 0.15s; }
+.jv-tabbar button span { font-size: var(--fs-xs); }
+.jv-tabbar button.active { background: var(--accent-dim); color: var(--accent); }
+.jv-tabbar-icon { position: relative; display: inline-flex; font-size: 18px; line-height: 1; }
+.jv-tab-badge { position: absolute; top: -6px; right: -10px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--orange); color: var(--ink); font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---------- Avviso «Annulla» ---------- */
+.jv-undo { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--bg-sunken-2); border: 1px solid var(--border-strong); font-size: var(--fs-sm); color: var(--text-dim); }
+.jv-undo button { appearance: none; border: none; background: transparent; cursor: pointer; color: var(--accent); font-family: inherit; font-weight: 700; font-size: var(--fs-sm); padding: 2px 4px; }
+.jv-undo::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--accent); transform-origin: left; animation: jv-undo-drain 5s linear forwards; }
+@keyframes jv-undo-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* ---------- Avatar ---------- */
+.jv-avatar { width: 46px; height: 46px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), #b06fff); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; color: var(--ink); font-size: var(--fs-xl); flex-shrink: 0; }
+
+/* ---------- Griglia ---------- */
+.jv-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px; }
+.jv-c12 { grid-column: span 12; } .jv-c6 { grid-column: span 6; } .jv-c5 { grid-column: span 5; } .jv-c4 { grid-column: span 4; }
+@media (max-width: 900px) { .jv-c12, .jv-c6, .jv-c5, .jv-c4 { grid-column: span 12; } }

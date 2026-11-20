@@ -1,0 +1,63 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "jarvis-capture",
+  "title": "Jarvis",
+  "description": "Cattura veloce per Jarvis — un task, una spesa, una nota — senza aprire il browser.",
+  "icon": "icon.png",
+  "author": "jarvis-contributors",
+  "categories": ["Productivity"],
+  "license": "MIT",
+  "commands": [
+    {
+      "name": "capture",
+      "title": "Cattura per Jarvis",
+      "subtitle": "Jarvis",
+      "description": "Scrivi una frase, Jarvis la smista da solo (task, spesa, nota, appuntamento...) come nella barra di cattura dell'app.",
+      "mode": "no-view",
+      "arguments": [
+        {
+          "name": "text",
+          "type": "text",
+          "placeholder": "es. ho speso 20 euro pranzo",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "preferences": [
+    {
+      "name": "baseUrl",
+      "title": "Indirizzo di Jarvis",
+      "description": "L'indirizzo dove gira la tua istanza, es. https://IL-TUO-JARVIS.vercel.app (senza / finale).",
+      "type": "textfield",
+      "default": "https://IL-TUO-JARVIS.vercel.app",
+      "required": true
+    },
+    {
+      "name": "apiSecret",
+      "title": "Chiave API (API_SECRET)",
+      "description": "La stessa variabile d'ambiente API_SECRET impostata su Jarvis — permette la cattura senza il cookie di sessione del browser. Non è la password di accesso.",
+      "type": "password",
+      "required": true
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^1.94.0",
+    "@raycast/utils": "^1.19.1"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.0.4",
+    "@types/node": "22.13.10",
+    "@types/react": "19.0.10",
+    "eslint": "^9.22.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2"
+  },
+  "scripts": {
+    "build": "ray build",
+    "dev": "ray develop",
+    "fix-lint": "ray lint --fix",
+    "lint": "ray lint",
+    "publish": "npx @raycast/api@latest publish"
+  }
+}

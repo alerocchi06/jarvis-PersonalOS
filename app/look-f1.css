@@ -1,0 +1,66 @@
+/* La scheda F1, terza versione (6 nov 2026): il weekend di gara. In alto la tua scuderia nel suo colore (posizione e distacco),
+   sotto le sessioni del weekend giorno per giorno — quelle già fatte attenuate, la prossima in vermiglio, la gara in evidenza.
+   Vedi components/CardF1.js e lib/f1Weekend.js. */
+[data-look="nuovo"] .f1v { display: flex; flex-direction: column; gap: 16px; }
+[data-look="nuovo"] .f1v h4, [data-look="nuovo"] .f1v h5 { margin: 0; }
+
+/* la scuderia, nel suo colore */
+[data-look="nuovo"] .f1v-testa { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 22px; color: #fff; background: linear-gradient(135deg, color-mix(in srgb, var(--f1) 78%, #000), color-mix(in srgb, var(--f1) 46%, #000)); }
+[data-look="nuovo"] .f1v-logo { display: grid; place-items: center; width: 56px; height: 56px; padding: 9px; border-radius: 16px; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22); }
+[data-look="nuovo"] .f1v-logo img { width: 100%; height: 100%; object-fit: contain; }
+[data-look="nuovo"] .f1v-team { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+[data-look="nuovo"] .f1v-team b { font-family: var(--font-display); font-size: 21px; letter-spacing: -0.02em; }
+[data-look="nuovo"] .f1v-team span { font-size: 14px; color: rgba(255, 255, 255, 0.82); text-wrap: balance; }
+[data-look="nuovo"] .f1v-pos { display: flex; flex-direction: column; align-items: flex-end; }
+[data-look="nuovo"] .f1v-pos b { font-family: var(--font-display); font-size: 44px; line-height: 0.95; letter-spacing: -0.045em; }
+[data-look="nuovo"] .f1v-pos span { font-size: 13.5px; color: rgba(255, 255, 255, 0.85); font-variant-numeric: tabular-nums; }
+
+/* il weekend */
+[data-look="nuovo"] .f1v-titolo h4 { font-family: var(--font-display); font-size: clamp(20px, 1.8vw, 26px); letter-spacing: -0.025em; line-height: 1.1; }
+[data-look="nuovo"] .f1v-titolo p { margin: 5px 0 0; font-size: 14px; color: var(--text-dim); }
+[data-look="nuovo"] .f1v-prossima { margin: 12px 0 0; padding: 10px 14px; border-radius: 14px; font-size: 15px; background: var(--accent); color: var(--ink); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+[data-look="nuovo"] .f1v-prossima span { font-size: 13px; opacity: 0.9; }
+[data-look="nuovo"] .f1v-prossima b { font-weight: 700; }
+[data-look="nuovo"] .f1v-prossima em { font-style: normal; margin-left: auto; font-weight: 700; }
+[data-look="nuovo"] .f1v-giorni { display: grid; gap: 10px; margin-top: 12px; }
+[data-look="nuovo"] .f1v-giorno { min-width: 0; padding: 12px 12px 10px; border-radius: 16px; background: var(--bg-sunken); border: 1px solid var(--border); }
+[data-look="nuovo"] .f1v-giorno h5 { font-size: 13px; font-weight: 600; text-transform: capitalize; color: var(--text-dim); margin-bottom: 8px; }
+[data-look="nuovo"] .f1v-giorno ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+[data-look="nuovo"] .f1v-giorno li { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+[data-look="nuovo"] .f1v-ora { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+[data-look="nuovo"] .f1v-nome { font-size: 13.5px; color: var(--text-dim); }
+[data-look="nuovo"] .f1v-giorno li.fatta { opacity: 0.45; }
+[data-look="nuovo"] .f1v-giorno li.fatta .f1v-ora { text-decoration: line-through; }
+[data-look="nuovo"] .f1v-giorno li.prossima .f1v-ora, [data-look="nuovo"] .f1v-giorno li.prossima .f1v-nome { color: var(--accent); }
+[data-look="nuovo"] .f1v-giorno li.gara .f1v-nome { color: var(--text); font-weight: 700; }
+[data-look="nuovo"] .f1v-vuoto { margin: 0; color: var(--text-dim); }
+
+/* classifica a scomparsa, ultimo podio, rimuovi */
+[data-look="nuovo"] .f1v-classifica summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; padding: 11px 16px; border-radius: 14px; border: 1px solid var(--border-strong); font-size: 15px; font-weight: 600; }
+[data-look="nuovo"] .f1v-classifica summary::-webkit-details-marker { display: none; }
+[data-look="nuovo"] .f1v-classifica summary::after { content: "+"; color: var(--text-dim); font-size: 18px; }
+[data-look="nuovo"] .f1v-classifica[open] summary::after { content: "−"; }
+[data-look="nuovo"] .f1v-classifica ol { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; }
+[data-look="nuovo"] .f1v-classifica li { display: grid; grid-template-columns: 22px 10px 1fr auto; align-items: center; gap: 12px; padding: 8px 8px; font-size: 14.5px; border-radius: 10px; }
+[data-look="nuovo"] .f1v-classifica li.mia { background: var(--accent-dim); font-weight: 600; }
+[data-look="nuovo"] .f1v-classifica li i { width: 10px; height: 10px; border-radius: 50%; }
+[data-look="nuovo"] .f1v-p { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .f1v-pt { font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .f1v-ultima { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-dim); }
+[data-look="nuovo"] .f1v-ultima b { color: var(--text); }
+[data-look="nuovo"] .f1v-rimuovi { align-self: flex-start; font: inherit; font-size: 13px; color: var(--text-faint); background: none; border: 0; padding: 2px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 560px) {
+  [data-look="nuovo"] .f1v-testa { grid-template-columns: auto 1fr; }
+  [data-look="nuovo"] .f1v-pos { grid-column: 1 / -1; flex-direction: row; align-items: baseline; justify-content: space-between; }
+  [data-look="nuovo"] .f1v-giorni { grid-template-columns: 1fr !important; }
+}
+
+/* F1 a tutta larghezza: a sinistra la scuderia, la classifica e l'ultimo podio; a destra il weekend di gara. */
+@media (min-width: 900px) {
+  [data-look="nuovo"] .f1v { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "testa weekend" "classifica weekend" "ultima weekend" "rimuovi rimuovi"; column-gap: 36px; row-gap: 16px; align-content: start; }
+  [data-look="nuovo"] .f1v-testa { grid-area: testa; }
+  [data-look="nuovo"] .f1v-weekend, [data-look="nuovo"] .f1v-vuoto { grid-area: weekend; }
+  [data-look="nuovo"] .f1v-classifica { grid-area: classifica; }
+  [data-look="nuovo"] .f1v-ultima { grid-area: ultima; }
+  [data-look="nuovo"] .f1v-rimuovi { grid-area: rimuovi; justify-self: start; }
+}

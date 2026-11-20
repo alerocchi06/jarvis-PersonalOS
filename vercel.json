@@ -1,0 +1,55 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/morning-briefing",
+      "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/ticket-alerts",
+      "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/cron/mail-digest",
+      "schedule": "30 6 * * *"
+    },
+    {
+      "path": "/api/cron/reminders?slot=colazione",
+      "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/reminders?slot=spuntinoMattina",
+      "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/reminders?slot=pranzo",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/reminders?slot=spuntinoPomeriggio",
+      "schedule": "0 15 * * *"
+    },
+    {
+      "path": "/api/cron/reminders?slot=cena",
+      "schedule": "0 19 * * *"
+    },
+    {
+      "path": "/api/cron/bank-sync",
+      "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/cron/lyfta-sync",
+      "schedule": "30 20 * * *"
+    },
+    {
+      "path": "/api/cron/orario-universita-sync",
+      "schedule": "20 4 * * *"
+    },
+    {
+      "path": "/api/cron/offerte",
+      "schedule": "0 10 * * *"
+    }
+  ],
+  "regions": [
+    "fra1"
+  ]
+}

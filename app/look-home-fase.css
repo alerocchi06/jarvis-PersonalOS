@@ -1,0 +1,32 @@
+/* La Home che cambia con l'ora (components/HomeRiquadri.js, lib/homeFase.js): il riquadro del pasto e quello della chiusura */
+[data-look="nuovo"] .rq-pasto-testo { margin-top: auto; font-size: 19px; line-height: 1.28; -webkit-line-clamp: 4; }
+[data-look="nuovo"] .rq-largo .rq-pasto-testo { font-family: var(--font-display); font-size: clamp(22px, 2.3vw, 30px); font-weight: 650; letter-spacing: -0.025em; }
+[data-look="nuovo"] .rq-nota svg { width: 14px; height: 14px; vertical-align: -2px; }
+[data-look="nuovo"] .rq-azioni { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 4px; }
+[data-look="nuovo"] .rq-azione { font: inherit; font-size: 15px; font-weight: 650; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; cursor: pointer; background: var(--text); color: var(--bg-card); transition: transform 0.15s, opacity 0.15s; }
+[data-look="nuovo"] .rq-azione:active { transform: scale(0.97); }
+[data-look="nuovo"] .rq-azione:disabled { opacity: 0.6; cursor: default; }
+[data-look="nuovo"] .rq-largo .rq-azione { background: var(--ink); color: var(--accent); }
+[data-look="nuovo"] .rq-largo .rq-altri { color: inherit; opacity: 0.85; }
+/* La casa pixel nella Home (components/CasaPixel.js, ScreenHome.js): segnaposto mentre si scarica, e sul telefono si vede meglio:
+   più larga (quasi a tutto schermo), l'icona di ogni stanza grande al posto del nome (che si legge toccando), etichette con numero sempre intere. */
+[data-look="nuovo"] .casa-attesa { border-radius: 28px; background: color-mix(in srgb, var(--text) 8%, transparent); animation: rq-sale 0.7s both; }
+[data-look="nuovo"] .casa-badge { max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  [data-look="nuovo"] .home-casa .jm-stage.casa { width: calc(100% + 16px); margin-inline: -8px; }
+  [data-look="nuovo"] .home-casa .casa-canvas, [data-look="nuovo"] .casa-attesa { border-radius: 18px; }
+  [data-look="nuovo"] .casa-label.ha-ico .casa-nome { display: none; }
+  [data-look="nuovo"] .casa-label.ha-ico .casa-ico { font-size: 15px; letter-spacing: 0.12em; }
+  [data-look="nuovo"] .casa-label { font-size: 11px; padding: 2px 4px; }
+  [data-look="nuovo"] .casa-badge { font-size: 10.5px; padding: 2px 6px; right: 3%; top: 4%; }
+}
+
+/* il numero grande negli slot piccoli (due colonne su dodici) deve starci */
+[data-look="nuovo"] .rq-studio .rq-grande, [data-look="nuovo"] .rq-corpo .rq-grande { font-size: clamp(28px, 3.2vw, 42px); }
+[data-look="nuovo"] .rq-chiusura .rq-testo { -webkit-line-clamp: 4; }
+
+/* "Da fare oggi" vuoto: su telefono e tablet non occupa un'intera scheda per una riga sola */
+@media (max-width: 1100px) {
+  [data-look="nuovo"] .rq.rq-niente { min-height: 0; padding-block: 18px; }
+  [data-look="nuovo"] .rq.rq-niente .rq-vuoto { margin-top: 2px; }
+}

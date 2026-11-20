@@ -1,0 +1,361 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { IconSettings, IconHeart, IconEye, IconEyeOff, IconSearch, IconHome, IconList, IconPulse, IconClipboardCheck, IconBook, IconTarget, IconSparkles, IconBell, IconNews } from "./icons";
+import { useAutoRefresh, TASKS_DUE_EVENT } from "@/lib/useAutoRefresh";
+import { useIsMobile } from "@/lib/useIsMobile";
+import { cachedFetch, clearPersisted } from "@/lib/fetchCache";
+import { getPrivacyMode, setPrivacyMode, initPrivacyMode } from "@/lib/privacyMode";
+import { useWeather } from "@/lib/useWeather";
+import Ico from "./Ico";
+import { APP, haFunzione } from "@/lib/app";
+
+const TUTTE_LE_SCHERMATE = [
+  { id: "home", label: "Oggi", Icon: IconHome },
+  { id: "corpo", label: "Corpo", Icon: IconHeart },
+  { id: "finanze", label: "Soldi", Icon: IconPulse },
+  { id: "crm", label: "Task", Icon: IconList },
+  { id: "universita", label: "Università", Icon: IconBook, desktopOnly: true, funzione: "universita" },
+  { id: "incarichi", label: "Incarichi", Icon: IconTarget, desktopOnly: true, funzione: "incarichi" },
+  { id: "news", label: "News", Icon: IconNews, desktopOnly: true, funzione: "news" },
+  { id: "notifiche", label: "Notifiche", Icon: IconBell, desktopOnly: true, funzione: "notifiche" },
+  { id: "agenti", label: "Agenti", Icon: IconSparkles, desktopOnly: true, funzione: "agenti" },
+  { id: "review", label: "Review", Icon: IconClipboardCheck, desktopOnly: true },
+  { id: "altro", label: "Altro", Icon: IconSettings, mobileOnly: true },
+];
+// Le schermate che questa app ha (lib/app.js): chi non ha una funzione non vede la sua schermata.
+export const SCREENS = TUTTE_LE_SCHERMATE.filter((s) => !s.funzione || haFunzione(s.funzione));
+
+const TYPE_ICON_NAME = { task: "check", memoria: "note", spesa: "receipt", debito: "handshake", obiettivo: "target", appuntamento: "calendar" };
+
+const TYPE_ICON = {
+  task: "✓",
+  memoria: "💭",
+  spesa: "€",
+  debito: "🤝",
+  obiettivo: "🎯",
+  appuntamento: "📅",
+};
+
+// La parola cercata evidenziata dentro ogni risultato (senza distinzione
+// di maiuscole): si capisce a colpo d'occhio perché quella riga è lì.
+function highlight(text, query) {
+  const q = query.trim();
+  if (!q || !text) return text;
+  const parts = String(text).split(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "i"));
+  return parts.map((part, i) =>
+    part.toLowerCase() === q.toLowerCase() ? <mark className="search-mark" key={i}>{part}</mark> : part
+  );
+}
+
+export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
+  const isMobile = useIsMobile();
+  const [query, setQuery] = useState("");
+  // Pallino sulla scheda Task: quanti sono da fare oggi o in ritardo
+  // (vedi TASKS_DUE_EVENT in lib/useAutoRefresh.js).
+  const [tasksDue, setTasksDue] = useState(0);
+  useEffect(() => {
+    function onDue(e) { setTasksDue(e.detail?.count || 0); }
+    window.addEventListener(TASKS_DUE_EVENT, onDue);
+    return () => window.removeEventListener(TASKS_DUE_EVENT, onDue);
+  }, []);
+  const [results, setResults] = useState([]);
+  const [open, setOpen] = useState(false);
+  // "Cerca per significato" (lib/semantica.js): parte solo se premi il pulsante — calcola dei vettori con un modello,
+  // quindi non può partire da solo mentre scrivi. { stato: "", "lavoro" | "fatto" | "errore", testo }
+  const [sem, setSem] = useState({ stato: "", testo: "" });
+  // Aspetto Nuovo, telefono: la ricerca è una lente nella barra che apre
+  // il campo solo quando serve, invece di una riga intera sempre occupata.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [userName, setUserName] = useState("");
+  const [city, setCity] = useState("");
+  const boxRef = useRef(null);
+  const debounceRef = useRef(null);
+  const queryRef = useRef("");
+
+  // Modalità silenziosa (item 69): letta dal localStorage e applicata
+  // subito al body — vedi lib/privacyMode.js.
+  const [privacyOn, setPrivacyOn] = useState(false);
+  useEffect(() => {
+    initPrivacyMode();
+    setPrivacyOn(getPrivacyMode());
+  }, []);
+  function togglePrivacy() {
+    const next = !privacyOn;
+    setPrivacyOn(next);
+    setPrivacyMode(next);
+  }
+
+  // La topbar è sempre in vista, qualunque sia la schermata attiva — il
+  // nome vero, non un segnaposto fisso che non cambierebbe mai da
+  // un'installazione all'altra di questa stessa base di codice.
+  // Il nome cambia una volta ogni mai: una lettura all'apertura e poi
+  // ogni mezz'ora bastano (la Home lo rilegge comunque ogni 90 secondi
+  // per la striscia, e quella chiamata è condivisa quando coincide).
+  useAutoRefresh(() => {
+    cachedFetch("/api/profile?light=1")
+      .then((d) => {
+        setUserName(d.profile?.name || "");
+        setCity(d.profile?.city || "");
+      })
+      .catch(() => {});
+  }, 30 * 60 * 1000);
+
+  // Un'icona meteo sola, sempre in vista (item 65) — non solo in Home:
+  // stessa fonte diretta dal browser (Open-Meteo, mai il nostro server),
+  // stessa cache di mezz'ora in localStorage già usata da CardWelcome —
+  // le due letture condividono la stessa chiave, zero costo in più.
+  const weather = useWeather(city);
+
+  const initials = userName
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  // Un filtro per sottostringa sulle stesse letture usate altrove (vedi
+  // app/api/search) — niente IA, quindi può partire da solo mentre scrivi,
+  // non viola la regola "niente modello al caricamento".
+  useEffect(() => {
+    queryRef.current = query;
+    setSem({ stato: "", testo: "" });
+    clearTimeout(debounceRef.current);
+    if (query.trim().length < 2) {
+      setResults([]);
+      return;
+    }
+    debounceRef.current = setTimeout(() => {
+      const q = query.trim();
+      fetch(`/api/search?q=${encodeURIComponent(q)}`)
+        .then((r) => r.json())
+        .then((d) => {
+          // Il debounce annulla solo il timer, non una fetch già partita:
+          // una risposta arrivata in ritardo per una query precedente non
+          // deve sovrascrivere i risultati di quella digitata dopo —
+          // confronto con il valore live (ref), non quello chiuso qui
+          // dentro che sarebbe comunque sempre uguale a q.
+          if (queryRef.current.trim() === q) setResults(d.results || []);
+        })
+        .catch(() => {});
+    }, 350);
+    return () => clearTimeout(debounceRef.current);
+  }, [query]);
+
+  useEffect(() => {
+    function onClickOutside(e) {
+      if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false);
+    }
+    document.addEventListener("mousedown", onClickOutside);
+    return () => document.removeEventListener("mousedown", onClickOutside);
+  }, []);
+
+  // Frecce su/giù per scorrere i risultati, Invio per aprire quello
+  // scelto, Esc per chiudere — senza toccare il mouse. L'indice si azzera
+  // a ogni nuova ricerca (sotto).
+  const [activeIndex, setActiveIndex] = useState(0);
+  useEffect(() => { setActiveIndex(0); }, [query]);
+  function handleSearchKeyDown(e) {
+    if (e.key === "Escape") { setOpen(false); e.currentTarget.blur(); return; }
+    if (!open || results.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveIndex((i) => (i + 1) % results.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveIndex((i) => (i - 1 + results.length) % results.length);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      handleResultClick(results[Math.min(activeIndex, results.length - 1)]);
+    }
+  }
+
+  async function cercaPerSignificato() {
+    const q = query.trim();
+    if (q.length < 3 || sem.stato === "lavoro") return;
+    setSem({ stato: "lavoro", testo: "Preparo la ricerca…" });
+    try {
+      const chiama = async (corpo) => {
+        const res = await fetch("/api/search/significato", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || "ricerca non riuscita");
+        return d;
+      };
+      // prima si completa l'indice (a lotti: la prima volta può servire qualche giro), poi si cerca
+      for (let giro = 0; giro < 30; giro++) {
+        const d = await chiama({ azione: "indice" });
+        if (!d.mancanti) break;
+        setSem({ stato: "lavoro", testo: `Preparo la ricerca… ancora ${d.mancanti} elementi` });
+      }
+      const d = await chiama({ q });
+      if (queryRef.current.trim() !== q) return;
+      setResults(d.results || []);
+      setSem({ stato: "fatto", testo: (d.results || []).length ? "Risultati per significato" : "Niente di abbastanza vicino, nemmeno per significato" });
+    } catch (e) {
+      setSem({ stato: "errore", testo: e.message });
+    }
+  }
+
+  function handleResultClick(r) {
+    if (r.type === "task" && onOpenTask) {
+      onOpenTask(r.taskId);
+    } else {
+      onChangeScreen(r.screen);
+    }
+    setOpen(false);
+    setQuery("");
+    setSearchOpen(false);
+  }
+
+  return (
+    <>
+    <div id="topbar" className={`${activeScreen === "home" ? "topbar-minimal" : ""}${searchOpen ? " search-open" : ""}`}>
+      <div className="brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z" />
+          <path d="M2 17l10 5 10-5" />
+          <path d="M2 12l10 5 10-5" />
+        </svg>
+        {APP.nome}
+      </div>
+      <nav id="screen-nav">
+        {SCREENS.filter((s) => !s.mobileOnly && (!s.desktopOnly || isMobile === false)).map((s, i) => (
+          <button
+            key={s.id}
+            className={activeScreen === s.id ? "active" : ""}
+            onClick={() => onChangeScreen(s.id)}
+            title={`⌘${i + 1}`}
+          >
+            <s.Icon className="nav-icon" aria-hidden="true" />
+            {s.label}
+            {s.id === "crm" && tasksDue > 0 && <span className="nav-badge">{tasksDue > 9 ? "9+" : tasksDue}</span>}
+          </button>
+        ))}
+      </nav>
+      <div className="search-box" ref={boxRef}>
+        <IconSearch className="search-icon" />
+        <input
+          id="topbar-search-input"
+          type="text"
+          aria-label="Cerca ovunque"
+          placeholder={isMobile ? "Cerca ovunque…" : "Cerca ovunque… (⌘K)"}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onFocus={() => setOpen(true)}
+          onKeyDown={handleSearchKeyDown}
+          autoComplete="off"
+        />
+        {open && query.trim().length >= 2 && (
+          <div className="search-results">
+            {results.length === 0 && <div className="search-empty">Nessun risultato</div>}
+            {sem.stato === "fatto" && results.length > 0 && <div className="search-sem-nota">{sem.testo}</div>}
+            {results.map((r, i) => (
+              <div
+                className={`search-result${i === activeIndex ? " active" : ""}`}
+                key={i}
+                onMouseEnter={() => setActiveIndex(i)}
+                onClick={() => handleResultClick(r)}
+              >
+                <span className="search-result-icon">{TYPE_ICON_NAME[r.type] ? <Ico name={TYPE_ICON_NAME[r.type]} emoji={TYPE_ICON[r.type]} /> : TYPE_ICON[r.type] || "•"}</span>
+                <div className="search-result-text">
+                  <span className="search-result-title">{highlight(r.title, query)}</span>
+                  {r.subtitle && <span className="search-result-sub">{highlight(r.subtitle, query)}</span>}
+                </div>
+              </div>
+            ))}
+            {query.trim().length >= 3 && (
+              <div className="search-sem">
+                <button type="button" onClick={cercaPerSignificato} disabled={sem.stato === "lavoro"}>{sem.stato === "lavoro" ? "Cerco…" : "Cerca per significato"}</button>
+                {sem.testo && sem.stato !== "fatto" && <span className={sem.stato === "errore" ? "search-sem-errore" : ""}>{sem.testo}</span>}
+                {sem.stato === "fatto" && results.length === 0 && <span>{sem.testo}</span>}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="user">
+        {weather && (
+          <span className="topbar-weather" title={`${weather.label} · ${weather.min}° / ${weather.max}°`}>
+            {weather.icon} {weather.temp}°
+          </span>
+        )}
+        <span>{userName}</span>
+        <div className="avatar">{initials}</div>
+        <button
+          className={`search-toggle-btn${searchOpen ? " active" : ""}`}
+          aria-label={searchOpen ? "Chiudi la ricerca" : "Cerca"}
+          aria-expanded={searchOpen}
+          onClick={() => {
+            const next = !searchOpen;
+            setSearchOpen(next);
+            if (next) setTimeout(() => document.getElementById("topbar-search-input")?.focus(), 0);
+            else { setOpen(false); setQuery(""); }
+          }}
+          type="button"
+        >
+          <IconSearch />
+        </button>
+        <button
+          className={`privacy-toggle-btn${privacyOn ? " active" : ""}`}
+          aria-label={privacyOn ? "Mostra finanze e salute" : "Nascondi finanze e salute"}
+          title={privacyOn ? "Mostra finanze e salute" : "Nascondi finanze e salute"}
+          onClick={togglePrivacy}
+          type="button"
+        >
+          {privacyOn ? <IconEyeOff /> : <IconEye />}
+        </button>
+        {haFunzione("agenti") && <button
+          className="settings-btn jarvis-mode-btn"
+          aria-label={`Modalità ${APP.nome}`}
+          title={`Modalità ${APP.nome} (⌘J)`}
+          onClick={() => window.dispatchEvent(new Event("jarvis:open-mode"))}
+          type="button"
+        >
+          <IconSparkles />
+        </button>}
+        <button
+          className={`settings-btn${activeScreen === "settings" ? " active" : ""}`}
+          aria-label="Impostazioni"
+          title="Impostazioni (⌘,)"
+          onClick={() => onChangeScreen("settings")}
+          type="button"
+        >
+          <IconSettings />
+        </button>
+        <button
+          className="logout-btn"
+          title="Esci"
+          onClick={async () => {
+            clearPersisted();
+            await fetch("/api/auth/logout", { method: "POST" });
+            try { navigator.serviceWorker?.controller?.postMessage({ tipo: "pulisci" }); } catch {}
+            window.location.href = "/login";
+          }}
+        >
+          Esci
+        </button>
+      </div>
+    </div>
+    <nav className="app-tabbar">
+      {SCREENS.filter((s) => !s.desktopOnly).map((s) => (
+        <button
+          key={s.id}
+          className={activeScreen === s.id || (s.id === "altro" && ["universita", "incarichi", "agenti", "review", "settings", "news"].includes(activeScreen)) ? "active" : ""}
+          onClick={() => {
+            // Toccare la scheda già aperta riporta in cima, come nelle app native.
+            if (activeScreen === s.id) window.scrollTo({ top: 0, behavior: "smooth" });
+            else onChangeScreen(s.id);
+          }}
+          type="button"
+        >
+          <span className="tab-icon-wrap">
+            <s.Icon />
+            {s.id === "crm" && tasksDue > 0 && <span className="tab-badge">{tasksDue > 9 ? "9+" : tasksDue}</span>}
+          </span>
+          <span>{s.label}</span>
+        </button>
+      ))}
+    </nav>
+    </>
+  );
+}

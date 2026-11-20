@@ -1,0 +1,310 @@
+/* ==========================================================================
+   Modalità Jarvis (components/JarvisMode.js) — lo schermo intero.
+   Sempre scuro e cinematografico, qualunque sia il tema dell'app: colori
+   tutti suoi, in .jm, così non dipende dal Classico/Nuovo né dal chiaro.
+   ========================================================================== */
+.jm {
+  --jm-amber: #f2a93b;
+  --jm-amber-hot: #ffd592;
+  --jm-ink: #f4efe6;
+  --jm-dim: #a79f92;
+  --jm-line: rgba(242, 169, 59, 0.28);
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; flex-direction: column;
+  color: var(--jm-ink); background: #06070b;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  overflow: hidden;
+  animation: jm-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes jm-in { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: none; } }
+
+/* Sfondo: bagliore ambra al centro, griglia sottile, vignetta, righe di scansione */
+.jm-bg {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 48% at 50% 38%, rgba(242, 169, 59, 0.16), transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.75) 100%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 3px),
+    linear-gradient(rgba(242, 169, 59, 0.05) 1px, transparent 1px) 0 0 / 100% 56px,
+    linear-gradient(90deg, rgba(242, 169, 59, 0.05) 1px, transparent 1px) 0 0 / 56px 100%;
+}
+.jm.busy .jm-bg { animation: jm-pulse-bg 2.4s ease-in-out infinite; }
+@keyframes jm-pulse-bg { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.28); } }
+
+/* Barra in alto */
+.jm-top {
+  position: relative; z-index: 2;
+  display: flex; align-items: center; gap: 10px;
+  padding: max(14px, env(safe-area-inset-top)) 16px 6px;
+}
+.jm-brand { font-size: 13px; font-weight: 700; letter-spacing: 0.32em; color: var(--jm-amber); text-shadow: 0 0 14px rgba(242, 169, 59, 0.6); }
+.jm-status { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--jm-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jm-status em { font-style: normal; color: var(--jm-amber-hot); opacity: 0.85; overflow: hidden; text-overflow: ellipsis; }
+.jm-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--jm-dim); flex-shrink: 0; transition: background 0.3s, box-shadow 0.3s; }
+.jm.busy .jm-dot, .jm.listening .jm-dot { background: var(--jm-amber); box-shadow: 0 0 10px 2px rgba(242, 169, 59, 0.8); animation: jm-blink 1s ease-in-out infinite; }
+@keyframes jm-blink { 50% { opacity: 0.35; } }
+.jm-icon {
+  width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; cursor: pointer;
+  color: var(--jm-dim); background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.jm-icon:hover, .jm-icon.on { color: var(--jm-amber); border-color: var(--jm-line); background: rgba(242, 169, 59, 0.08); }
+
+/* Palcoscenico: anello al centro, agenti in cerchio */
+.jm-stage {
+  position: relative; z-index: 1; flex: 0 0 auto;
+  width: min(100%, 460px, 52vh); aspect-ratio: 1; margin: 0 auto;
+}
+.jm-orb { position: absolute; left: 50%; top: 50%; width: 62%; aspect-ratio: 1; transform: translate(-50%, -50%); }
+.jm-orb .jarvis-orb { width: 100%; }
+.jm-orb .jarvis-orb-halo { inset: -18%; }
+
+/* Anelli tratteggiati che girano dietro l'anello */
+.jm-ring { position: absolute; left: 50%; top: 50%; border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%); }
+.jm-ring.r1 { width: 88%; aspect-ratio: 1; border: 1px dashed rgba(242, 169, 59, 0.32); animation: jm-spin 60s linear infinite; }
+.jm-ring.r2 { width: 74%; aspect-ratio: 1; border: 1px solid rgba(242, 169, 59, 0.14); border-top-color: rgba(242, 169, 59, 0.6); border-bottom-color: transparent; animation: jm-spin-rev 22s linear infinite; }
+.jm.busy .jm-ring.r1 { animation-duration: 14s; }
+.jm.busy .jm-ring.r2 { animation-duration: 5s; }
+@keyframes jm-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes jm-spin-rev { to { transform: translate(-50%, -50%) rotate(-360deg); } }
+
+/* Linee di luce dal centro a ogni agente: tenui sempre, accese per chi lavora */
+.jm-links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.jm-link { stroke: rgba(242, 169, 59, 0.1); stroke-width: 0.25; vector-effect: non-scaling-stroke; transition: stroke 0.4s; }
+.jm-link.done { stroke: rgba(242, 169, 59, 0.34); }
+.jm-link.work {
+  stroke: var(--jm-amber-hot); stroke-width: 1.6; stroke-dasharray: 5 7;
+  filter: drop-shadow(0 0 5px rgba(242, 169, 59, 0.95));
+  animation: jm-flow 0.7s linear infinite;
+}
+@keyframes jm-flow { to { stroke-dashoffset: -12; } }
+
+/* Gli agenti */
+.jm-agent {
+  position: absolute; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  width: 58px; text-align: center; transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.3s;
+  opacity: 0.62;
+}
+.jm-agent-ico {
+  width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 18px;
+  background: rgba(14, 15, 22, 0.86); border: 1px solid rgba(242, 169, 59, 0.24);
+  backdrop-filter: blur(6px); transition: box-shadow 0.35s, border-color 0.35s, background 0.35s;
+}
+.jm-agent-name { font-size: 10px; line-height: 1.15; color: var(--jm-dim); letter-spacing: 0.02em; }
+.jm-agent.done { opacity: 0.9; }
+.jm-agent.done .jm-agent-ico { border-color: rgba(242, 169, 59, 0.55); }
+.jm-agent.work, .jm-agent.active { opacity: 1; transform: translate(-50%, -50%) scale(1.14); z-index: 2; }
+.jm-agent.work .jm-agent-ico {
+  border-color: var(--jm-amber-hot); background: rgba(242, 169, 59, 0.18);
+  box-shadow: 0 0 0 4px rgba(242, 169, 59, 0.12), 0 0 22px 4px rgba(242, 169, 59, 0.6);
+  animation: jm-agent-pulse 1.1s ease-in-out infinite;
+}
+.jm-agent.work .jm-agent-name { color: var(--jm-amber-hot); }
+@keyframes jm-agent-pulse { 50% { box-shadow: 0 0 0 7px rgba(242, 169, 59, 0.06), 0 0 30px 8px rgba(242, 169, 59, 0.75); } }
+
+/* Angoli del "mirino" */
+.jm-corner { position: absolute; width: 18px; height: 18px; border: 0 solid var(--jm-line); pointer-events: none; }
+.jm-corner.tl { left: -4px; top: -4px; border-left-width: 2px; border-top-width: 2px; }
+.jm-corner.tr { right: -4px; top: -4px; border-right-width: 2px; border-top-width: 2px; }
+.jm-corner.bl { left: -4px; bottom: -4px; border-left-width: 2px; border-bottom-width: 2px; }
+.jm-corner.br { right: -4px; bottom: -4px; border-right-width: 2px; border-bottom-width: 2px; }
+
+/* Pannello sotto: cosa sta leggendo, risposta, proposte */
+.jm-panel {
+  position: relative; z-index: 2; flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  width: min(100%, 640px); margin: 0 auto; padding: 4px 16px 10px;
+  display: flex; flex-direction: column; gap: 10px;
+  mask-image: linear-gradient(transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+  -webkit-mask-image: linear-gradient(transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+}
+.jm-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--jm-dim); font-family: var(--font-mono, ui-monospace, monospace); }
+.jm-feed li { animation: jm-line 0.35s ease-out both; }
+.jm-feed b { color: var(--jm-amber); font-weight: 400; margin-right: 4px; }
+@keyframes jm-line { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+
+.jm-intro { text-align: center; color: var(--jm-dim); font-size: 14px; line-height: 1.5; animation: jm-line 0.5s ease-out both; }
+.jm-intro p { margin: 4px 0 12px; }
+.jm-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.jm-chips button {
+  font: inherit; font-size: 13px; color: var(--jm-ink); cursor: pointer; padding: 8px 13px; border-radius: 999px;
+  background: rgba(242, 169, 59, 0.07); border: 1px solid var(--jm-line);
+  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+}
+.jm-chips button:hover { background: rgba(242, 169, 59, 0.16); border-color: var(--jm-amber); }
+.jm-chips button:active { transform: scale(0.97); }
+
+.jm-answer {
+  padding: 14px 16px; border-radius: 16px; animation: jm-line 0.4s ease-out both;
+  background: linear-gradient(160deg, rgba(242, 169, 59, 0.1), rgba(255, 255, 255, 0.025));
+  border: 1px solid var(--jm-line); box-shadow: 0 0 30px rgba(242, 169, 59, 0.07) inset;
+}
+.jm-answer-agent { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--jm-amber); margin-bottom: 6px; }
+.jm-answer-text { font-size: 16px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-numeric: proportional-nums; font-feature-settings: "tnum" 0; word-spacing: 0.06em; }
+.jm-caret { display: inline-block; width: 8px; height: 1em; margin-left: 2px; vertical-align: -0.15em; background: var(--jm-amber); animation: jm-blink 0.8s steps(1) infinite; }
+
+.jm-action { padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.1); animation: jm-line 0.4s ease-out both; }
+.jm-action.pending { border-color: var(--jm-amber); box-shadow: 0 0 24px rgba(242, 169, 59, 0.22); }
+.jm-action-text { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-line; }
+.jm-action-btns { display: flex; gap: 10px; margin-top: 10px; }
+.jm-action-btns button { font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 9px 18px; border-radius: 10px; color: var(--jm-ink); background: transparent; border: 1px solid rgba(255, 255, 255, 0.2); }
+.jm-action-btns .go { color: #1a1204; background: var(--jm-amber); border-color: var(--jm-amber); box-shadow: 0 0 18px rgba(242, 169, 59, 0.5); }
+.jm-action-btns .go:active { transform: scale(0.97); }
+.jm-action-res { margin-top: 8px; font-size: 13px; color: var(--jm-dim); }
+.jm-action-res.ok { color: #7fe3a8; }
+.jm-action-res.err { color: #ff8f86; }
+
+/* Barra di scrittura */
+.jm-input {
+  position: relative; z-index: 3; width: min(100%, 640px); margin: 0 auto;
+  display: flex; align-items: center; gap: 8px; padding: 8px 16px max(14px, env(safe-area-inset-bottom));
+}
+.jm-input input {
+  flex: 1; min-width: 0; height: 50px; padding: 0 16px; border-radius: 25px; font: inherit; font-size: 16px; color: var(--jm-ink);
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.jm-input input:focus { border-color: var(--jm-amber); box-shadow: 0 0 0 3px rgba(242, 169, 59, 0.15); }
+.jm-input input::placeholder { color: var(--jm-dim); }
+.jm-mic, .jm-send { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; transition: transform 0.15s, box-shadow 0.25s, background 0.25s; }
+.jm-mic { color: var(--jm-amber); background: rgba(242, 169, 59, 0.1); border: 1px solid var(--jm-line); }
+.jm-mic.on { color: #1a1204; background: var(--jm-amber); box-shadow: 0 0 0 6px rgba(242, 169, 59, 0.2), 0 0 28px 6px rgba(242, 169, 59, 0.65); animation: jm-agent-pulse 1.1s ease-in-out infinite; }
+.jm-send { color: #1a1204; background: var(--jm-amber); border: none; box-shadow: 0 0 18px rgba(242, 169, 59, 0.45); }
+.jm-send:disabled { opacity: 0.35; box-shadow: none; cursor: default; }
+.jm-mic:active, .jm-send:active:not(:disabled) { transform: scale(0.93); }
+
+/* Schermi larghi: palcoscenico più grande, agenti più grandi */
+@media (min-width: 900px) {
+  .jm-stage { width: min(640px, 60vh); }
+  .jm-agent { width: 76px; }
+  .jm-agent-ico { width: 46px; height: 46px; font-size: 22px; }
+  .jm-agent-name { font-size: 11px; }
+  .jm-answer-text { font-size: 17px; }
+}
+/* Schermi bassi (telefono in orizzontale): tutto un po' più compatto */
+@media (max-height: 620px) {
+  .jm-stage { width: min(100%, 300px, 44vh); }
+  .jm-chips { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jm, .jm-bg, .jm-ring, .jm-link.work, .jm-agent.work .jm-agent-ico, .jm-mic.on, .jm-dot, .jm-caret, .jm-feed li, .jm-answer, .jm-action, .jm-intro { animation: none !important; }
+}
+
+/* Il pulsante che la apre, nella testata: stessa forma di Impostazioni, ma acceso nell'accento. */
+#topbar .jarvis-mode-btn { color: var(--accent); }
+#topbar .jarvis-mode-btn:hover { color: var(--accent-text, var(--accent)); background: var(--accent-dim); }
+
+.jm-undo { font: inherit; font-size: 12px; font-weight: 600; margin-left: 10px; padding: 3px 10px; border-radius: 8px; cursor: pointer; color: var(--jm-amber); background: transparent; border: 1px solid var(--jm-line); }
+.jm-undo:hover { background: rgba(242, 169, 59, 0.12); }
+
+/* ---------- La casa pixel (components/CasaPixel.js) ---------- */
+.jm-stage.casa { width: min(100%, 760px, 64vh); }
+@media (min-width: 1180px) { .jm-stage.casa { width: min(760px, 64vh, calc(100vw - 660px)); } }
+.casa { position: relative; width: 100%; aspect-ratio: 207 / 156; }
+.casa-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+  border-radius: 6px; box-shadow: 0 0 0 2px rgba(242, 169, 59, 0.25), 0 0 40px rgba(242, 169, 59, 0.12);
+}
+.casa-room { position: absolute; pointer-events: none; transition: box-shadow 0.3s, background 0.3s; }
+.casa-room.on { box-shadow: inset 0 0 0 2px rgba(255, 213, 146, 0.9), inset 0 0 28px rgba(242, 169, 59, 0.35); background: rgba(242, 169, 59, 0.06); animation: jm-room-pulse 1.2s ease-in-out infinite; }
+@keyframes jm-room-pulse { 50% { box-shadow: inset 0 0 0 2px rgba(255, 213, 146, 0.5), inset 0 0 40px rgba(242, 169, 59, 0.5); } }
+.casa-label {
+  position: absolute; left: 3%; bottom: 3%; max-width: 94%;
+  font-family: var(--font-mono, ui-monospace, monospace); font-size: 9px; line-height: 1.2; letter-spacing: 0.04em; text-transform: uppercase;
+  color: #f4efe6; background: rgba(8, 8, 14, 0.78); padding: 2px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.casa-bubble {
+  position: absolute; left: 50%; top: 5px; transform: translate(-50%, 0); z-index: 3;
+  max-width: 96%; width: max-content; overflow: hidden; text-overflow: ellipsis; padding: 4px 8px; font-family: var(--font-mono, ui-monospace, monospace); font-size: 10px; line-height: 1.25;
+  color: #1a1204; background: #ffe6b0; border: 2px solid #1a1204; box-shadow: 0 2px 0 #1a1204, 0 0 14px rgba(242, 169, 59, 0.6);
+  animation: casa-pop 0.25s steps(4) both; white-space: nowrap;
+}
+@keyframes casa-pop { from { transform: translate(-50%, -6px) scale(0.6); opacity: 0; } to { transform: translate(-50%, 0) scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .casa-room.on, .casa-bubble { animation: none; } }
+@media (max-width: 600px) { .casa-label { font-size: 8px; letter-spacing: 0; padding: 1px 3px; left: 2%; bottom: 2%; max-width: 96%; } }
+@media (min-width: 900px) { .casa-label { font-size: 10px; } .casa-bubble { font-size: 11px; } }
+
+/* ---------- Pannelli ai lati (components/JarvisSide.js): solo monitor larghi ---------- */
+.jm-side { display: none; }
+@media (min-width: 1180px) {
+  .jm-side {
+    display: block; position: absolute; top: 72px; bottom: 96px; width: 270px; z-index: 2; overflow: hidden;
+    padding: 14px 14px; border-radius: 14px; background: rgba(8, 8, 14, 0.62); border: 1px solid var(--jm-line);
+    backdrop-filter: blur(6px); font-size: 12px; color: var(--jm-ink);
+    animation: jm-line 0.6s ease-out both;
+  }
+  .jm-side-left { left: max(18px, calc(50% - 700px)); }
+  .jm-side-right { right: max(18px, calc(50% - 700px)); }
+  .jm-side h3 { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--jm-amber); }
+  .jm-side ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .jm-side li { padding-bottom: 9px; border-bottom: 1px dashed rgba(242, 169, 59, 0.18); }
+  .jm-side li.fail .jm-side-q { color: #ff8f86; }
+  .jm-side-top { display: flex; justify-content: space-between; gap: 8px; }
+  .jm-side-top span { color: var(--jm-dim); font-size: 11px; }
+  .jm-side-q { margin: 2px 0; overflow-wrap: anywhere; line-height: 1.35; }
+  .jm-side-dim { margin: 0; color: var(--jm-dim); font-size: 11px; line-height: 1.4; }
+  .jm-side-block { margin-bottom: 16px; }
+  .jm-side-label { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--jm-dim); margin-bottom: 6px; }
+  .jm-side-row { display: flex; gap: 8px; line-height: 1.4; margin-bottom: 3px; }
+  .jm-side-row span:first-child { color: var(--jm-amber); flex-shrink: 0; min-width: 14px; }
+  .jm-side-big { margin: 0 0 4px; font-size: 26px; font-weight: 700; color: var(--jm-amber-hot); font-variant-numeric: tabular-nums; }
+  .jm-side-big small { font-size: 12px; font-weight: 400; color: var(--jm-dim); margin-left: 6px; }
+  .jm-side-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; transition: filter 0.2s; }
+  .jm-side-grid.blur { filter: blur(7px); }
+  .jm-side-grid div { display: flex; flex-direction: column; }
+  .jm-side-grid b { font-size: 15px; font-variant-numeric: tabular-nums; }
+  .jm-side-grid span { font-size: 10px; color: var(--jm-dim); }
+}
+@media (prefers-reduced-motion: reduce) { .jm-side { animation: none; } }
+
+/* Toccare una stanza = parlare con quell'agente */
+.casa-room.pick { pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; }
+.casa-room.pick:hover { background: rgba(242, 169, 59, 0.08); box-shadow: inset 0 0 0 2px rgba(255, 213, 146, 0.45); }
+.casa-room.pick:focus-visible { outline: 2px solid var(--jm-amber-hot); outline-offset: -2px; }
+.casa-room.sel { box-shadow: inset 0 0 0 2px var(--jm-amber), inset 0 0 22px rgba(242, 169, 59, 0.3); }
+.casa-room.sel .casa-label { background: var(--jm-amber); color: #1a1204; }
+.jm-agent { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.jm-agent.chosen .jm-agent-ico { border-color: var(--jm-amber); box-shadow: 0 0 0 3px rgba(242, 169, 59, 0.3); }
+.jm-chosen { position: relative; z-index: 3; width: min(100%, 640px); margin: 0 auto; padding: 0 20px 2px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--jm-dim); }
+.jm-chosen b { color: var(--jm-amber-hot); font-weight: 600; }
+.jm-chosen button { font: inherit; cursor: pointer; color: var(--jm-dim); background: transparent; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px; width: 22px; height: 22px; line-height: 1; }
+.jm-chosen button:hover { color: var(--jm-ink); border-color: var(--jm-amber); }
+.jm-retry { margin-top: 10px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 8px 18px; border-radius: 10px; color: #1a1204; background: var(--jm-amber); border: 0; box-shadow: 0 0 16px rgba(242, 169, 59, 0.4); }
+
+/* Domande proposte per la stanza scelta, in una riga che scorre sopra la barra */
+.jm-quick { position: relative; z-index: 3; flex: 0 0 auto; width: min(100%, 640px); margin: 0 auto; padding: 4px 16px 8px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.jm-quick::-webkit-scrollbar { display: none; }
+.jm-quick button { flex: 0 0 auto; font: inherit; font-size: 12px; color: var(--jm-ink); cursor: pointer; padding: 6px 12px; border-radius: 999px; white-space: nowrap; background: rgba(242, 169, 59, 0.07); border: 1px solid var(--jm-line); }
+.jm-quick button:hover { background: rgba(242, 169, 59, 0.16); border-color: var(--jm-amber); }
+
+.jm-chips .jm-day { border-color: var(--jm-amber); background: rgba(242, 169, 59, 0.16); font-weight: 600; }
+
+/* "Cosa so di te": una cosa che Jarvis propone di ricordare */
+.jm-learn { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.4; background: rgba(255, 255, 255, 0.035); border: 1px dashed var(--jm-line); animation: jm-line 0.4s ease-out both; }
+.jm-learn b { color: var(--jm-amber-hot); font-weight: 600; }
+.jm-learn-btns { display: inline-flex; gap: 8px; }
+.jm-learn-btns button { font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px 14px; border-radius: 10px; color: var(--jm-ink); background: transparent; border: 1px solid rgba(255, 255, 255, 0.2); }
+.jm-learn-btns .go { color: #1a1204; background: var(--jm-amber); border-color: var(--jm-amber); }
+
+/* Modalità arredo: i tocchi vanno alla tela, non alle stanze */
+.casa-editing .casa-canvas { cursor: crosshair; z-index: 4; }
+.casa-editing .casa-room, .casa-editing .casa-room.pick { pointer-events: none; }
+.jm-arredo { position: relative; z-index: 3; width: min(100%, 760px); margin: 0 auto; padding: 4px 16px 6px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
+.jm-arredo button { font: inherit; font-size: 12px; cursor: pointer; padding: 5px 10px; border-radius: 999px; color: var(--jm-ink); background: rgba(242, 169, 59, 0.07); border: 1px solid var(--jm-line); }
+.jm-arredo button.on { background: var(--jm-amber); color: #1a1204; border-color: var(--jm-amber); }
+.jm-arredo .jm-arredo-hint { font-size: 11.5px; color: var(--jm-dim); flex-basis: 100%; text-align: center; }
+
+/* Missioni (components/ScreenAgenti.js) */
+.missioni { margin-bottom: 16px; }
+.mis-bar { height: 6px; border-radius: 99px; background: rgba(128, 128, 128, 0.2); margin: 6px 0; overflow: hidden; }
+.mis-bar i { display: block; height: 100%; background: var(--accent, #f2a93b); border-radius: 99px; transition: width 0.4s; }
+.mis-passi ul { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
+.mis-passi li.fatto { opacity: 0.55; text-decoration: line-through; }
+.mis-x { margin-top: 6px; font: inherit; font-size: 12px; cursor: pointer; background: transparent; border: 1px solid var(--border, rgba(128,128,128,0.3)); color: inherit; border-radius: 8px; padding: 3px 10px; opacity: 0.7; }
+
+/* Rifinitura dopo la revisione (6 nov): bersagli più grandi, movimento ridotto anche per i nuovi pezzi, niente barra colorata a lato */
+.jm-arredo button, .jm-learn-btns button { min-height: 36px; }
+@media (max-width: 600px) { .jm-arredo button, .jm-learn-btns button { min-height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .jm-learn, .jm-arredo, .casa-room.pick { animation: none !important; transition: none !important; } }
+.jm-learn:focus-within, .jm-arredo button:focus-visible, .jm-learn-btns button:focus-visible { outline: 2px solid var(--jm-amber-hot); outline-offset: 2px; }

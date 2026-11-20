@@ -1,0 +1,248 @@
+/* Visibile solo a chi naviga con screen reader — nasconde senza usare
+   display:none (che lo toglierebbe anche dall'albero di accessibilità). */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+:root {
+  /* Antracite scuro invece di nero puro — il nero piatto è la firma del
+     "dark mode" da template; un fondo con un filo di temperatura (qui
+     leggermente blu-freddo) è quello che fa sembrare scelto un colore,
+     non ereditato di default (vedi le note di design). */
+  /* Blu notte con un filo di indaco, non più un antracite neutro — è la
+     stessa idea di prima (un fondo con temperatura, non nero piatto), solo
+     spostata verso il violetto: le card colorate a barra (vedi .bar-row più
+     sotto) hanno un fondo che le accoglie invece di un grigio che le isola. */
+  --bg: #0d0f1e;
+  --bg-card: #151832;
+  --bg-card-hover: #1d2140;
+  --bg-sunken: #11132a;
+  --bg-sunken-2: #0a0c1a;
+  --bg-translucent: rgba(13, 15, 30, 0.85);
+  --bg-translucent-strong: rgba(13, 15, 30, 0.92);
+  --border: #262a4a;
+  --border-strong: #3d4270;
+  --text: #f1f2f4;
+  --text-dim: #949aa2;
+  /* Era #5c626b (3.03:1), poi #767e89 (4.23:1 su --bg-card, 3.81:1 su
+     --bg-card-hover) — un primo tentativo che restava comunque sotto la
+     soglia AA (4.5:1) per testo normale, usato per orari, nomi, etichette,
+     non solo decorazione. Questo valore: 5.0:1 su --bg-card, 4.7:1 su
+     --bg-card-hover — verificato con la formula WCAG, non ad occhio. */
+  --text-faint: #868e99;
+  --accent: #5b8fff;
+  --accent-dim: #223059;
+  --accent-text: #c4d4ff;
+  --ink: #0a0c0f;
+  --green: #46d189;
+  --red: #f2685e;
+  --orange: #f2b431;
+  --teal: #29d1c4;
+  --purple: #b47ef5;
+  /* Solo per le barre di stato/categoria (vedi .bar-row) — non un colore
+     semantico come gli altri cinque sopra, un sesto per quando servono più
+     categorie diverse nella stessa lista di quante gli altri cinque bastino. */
+  --pink: #ec6fd1;
+  --radius: 14px;
+  --radius-sm: 8px;
+
+  /* Scala tipografica. I colori stavano gia tutti qui, le dimensioni del
+     testo no: erano 263 numeri sparsi nel foglio di stile piu altri 33
+     scritti dentro il JSX, per 24 misure diverse. Un "facciamo tutto un
+     filo piu grande" voleva dire trovarle una per una, e dimenticarne
+     qualcuna. Queste sette coprono le misure intere ricorrenti.
+     Restano fuori, letterali, le mezze misure — 10.5, 11.5, 12.5, 13.5,
+     14.5 — che sono 83 dichiarazioni e quasi certamente sedimentazione,
+     non scelte: nessun occhio distingue 12 da 12.5. Accorparle sposta i
+     pixel davvero, quindi va fatto guardando l'app, non alla cieca. */
+  --fs-2xs: 10px;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 14px;
+  --fs-xl: 16px;
+  --fs-2xl: 18px;
+}
+
+/* Jarvis è nato scuro — il chiaro è una scelta esplicita dell'utente
+   (interruttore in Impostazioni, salvato in localStorage), non segue il
+   tema del sistema: per questo non c'è una media query qui, solo
+   l'attributo. Ogni token sopra viene ridefinito, mai solo alcuni. */
+/* Su telefono le due misure più piccole salgono di un pixel: 10-11px
+   vanno bene col mouse a mezzo metro dallo schermo, meno su un iPhone
+   tenuto in mano camminando — etichette della tabbar, orari, "record",
+   contatori. Le altre restano dove sono: la gerarchia non cambia. */
+@media (max-width: 640px) {
+  :root { --fs-2xs: 11px; --fs-xs: 12px; }
+}
+
+:root[data-theme="light"] {
+  /* Grigio-blu freddo invece del beige caldo di prima — quel crema/panna
+     è la scelta di default più vista in giro (vedi le note di design):
+     un neutro con una punta di blu lega meglio all'accento e resta un
+     colore scelto apposta, non un tono "carta" preso a caso. */
+  --bg: #eef0f4;
+  --bg-card: #ffffff;
+  --bg-card-hover: #e7eaf0;
+  --bg-sunken: #f2f4f7;
+  --bg-sunken-2: #e4e7ee;
+  --bg-translucent: rgba(238, 240, 244, 0.88);
+  --bg-translucent-strong: rgba(238, 240, 244, 0.94);
+  --border: #d9dce3;
+  --border-strong: #b9bec9;
+  --text: #171a20;
+  --text-dim: #565c68;
+  /* Era #868c98 (3.38:1 su bianco), poi #6a707c: 4.98:1 su bianco ma solo
+     4.13:1 su --bg-card-hover (sotto scacco perché --bg-card-hover, più
+     scuro del bianco, restringe il margine) — la correzione precedente
+     aveva verificato solo lo sfondo più facile. Questo valore: 6.3:1 su
+     bianco, 5.2:1 su --bg-card-hover. */
+  --text-faint: #5a606c;
+  --accent: #395fe0;
+  --accent-dim: #dee5ff;
+  --accent-text: #2841a8;
+  --ink: #ffffff;
+  --green: #128a4c;
+  --red: #d1372c;
+  --orange: #9a5b0a;
+  --teal: #0c8f83;
+  --purple: #8129d9;
+  --pink: #b3268f;
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* Un anello di focus coerente, nel colore dell'app — non il blu di
+   sistema, non niente (diversi punti sotto tolgono l'outline nativo senza
+   sempre rimetterne uno). Solo da tastiera (:focus-visible, non :focus):
+   ⌘K e ⌘N esistono apposta per chi non tocca il mouse, deve vedere dove si
+   trova; un clic col mouse non deve accendere lo stesso anello. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Riscontro alla pressione nell'istante stesso in cui il dito/il mouse
+   preme — non quando arriva la risposta della rete o React ha finito di
+   ridisegnare. Una transizione breve apposta (0.08s, non i 0.15-0.2s
+   delle card sotto): deve sembrare sotto il dito, non un'animazione a
+   sé. Ogni bottone dell'app la eredita da qui, una volta sola. */
+button {
+  transition: transform 0.08s ease, opacity 0.08s ease;
+}
+button:active {
+  transform: scale(0.94);
+  opacity: 0.8;
+}
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+  button:active { transform: none; }
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  /* Prima di qui c'era -apple-system davanti a tutto: su Mac/iPhone
+     risolveva sempre a San Francisco, il font di sistema, e Plex Sans
+     (come Inter prima) non si vedeva mai sul dispositivo vero — proprio
+     dove l'utente usa l'app ogni giorno. Ora il font scelto vince
+     davvero; il sistema resta solo come rete di sicurezza se il
+     download fallisse. */
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: var(--fs-lg);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.4s ease;
+}
+/* La scena calda della Home, a piena finestra — body è l'unico elemento
+   che copre davvero tutta la larghezza (vedi il commento in page.js che
+   aggiunge/toglie questa classe). Le percentuali sono relative
+   all'altezza reale della pagina (che qui equivale al contenuto, essendo
+   body stesso), quindi il secondo alone in fondo segue la colonna
+   qualunque sia la sua lunghezza, anche sugli schermi larghi dove prima
+   restavano margini neri ai lati. */
+body.bg-home {
+  background:
+    radial-gradient(1400px 900px at 50% 0%, rgba(245,158,46,0.13), transparent 58%),
+    radial-gradient(1100px 700px at 50% 100%, rgba(245,158,46,0.06), transparent 62%),
+    var(--bg);
+}
+/* overflow-x: hidden qui SOLO su html, non anche su body: impostarlo su
+   entrambi fa calcolare a ciascuno un overflow-y implicito "auto" (regola
+   CSS: un asse esplicito forza l'altro fuori da "visible"), creando due
+   contenitori di scroll candidati invece di uno solo — e in quel caso
+   position: sticky nei discendenti (es. .home-orbit-hero) si blocca
+   rispetto al contenitore sbagliato, che in pratica non scorre mai, così
+   l'elemento "sticky" si comporta come se non lo fosse. html da solo
+   basta a impedire lo scorrimento orizzontale ovunque nella pagina. */
+html {
+  overflow-x: hidden;
+  /* Su iPhone uno scorrimento verso destra parte troppo facilmente dal
+     bordo e trascina via tutta la pagina fuori dall'inquadratura — pan-y
+     blocca il trascinamento orizzontale col dito, lasciando solo lo
+     scorrimento verticale normale. */
+  touch-action: pan-y;
+  overscroll-behavior-x: none;
+}
+/* Bagliore ambientale che lega l'intera pagina a Jarvis, non solo l'alone
+   intorno all'anello — solo su schermi larghi. Su telefono, contro uno
+   sfondo quasi nero, lo stesso gradiente mostrava una banda dura invece di
+   una sfumatura morbida (poca differenza di colore su una distanza grande,
+   il canale a 8 bit non basta) — niente rischio di quella banda: sotto i
+   901px lo sfondo resta piatto. */
+@media (min-width: 901px) {
+  html, body {
+    background:
+      radial-gradient(ellipse 1000px 780px at 50% 12%, rgba(91,143,255,0.12), transparent 62%),
+      radial-gradient(ellipse 800px 640px at 50% 96%, rgba(91,143,255,0.06), transparent 65%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+}
+
+body { padding-bottom: 88px; }
+
+/* Safari su iOS zooma automaticamente la pagina quando tocchi un campo
+   con font-size sotto i 16px — un bug della piattaforma, non
+   correggibile per campo per campo senza rischiare di dimenticarne uno.
+   Sotto i 900px (soglia già usata altrove per "siamo su telefono") ogni
+   campo di testo torna leggibile a 16px, qualunque scala tipografica
+   avesse addosso — su schermi più larghi, dove lo zoom non scatta mai,
+   resta quella scelta com'era. */
+@media (max-width: 900px) {
+  input[type="text"], input[type="number"], input[type="date"], input[type="time"],
+  input[type="email"], input[type="tel"], input[type="password"], input[type="search"],
+  input:not([type]), textarea, select {
+    /* !important necessario: diversi popover impostano un font-size più
+       piccolo con selettori più specifici (es. ".daily-planner-add-
+       popover input[type=text]") che altrimenti vincerebbero comunque
+       sopra questa regola, anche dentro la stessa media query — la
+       specificità del selettore conta più del punto in cui la regola è
+       scritta nel file. */
+    font-size: 16px !important;
+  }
+}
+
+a { color: inherit; text-decoration: none; }
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.dim { color: var(--text-dim); }
+/* components/Ico.js: nel Classico si vede l'emoji, l'icona a tratto resta
+   nascosta (la mostra app/look-nuovo.css nell'aspetto Nuovo). */
+.ico { display: inline-flex; align-items: center; }
+/* Contenitore dei pulsanti di Nutrizione (Suggerisci/Svuota-frigo/…):
+   nel Classico non esiste come scatola, i pulsanti restano uno sotto
+   l'altro come prima; l'aspetto Nuovo li mette in riga. */
+.suggest-row { display: contents; }
+.green { color: var(--green); }
+.red { color: var(--red); }
+.orange { color: var(--orange); }
+

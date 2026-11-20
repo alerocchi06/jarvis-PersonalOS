@@ -1,0 +1,529 @@
+/* ---------- Finanze screen ---------- */
+.finance-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+/* Mai a capo tra il simbolo e la cifra ("€" su una riga e "396,37" sotto,
+   visto su iPhone): il numero resta intero e, se lo spazio manca, si
+   restringe un po' invece di spezzarsi. */
+.finance-hero .worth-big { font-size: clamp(28px, 9vw, 40px); font-weight: 700; font-family: var(--font-mono); letter-spacing: -0.02em; white-space: nowrap; }
+.cat-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.cat-row:last-child { border-bottom: none; }
+.cat-name { font-size: var(--fs-md); display: flex; align-items: center; gap: 8px; }
+.cat-dot { width: 8px; height: 8px; border-radius: 50%; }
+.cat-val { font-family: var(--font-mono); font-size: var(--fs-md); }
+table.hist { width: 100%; border-collapse: collapse; }
+table.hist th { text-align: left; font-size: var(--fs-xs); color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.04em; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+table.hist td { padding: 8px; font-size: 12.5px; border-bottom: 1px solid var(--border); }
+table.hist td.num, table.hist th.num { text-align: right; font-family: var(--font-mono); }
+.hist-toggle { display: block; margin-top: 10px; font-size: var(--fs-sm); color: var(--accent); cursor: pointer; text-align: center; }
+.hist-toggle:hover { text-decoration: underline; }
+.excluded-card-history { margin-top: 6px; padding-top: 4px; border-top: 1px dashed var(--border); }
+.excluded-card-history .cat-name { font-size: var(--fs-sm); }
+.excluded-card-history .cat-val { font-size: var(--fs-sm); }
+
+#card-finanze-categorie .manual-finance-rows { display: flex; flex-direction: column; gap: 8px; }
+#card-finanze-categorie .manual-finance-row { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 8px; align-items: center; }
+#card-finanze-categorie .manual-finance-row input, #card-finanze-categorie .manual-finance-row select {
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+  font-family: inherit; font-size: var(--fs-md); padding: 8px 10px; min-width: 0;
+}
+#card-finanze-categorie .manual-finance-remove {
+  appearance: none; border: none; background: none; color: var(--text-faint); cursor: pointer;
+  font-size: var(--fs-md); padding: 6px;
+}
+#card-finanze-categorie .manual-finance-remove:hover { color: var(--red); }
+/* Le 4 colonne fisse (nome/importo/tipo/elimina) si schiacciano sotto i
+   640px fino a diventare illeggibili — il nome va sulla sua riga, il
+   resto si dispone sotto invece di restringersi all'infinito. */
+@media (max-width: 640px) {
+  #card-finanze-categorie .manual-finance-row { display: flex; flex-wrap: wrap; }
+  #card-finanze-categorie .manual-finance-row input[type="text"] { flex: 1 1 100%; }
+  #card-finanze-categorie .manual-finance-row input[type="number"] { flex: 1 1 auto; min-width: 90px; }
+  #card-finanze-categorie .manual-finance-row select { flex: 1 1 auto; min-width: 110px; }
+  #card-finanze-categorie .manual-finance-remove { flex: 0 0 auto; }
+}
+#card-finanze-categorie .manual-finance-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+#card-finanze-categorie .manual-finance-add {
+  appearance: none; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-dim);
+  border-radius: 999px; padding: 8px 16px; font-size: 12.5px; cursor: pointer; font-family: inherit;
+}
+#card-finanze-categorie .manual-finance-add:hover { background: var(--bg-card-hover); }
+
+/* ---------- Review screen ---------- */
+.review-list { display: flex; flex-direction: column; gap: 8px; }
+/* Stesso linguaggio di .bar-row: un filo rosa per le note libere, lo
+   stesso colore delle etichette (#tag) qui sotto — coerente con il resto
+   della scheda invece di un bordo neutro isolato. */
+.review-item {
+  display: flex; flex-direction: column; gap: 4px; padding: 9px 10px;
+  background: color-mix(in srgb, var(--pink) 6%, var(--bg-sunken));
+  border-left: 3px solid var(--pink); border-radius: var(--radius-sm); font-size: var(--fs-md);
+}
+.review-item > div:first-child { display: flex; align-items: center; gap: 10px; }
+.review-item-remove {
+  margin-left: auto; appearance: none; border: none; background: transparent; cursor: pointer;
+  color: var(--text-faint); font-size: var(--fs-md); padding: 2px 6px; border-radius: 6px; flex-shrink: 0;
+}
+.review-item-remove:hover { color: var(--red); background: var(--bg-card-hover); }
+.review-list .undo-toast { margin-bottom: 4px; }
+.memoria-person-tag { color: var(--accent-text); background: var(--accent-dim); border-radius: 4px; padding: 0 3px; cursor: pointer; }
+.memoria-person-tag:hover { text-decoration: underline; }
+
+/* Etichette libere su una nota (item 58). */
+.review-tags-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; cursor: pointer; }
+.review-tag {
+  font-size: var(--fs-2xs); color: var(--accent-text); background: var(--accent-dim);
+  border-radius: 999px; padding: 1px 8px;
+}
+.review-tags-add { font-size: var(--fs-2xs); color: var(--text-faint); }
+.review-tags-row:hover .review-tags-add { color: var(--text-dim); text-decoration: underline; }
+.review-tags-input {
+  background: var(--bg-sunken-2); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: var(--fs-xs); padding: 4px 8px; width: 100%;
+}
+
+/* ---------- Chiudi la giornata ---------- */
+.closeday { display: flex; flex-direction: column; gap: 18px; }
+.closeday-label { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-faint); margin-bottom: 8px; }
+/* Stesso linguaggio di .bar-row: arancio per un task ancora aperto,
+   rosso per chi è già in ritardo — stessa coppia di colori del Da fare
+   in Calendario e delle carte Task. */
+.closeday-task {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 10px; background: color-mix(in srgb, var(--orange) 6%, var(--bg-sunken));
+  border-left: 3px solid var(--orange); border-radius: var(--radius-sm); font-size: var(--fs-md); margin-bottom: 6px;
+}
+.closeday-task.late {
+  border-left-color: var(--red); background: color-mix(in srgb, var(--red) 7%, var(--bg-sunken));
+}
+.closeday-task-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.closeday-task-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.closeday-task-actions button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink); font-family: inherit;
+  font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 6px; cursor: pointer;
+}
+.closeday-task-actions button.ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); }
+/* Domani: stesso viola degli impegni veri in Calendario. */
+.closeday-tomorrow {
+  display: flex; gap: 10px; align-items: baseline; font-size: var(--fs-md); padding: 7px 10px; margin-bottom: 4px;
+  border-radius: var(--radius-sm); border-left: 3px solid var(--purple);
+  background: color-mix(in srgb, var(--purple) 6%, var(--bg-sunken));
+}
+.closeday-tomorrow-time { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--accent); flex-shrink: 0; min-width: 44px; }
+.closeday-habits { display: flex; flex-wrap: wrap; gap: 8px; }
+.closeday-habit {
+  font-size: var(--fs-sm); color: var(--text-faint); background: var(--bg-sunken); border: 1px solid var(--border);
+  border-radius: 999px; padding: 4px 10px;
+}
+.closeday-habit.done { color: var(--green); border-color: rgba(74,222,128,0.3); }
+/* Umore di fine giornata: cinque facce, quella scelta si alza e si
+   accende; le altre restano spente ma leggibili. */
+.closeday-mood { display: flex; gap: 6px; }
+.closeday-mood-btn {
+  flex: 1; appearance: none; cursor: pointer; font-size: 24px; line-height: 1;
+  padding: 10px 0; border-radius: var(--radius-sm);
+  background: var(--bg-sunken); border: 1px solid var(--border);
+  filter: grayscale(0.7); opacity: 0.7;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.18s ease, opacity 0.18s ease, border-color 0.18s ease;
+}
+.closeday-mood-btn:hover { filter: none; opacity: 1; }
+.closeday-mood-btn.active {
+  filter: none; opacity: 1; border-color: var(--accent); background: var(--accent-dim);
+  transform: translateY(-3px) scale(1.12);
+}
+
+/* ---------- Capture bar ---------- */
+#capture-bar {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  width: min(600px, calc(100% - 40px));
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 18px;
+  z-index: 30;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+/* Un clic su Jarvis chiama l'attenzione qui — un breve bagliore blu fa
+   capire che è arrivato da lui, non un caso. */
+#capture-bar.pulse {
+  border-color: rgba(91,143,255,0.7);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5), 0 0 0 4px rgba(91,143,255,0.16), 0 0 30px rgba(91,143,255,0.35);
+}
+#capture-bar input {
+  flex: 1; background: transparent; border: none; outline: none; color: var(--text);
+  font-family: inherit; font-size: 13.5px;
+}
+#capture-bar input::placeholder { color: var(--text-faint); }
+@media (max-width: 900px) {
+  /* .app-tabbar (la navigazione principale) c'è sempre su mobile, in ogni
+     schermata — non solo dentro Home come la vecchia .home-tabbar interna
+     — quindi la barra di cattura galleggia sempre sopra di lei, non solo
+     quando Home è la scheda attiva. */
+  #capture-bar { bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+/* Tastiera aperta (vedi lib/useKeyboardInset.js: su iPhone/iPad
+   "bottom: 0" resta sotto la tastiera, quindi --kb-inset dice quanto
+   alzarsi). Se si scrive QUI, la barra si appoggia proprio sopra i tasti,
+   senza la tabbar (nascosta sotto) né il margine per lei. Se si scrive
+   in un altro campo, la barra sparisce: iOS porta quel campo appena
+   sopra la tastiera, esattamente dove starebbe lei — lo coprirebbe.
+   Fuori dal breakpoint mobile apposta: un iPad in orizzontale supera i
+   900px ma la tastiera ce l'ha lo stesso; su desktop kb-open non scatta
+   mai, quindi non cambia nulla. */
+html.kb-open #capture-bar:focus-within { bottom: calc(10px + var(--kb-inset)); }
+html.kb-open #capture-bar:not(:focus-within) { visibility: hidden; }
+/* Con la tastiera aperta la navigazione non serve e, ancorata al fondo
+   della finestra intera, resterebbe comunque sotto i tasti o a metà
+   schermo: via, come nelle app native, finché la tastiera non si chiude. */
+html.kb-open .app-tabbar { display: none; }
+#capture-bar .mic-btn, #capture-bar .send-btn {
+  width: 36px; height: 36px; border-radius: 50%; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+#capture-bar .mic-btn { background: var(--bg-sunken); color: var(--text-dim); }
+#capture-bar .mic-btn.listening { background: var(--red); color: #fff; }
+/* Modalità mani libere ("Ehi Jarvis") — anello ben visibile e sempre acceso
+   finché resta attiva, diverso dal rosso pieno di "sta registrando ORA"
+   (.listening): qui il microfono è solo in ascolto ambientale, non ancora
+   di un comando vero. */
+#capture-bar .mic-btn.hands-free { box-shadow: 0 0 0 2px var(--accent); animation: hands-free-pulse 2.4s ease-in-out infinite; }
+#capture-bar .mic-btn.hands-free.listening { animation: none; }
+@keyframes hands-free-pulse { 0%, 100% { box-shadow: 0 0 0 2px var(--accent); } 50% { box-shadow: 0 0 0 4px var(--accent); } }
+@media (prefers-reduced-motion: reduce) { #capture-bar .mic-btn.hands-free { animation: none; } }
+#capture-bar .send-btn { background: var(--accent); color: var(--ink); }
+#capture-bar .send-btn:disabled { opacity: 0.5; cursor: default; }
+#capture-bar .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+#capture-bar .status-dot.busy { background: var(--orange); }
+#capture-bar .status-dot.error { background: var(--red); }
+/* Spunti rapidi (quickChipsFor in CaptureBar): una fila di pillole sopra
+   la barra, scorrevole di lato sui telefoni. Entrano dal basso una dopo
+   l'altra, tolte di mezzo appena si inizia a scrivere. */
+#capture-bar .capture-chips {
+  position: absolute; bottom: 58px; left: 0; right: 0;
+  display: flex; gap: 6px; padding: 0 6px;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 8px), transparent);
+}
+#capture-bar .capture-chips::-webkit-scrollbar { display: none; }
+#capture-bar .capture-chip {
+  flex-shrink: 0; appearance: none; cursor: pointer;
+  background: var(--bg-card); box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+  border: 1px solid var(--border-strong); border-radius: 999px;
+  padding: 7px 12px; font-family: inherit; font-size: var(--fs-sm); color: var(--text-dim);
+  white-space: nowrap;
+  animation: chip-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+#capture-bar .capture-chip:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg-card-hover); }
+@keyframes chip-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #capture-bar .capture-chip { animation: none; } }
+#capture-bar .result-toast {
+  position: absolute; bottom: 54px; left: 50%; transform: translateX(-50%);
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px;
+  padding: 6px 14px; font-size: var(--fs-sm); color: var(--text-dim); white-space: nowrap;
+}
+#capture-bar .answer-panel {
+  position: absolute; bottom: 54px; left: 50%; transform: translateX(-50%);
+  width: min(520px, 90vw); max-height: 320px; overflow-y: auto;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px 40px 16px 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+}
+#capture-bar .answer-text { font-size: var(--fs-md); line-height: 1.6; color: var(--text); white-space: pre-wrap; }
+#capture-bar .answer-close {
+  position: absolute; top: 10px; right: 10px; appearance: none; border: none; background: none;
+  color: var(--text-dim); cursor: pointer; font-size: var(--fs-lg);
+}
+#capture-bar .email-draft-panel {
+  position: absolute; bottom: 54px; left: 50%; transform: translateX(-50%);
+  width: min(480px, 90vw);
+  background: var(--bg-card); border: 1px solid rgba(91,143,255,0.3); border-radius: var(--radius);
+  padding: 16px 40px 14px 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  display: flex; flex-direction: column; gap: 8px;
+}
+#capture-bar .email-draft-label { font-size: var(--fs-xs); color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
+#capture-bar .email-draft-field { display: flex; align-items: center; gap: 8px; }
+#capture-bar .email-draft-field span { font-size: var(--fs-sm); color: var(--text-faint); width: 52px; flex-shrink: 0; }
+#capture-bar .email-draft-field input {
+  flex: 1; min-width: 0; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: var(--fs-md); padding: 6px 9px;
+}
+#capture-bar .email-draft-body {
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: var(--fs-md); line-height: 1.5; padding: 8px 9px; resize: vertical;
+}
+#capture-bar .email-draft-actions { display: flex; gap: 6px; margin-top: 2px; }
+#capture-bar .email-draft-actions button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  font-family: inherit; font-size: 12.5px; font-weight: 700; padding: 7px 14px; border-radius: 6px; cursor: pointer;
+}
+#capture-bar .email-draft-actions button.ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); font-weight: 600; }
+
+#capture-bar .ticket-prompt {
+  position: absolute; bottom: 54px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  background: var(--bg-card); border: 1px solid rgba(251,191,36,0.3); border-radius: 999px;
+  padding: 8px 14px; font-size: 12.5px; color: var(--text-dim);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+}
+#capture-bar .ticket-prompt button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  font-family: inherit; font-size: var(--fs-sm); font-weight: 700; padding: 5px 12px; border-radius: 6px; cursor: pointer;
+}
+#capture-bar .ticket-prompt button.ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); font-weight: 600; }
+/* Il titolo dell'evento è testo vero, non un'etichetta breve — con uno
+   lungo (concerto, evento dal nome esteso) la pillola non andava mai a
+   capo (white-space: nowrap) e poteva uscire da entrambi i lati dello
+   schermo su un telefono stretto, nascondendo i pulsanti Sì/No. */
+@media (max-width: 480px) {
+  #capture-bar .ticket-prompt {
+    max-width: calc(100vw - 32px);
+    white-space: normal;
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 16px;
+    text-align: center;
+  }
+}
+#capture-bar .email-draft-actions button:disabled { opacity: 0.5; cursor: default; }
+
+#capture-bar .move-prompt {
+  position: absolute; bottom: 54px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; max-width: min(480px, 90vw);
+  background: var(--bg-card); border: 1px solid rgba(91,143,255,0.3); border-radius: 14px;
+  padding: 10px 16px; font-size: 12.5px; color: var(--text-dim);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+}
+#capture-bar .move-prompt b { color: var(--text); }
+#capture-bar .move-prompt button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  font-family: inherit; font-size: var(--fs-sm); font-weight: 700; padding: 5px 12px; border-radius: 6px; cursor: pointer;
+}
+#capture-bar .move-prompt button.ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); font-weight: 600; }
+
+/* Stessa forma del move-prompt (va in giù invece che in largo, sotto i
+   ~480px) — questo prompt ha più azioni: due link veri (OpenTable, Maps),
+   non solo "sì/no" come il vecchio promemoria testuale. */
+/* La stessa card del prompt di prenotazione dentro CaptureBar, ma libera
+   (non ancorata a #capture-bar): arriva dal tocco su una notifica push,
+   la barra di cattura potrebbe non essere nemmeno a fuoco. Ferma sopra la
+   barra di cattura e la tabbar, mai sotto — è una decisione vera
+   (prenotare o no), non va persa dietro altri elementi fissi. */
+.pending-booking-banner {
+  position: fixed; bottom: calc(84px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  width: min(420px, calc(100% - 32px));
+  background: var(--bg-card); border: 1px solid rgba(251,191,36,0.35); border-radius: 16px;
+  padding: 16px 18px; font-size: var(--fs-md); color: var(--text-dim); text-align: center;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+  z-index: 35;
+}
+.pending-booking-actions { display: flex; gap: 8px; }
+.pending-booking-banner button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  font-family: inherit; font-size: var(--fs-sm); font-weight: 700; padding: 7px 16px; border-radius: 8px; cursor: pointer;
+}
+.pending-booking-banner button.ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); font-weight: 600; }
+@media (max-width: 900px) {
+  .pending-booking-banner { bottom: calc(160px + env(safe-area-inset-bottom)); }
+}
+
+#capture-bar .booking-prompt {
+  position: absolute; bottom: 54px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; max-width: min(480px, 90vw);
+  background: var(--bg-card); border: 1px solid rgba(251,191,36,0.3); border-radius: 14px;
+  padding: 10px 16px; font-size: 12.5px; color: var(--text-dim);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+}
+#capture-bar .booking-prompt button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  font-family: inherit; font-size: var(--fs-sm); font-weight: 700; padding: 5px 12px; border-radius: 6px; cursor: pointer;
+}
+#capture-bar .booking-prompt button.ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); font-weight: 600; }
+#capture-bar .booking-prompt button:disabled { opacity: 0.6; cursor: default; }
+#capture-bar .booking-link {
+  font-size: var(--fs-sm); font-weight: 700; padding: 5px 12px; border-radius: 6px; text-decoration: none;
+  background: var(--accent); color: var(--ink);
+}
+#capture-bar .booking-link.ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); font-weight: 600; }
+
+/* Stessa base degli altri prompt della barra, ma in colonna — deve
+   contenere una lista, non solo una riga di testo e due bottoni. */
+#capture-bar .multi-capture-prompt {
+  position: absolute; bottom: 54px; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: 8px; width: min(420px, 90vw);
+  background: var(--bg-card); border: 1px solid rgba(91,143,255,0.3); border-radius: 14px;
+  padding: 12px 16px; font-size: 12.5px; color: var(--text-dim);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+}
+#capture-bar .multi-capture-label { color: var(--text); font-weight: 600; }
+#capture-bar .multi-capture-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow-y: auto; }
+#capture-bar .multi-capture-list li { font-size: var(--fs-sm); }
+#capture-bar .multi-capture-actions { display: flex; gap: 8px; }
+#capture-bar .multi-capture-actions button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  font-family: inherit; font-size: var(--fs-sm); font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer;
+}
+#capture-bar .multi-capture-actions button.ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); font-weight: 600; }
+
+svg { display: block; }
+
+/* ---------- Login ---------- */
+.login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.login-glow {
+  position: absolute; width: 70vh; height: 70vh; max-width: 520px; max-height: 520px;
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(245,158,46,0.26), rgba(245,158,46,0.06) 45%, transparent 72%);
+  filter: blur(50px);
+  animation: app-splash-breathe 3.2s ease-in-out infinite;
+}
+.login-form {
+  position: relative;
+  display: flex; flex-direction: column; gap: 14px; width: min(340px, 90vw);
+  background: var(--bg-translucent-strong); border: 1px solid var(--border); border-radius: 20px;
+  padding: 36px 28px 28px;
+  box-shadow: 0 30px 80px -30px rgba(0,0,0,0.8);
+  animation: login-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes login-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+/* Due anelli concentrici che ruotano in senso opposto dietro il nome —
+   la stessa idea dell'icona dell'app (HUD), in CSS puro. */
+.login-ring { position: relative; width: 72px; height: 72px; margin: 0 auto 4px; }
+.login-ring-outer, .login-ring-inner {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 1.5px solid transparent;
+}
+.login-ring-outer {
+  border-top-color: var(--accent); border-right-color: rgba(91,143,255,0.35);
+  animation: login-spin 6s linear infinite;
+}
+.login-ring-inner {
+  inset: 12px; border-bottom-color: rgba(245,158,46,0.9); border-left-color: rgba(245,158,46,0.3);
+  animation: login-spin 4s linear infinite reverse;
+}
+.login-ring::after {
+  content: ""; position: absolute; inset: 28px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, rgba(245,158,46,0.9) 40%, transparent 70%);
+  filter: blur(1px);
+  animation: app-splash-breathe 2.4s ease-in-out infinite;
+}
+@keyframes login-spin { to { transform: rotate(360deg); } }
+.login-brand {
+  display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 22px;
+  letter-spacing: -0.03em; justify-content: center;
+}
+.login-brand svg { width: 22px; height: 22px; color: var(--accent); }
+.login-hint { text-align: center; font-size: var(--fs-sm); color: var(--text-faint); margin: -6px 0 6px; }
+.login-form input {
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 12px; color: var(--text);
+  font-family: inherit; font-size: var(--fs-lg); padding: 13px 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.login-form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(91,143,255,0.15); }
+.login-form button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  border-radius: 12px; padding: 13px; font-weight: 700; font-size: var(--fs-lg); cursor: pointer;
+  box-shadow: 0 10px 30px -12px rgba(91,143,255,0.8);
+  transition: transform 0.08s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+}
+.login-form button:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+/* Password sbagliata: la scheda scuote, come il campo di sblocco del telefono. */
+.login-form-shake { animation: login-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes login-shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-4px); }
+  40%, 60% { transform: translateX(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-form, .login-glow, .login-ring-outer, .login-ring-inner, .login-ring::after, .login-form-shake { animation: none; }
+}
+.login-error { color: var(--red); font-size: 12.5px; text-align: center; }
+/* .login-form button qui sopra ha più specificità di una classe sola
+   (elemento + classe contro solo una classe) e vinceva, facendo apparire
+   questo come un secondo pulsante pieno invece di un link discreto —
+   .login-form davanti pareggia i conti. */
+.login-form .login-forgot-link {
+  background: none; border: none; box-shadow: none; color: var(--text-faint); font-size: 12.5px;
+  text-decoration: underline; cursor: pointer; padding: 4px; margin-top: 2px; font-weight: 400;
+}
+.login-form .login-forgot-link:hover { color: var(--text); }
+
+/* Stessa impostazione del login (card scura centrata) per le pagine di
+   stato che l'app non sceglie di mostrare — 404 ed errore imprevisto.
+   Senza queste, chi ci finiva sopra vedeva la pagina generica di Next,
+   senza un filo di marchio. */
+.state-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.state-card {
+  display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center;
+  width: min(360px, 90vw); background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 32px;
+}
+.state-brand {
+  display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: var(--fs-xl); letter-spacing: -0.02em;
+}
+.state-brand svg { width: 22px; height: 22px; color: var(--accent); }
+.state-title { font-size: 15px; font-weight: 600; color: var(--text); }
+.state-body { font-size: var(--fs-md); color: var(--text-faint); line-height: 1.5; }
+.state-actions { display: flex; gap: 10px; margin-top: 4px; }
+.state-actions a, .state-actions button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  border-radius: 10px; padding: 10px 18px; font-weight: 700; font-size: var(--fs-md); cursor: pointer; text-decoration: none;
+}
+
+/* ---------- Uscita dal TopBar ---------- */
+#topbar .logout-btn {
+  appearance: none; background: none; border: none; color: var(--text-faint);
+  cursor: pointer; font-size: var(--fs-sm); margin-left: 8px;
+}
+#topbar .logout-btn:hover { color: var(--text-dim); }
+
+#topbar .settings-btn {
+  appearance: none; background: none; border: none; color: var(--text-faint);
+  cursor: pointer; margin-left: 10px;
+  display: flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 6px;
+  transition: color 0.15s, background 0.15s;
+}
+#topbar .settings-btn svg { width: 16px; height: 16px; }
+#topbar .settings-btn:hover { color: var(--text-dim); background: var(--bg-card-hover); }
+#topbar .settings-btn.active { color: var(--accent); background: var(--accent-dim); }
+
+/* Modalità silenziosa (item 69): un tocco per sfocare finanze e salute. */
+#topbar .privacy-toggle-btn {
+  appearance: none; background: none; border: none; cursor: pointer; margin-left: 6px;
+  display: flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 6px; color: var(--text-faint);
+  transition: color 0.15s, background 0.15s;
+}
+/* Stesso trattamento dell'ingranaggio accanto: icona a tratto, grigia a
+   riposo, accento quando la modalità è accesa. */
+#topbar .privacy-toggle-btn svg { width: 16px; height: 16px; }
+#topbar .privacy-toggle-btn:hover { color: var(--text-dim); background: var(--bg-card-hover); }
+#topbar .privacy-toggle-btn.active { color: var(--accent); background: var(--accent-dim); }
+/* 26px è comodo col mouse (preciso), ma sotto i 44px consigliati per un
+   dito — e i due bottoni erano anche ravvicinati fra loro. Su telefono
+   crescono e si allontanano un po', senza cambiare la testata su desktop. */
+@media (max-width: 900px) {
+  #topbar .settings-btn, #topbar .privacy-toggle-btn { width: 38px; height: 38px; margin-left: 8px; }
+  #topbar .settings-btn svg { width: 18px; height: 18px; }
+  #topbar .privacy-toggle-btn svg { width: 18px; height: 18px; }
+}
+
+/* La sfocatura vera e propria: tutto il corpo delle schede sensibili,
+   testata esclusa (resta il titolo, così si capisce comunque cos'è la
+   scheda) — un tocco sul pulsante sopra toglie tutto insieme. */
+body.privacy-mode #card-spese > *:not(.card-head),
+body.privacy-mode #card-mercati > *:not(.card-head),
+body.privacy-mode #card-finanze > *:not(.card-head),
+body.privacy-mode #card-finanze-hero > *,
+body.privacy-mode #card-finanze-categorie > *:not(.card-head),
+body.privacy-mode .privacy-sensitive {
+  filter: blur(11px);
+  pointer-events: none;
+  user-select: none;
+  transition: filter 0.15s ease;
+}
+
+
+/* Il nome dell'agente che ha risposto, sopra la risposta nella barra. */
+.answer-agent {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.02em;
+  color: var(--text-faint); margin-bottom: 4px;
+}

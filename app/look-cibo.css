@@ -1,0 +1,122 @@
+/* La scheda Cibo rifatta (nov 2026, components/CardNutrizione.js): tre viste (Oggi, Dieta, Spesa), una riga sempre pronta per
+   registrare un pasto, i numeri in chiaro (quante calorie ancora disponibili) e il prossimo pasto della dieta con un tocco. */
+[data-look="nuovo"] .cb-viste { display: flex; gap: 4px; padding: 4px; margin: 0 0 14px; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); }
+[data-look="nuovo"] .cb-viste button { flex: 1; min-height: 40px; border: 0; border-radius: 999px; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--text-dim); background: transparent; cursor: pointer; transition: background 0.18s, color 0.18s; }
+[data-look="nuovo"] .cb-viste button.on { background: var(--bg-card); color: var(--text); box-shadow: 0 1px 3px rgba(20, 18, 10, 0.18); }
+
+/* registrare: la riga sempre aperta */
+[data-look="nuovo"] .cb-aggiungi { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; }
+[data-look="nuovo"] .cb-aggiungi input[type="text"] { flex: 1; min-width: 0; min-height: 48px; padding: 0 16px; border-radius: 999px; font: inherit; font-size: 16px; color: var(--text); background: var(--bg-card); border: 1px solid var(--border-strong); }
+[data-look="nuovo"] .cb-aggiungi input[type="text"]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+[data-look="nuovo"] .cb-foto { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text); cursor: pointer; }
+[data-look="nuovo"] .cb-foto svg { width: 20px; height: 20px; }
+[data-look="nuovo"] .cb-invia, [data-look="nuovo"] .cb-btn { flex: none; min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 650; background: var(--accent); color: var(--ink); cursor: pointer; transition: transform 0.15s, opacity 0.15s; }
+[data-look="nuovo"] .cb-invia { width: 48px; padding: 0; font-size: 24px; line-height: 1; }
+[data-look="nuovo"] .cb-invia:active, [data-look="nuovo"] .cb-btn:active { transform: scale(0.97); }
+[data-look="nuovo"] .cb-invia:disabled, [data-look="nuovo"] .cb-btn:disabled { opacity: 0.45; cursor: default; }
+
+/* i numeri */
+[data-look="nuovo"] .cb-riepilogo { display: flex; flex-direction: column; gap: 10px; margin: 0 0 18px; }
+[data-look="nuovo"] .cb-resto { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 10px; }
+[data-look="nuovo"] .cb-resto-num { font-family: var(--font-display); font-size: clamp(44px, 9vw, 60px); font-weight: 700; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .cb-resto-num.over { color: var(--red); }
+[data-look="nuovo"] .cb-resto-et { font-size: 15px; color: var(--text-dim); }
+[data-look="nuovo"] .cb-barra { height: 12px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--text) 10%, transparent); }
+[data-look="nuovo"] .cb-barra span { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+[data-look="nuovo"] .cb-barra span.over { background: var(--red); }
+[data-look="nuovo"] .cb-riga-num { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--text-dim); }
+[data-look="nuovo"] .cb-riga-num b { color: var(--text); font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .cb-obiettivo { font: inherit; font-size: 14px; font-weight: 600; color: var(--text); background: none; border: 0; padding: 4px 0; cursor: pointer; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 4px; }
+
+/* il prossimo pasto del piano */
+[data-look="nuovo"] .cb-dieta-ora { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 18px; padding: 16px 18px; border-radius: 22px; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+[data-look="nuovo"] .cb-dieta-testi { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+[data-look="nuovo"] .cb-dieta-et { font-size: 13px; font-weight: 600; color: var(--text-dim); }
+[data-look="nuovo"] .cb-dieta-testo { font-size: 16px; font-weight: 500; line-height: 1.3; }
+@media (max-width: 520px) { [data-look="nuovo"] .cb-dieta-ora { flex-direction: column; align-items: stretch; } [data-look="nuovo"] .cb-dieta-ora .cb-btn { width: 100%; } }
+
+/* titoletti di sezione dentro la vista Oggi */
+[data-look="nuovo"] .cb-idee-et { margin: 18px 0 8px; font-size: 13px; font-weight: 650; letter-spacing: 0.02em; color: var(--text-dim); }
+
+/* la settimana: sette barre e una frase */
+[data-look="nuovo"] .cb-sett { margin: 0 0 6px; }
+/* Il grafico della settimana (nov 2026): barre strette e centrate (prima erano blocchi larghi quanto la colonna: a schermo largo sembrava una
+   griglia di rettangoli), il valore sopra ogni barra, e la linea dell'obiettivo calcolata sull'altezza vera della zona delle barre. */
+[data-look="nuovo"] .cb-sett-barre { display: flex; flex-direction: column; gap: 6px; }
+[data-look="nuovo"] .cb-sett-area { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; height: 150px; padding-top: 20px; box-sizing: border-box; }
+[data-look="nuovo"] .cb-sett-col { display: flex; justify-content: center; min-width: 0; height: 100%; }
+[data-look="nuovo"] .cb-sett-trk { position: relative; width: min(100%, 34px); height: 100%; display: flex; align-items: flex-end; border-radius: 10px; background: color-mix(in srgb, var(--text) 7%, transparent); }
+[data-look="nuovo"] .cb-sett-trk i { display: block; width: 100%; border-radius: 10px; background: var(--accent); transition: height 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+[data-look="nuovo"] .cb-sett-trk i.sopra { background: var(--red); }
+[data-look="nuovo"] .cb-sett-trk em { position: absolute; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-dim); white-space: nowrap; }
+[data-look="nuovo"] .cb-sett-trk em.sopra { color: var(--red); }
+[data-look="nuovo"] .cb-sett-linea { position: absolute; left: 0; right: 0; bottom: calc((100% - 20px) * var(--r)); height: 0; border-top: 1.5px dashed var(--border-strong); pointer-events: none; }
+[data-look="nuovo"] .cb-sett-giorni { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+[data-look="nuovo"] .cb-sett-giorni small { text-align: center; font-size: 11.5px; text-transform: uppercase; color: var(--text-faint); }
+[data-look="nuovo"] .cb-sett-frase { margin: 8px 0 0; font-size: 14px; color: var(--text-dim); }
+
+/* "Di solito a quest'ora": pasti ricorrenti da rimettere con un tocco */
+[data-look="nuovo"] .cb-freq { margin: -6px 0 16px; }
+[data-look="nuovo"] .cb-freq-et { display: block; margin: 0 0 8px; font-size: 13px; font-weight: 650; color: var(--text-dim); }
+[data-look="nuovo"] .cb-freq-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+[data-look="nuovo"] .cb-freq-chips button { display: inline-flex; align-items: baseline; gap: 8px; min-height: 40px; padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 14px; color: var(--text); background: var(--bg-card); border: 1px solid var(--border-strong); cursor: pointer; text-align: left; transition: border-color 0.15s, background 0.15s, transform 0.15s; }
+[data-look="nuovo"] .cb-freq-chips button i { font-style: normal; font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+[data-look="nuovo"] .cb-freq-chips button:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--bg-card)); }
+[data-look="nuovo"] .cb-freq-chips button:active { transform: scale(0.97); }
+[data-look="nuovo"] .cb-freq-chips button:disabled { opacity: 0.55; cursor: default; }
+
+/* sotto le tre schede il vuoto era la somma di tre margini (spazio della scheda 16 + margine delle schede 14 + margine del piano 14): ne resta uno solo */
+[data-look="nuovo"] #card-nutrizione .cb-viste { margin-bottom: 0; }
+[data-look="nuovo"] #card-nutrizione .dieta-spesa { margin-top: 0; }
+[data-look="nuovo"] #card-nutrizione .diet-plan:empty { display: none; }
+
+/* I pasti di oggi (nov 2026): il nome andava a capo su 59 px perché ora, STIMA, kcal, stella e × stavano tutti sulla stessa riga, e l'elenco
+   scorreva dentro 160 px. Ora il nome ha una riga sua (intero, anche a capo), sotto ci sono ora, etichetta, kcal e i due tasti; il colore della
+   fascia è un pallino davanti all'ora (la striscia sul bordo non c'è più). */
+[data-look="nuovo"] #card-nutrizione .meal-list { max-height: none; overflow: visible; gap: 8px; }
+[data-look="nuovo"] #card-nutrizione .meal-row { display: grid; grid-template-columns: auto auto 1fr auto auto auto; grid-template-areas: "nome nome nome nome nome nome" "ora stima . kcal pref del"; align-items: center; gap: 2px 10px; padding: 12px 8px 6px 14px; border-left: 0; border-radius: 14px; }
+[data-look="nuovo"] #card-nutrizione .meal-name { grid-area: nome; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; font-size: 14.5px; font-weight: 600; line-height: 1.3; padding-right: 6px; }
+[data-look="nuovo"] #card-nutrizione .meal-time { grid-area: ora; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+[data-look="nuovo"] #card-nutrizione .meal-time::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--meal-color, var(--text-faint)); }
+[data-look="nuovo"] #card-nutrizione .meal-estimated { grid-area: stima; }
+[data-look="nuovo"] #card-nutrizione .meal-kcal { grid-area: kcal; font-size: 13.5px; font-weight: 600; color: var(--text); }
+[data-look="nuovo"] #card-nutrizione .meal-favorite { grid-area: pref; min-width: 40px; min-height: 40px; }
+[data-look="nuovo"] #card-nutrizione .meal-remove { grid-area: del; min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+[data-look="nuovo"] #card-nutrizione .meal-name { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Spesa (nov 2026): la lista viene per prima, subito sotto i due tasti; le opzioni (giorni fuori casa, spiegazione, pasti che salto) stanno in
+   fondo in una sezione chiusa. Prima, prima della lista c'erano sette giorni da scegliere e un paragrafo di spiegazione. */
+[data-look="nuovo"] .dieta-spesa .spesa-opzioni { order: 5; margin-top: 6px; border-top: 1px solid var(--border); }
+[data-look="nuovo"] .dieta-spesa .spesa-opzioni > summary { min-height: 48px; display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; font-weight: 650; color: var(--text-dim); }
+[data-look="nuovo"] .dieta-spesa .spesa-opzioni > summary::-webkit-details-marker { display: none; }
+[data-look="nuovo"] .dieta-spesa .spesa-opzioni > summary::before { content: "+"; font-size: 18px; width: 14px; }
+[data-look="nuovo"] .dieta-spesa .spesa-opzioni[open] > summary::before { content: "−"; }
+[data-look="nuovo"] .dieta-spesa .spesa-opzioni > :not(summary) { margin-top: 12px; }
+
+/* In Corpo, nella linguetta Cibo, la scheda esterna "Cibo" (titolo + cornice) era un livello in più sopra Oggi | Dieta | Spesa: il titolo lo dice già la linguetta. */
+[data-look="nuovo"] #screen-corpo #card-nutrizione { background: transparent; border: 0; box-shadow: none; padding: 0; }
+[data-look="nuovo"] #screen-corpo #card-nutrizione > .card-head { display: none; }
+
+/* Alternative di un pasto della dieta ("A oppure B"): si sceglie cosa si mangia */
+.scelta-pasto { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.scelta-gruppo { display: flex; flex-wrap: wrap; gap: 6px; }
+.scelta-opz { font: inherit; font-size: 13px; line-height: 1.25; text-align: left; padding: 7px 12px; min-height: 36px; border-radius: 999px; border: 1px solid var(--border, rgba(128,128,128,.35)); background: transparent; color: inherit; cursor: pointer; }
+.scelta-opz.on { background: var(--accent, #4f7cff); border-color: var(--accent, #4f7cff); color: #fff; font-weight: 600; }
+.cb-allinea { display: block; margin-top: 8px; font: inherit; font-size: 13px; font-weight: 600; padding: 8px 12px; min-height: 36px; border-radius: 10px; border: 1px dashed var(--accent, #4f7cff); background: transparent; color: var(--accent, #4f7cff); cursor: pointer; text-align: left; }
+
+/* Offerte da sfogliare (CardCanale): griglia di carte con foto, sconto e prezzo */
+.canale-sfoglia-titolo { margin-top: 22px; }
+.canale-cerca button.on { background: var(--accent, #4f7cff); color: #fff; border-color: var(--accent, #4f7cff); }
+.canale-griglia { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.canale-carta { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 8px; border-radius: 14px; border: 1px solid var(--border, rgba(128,128,128,.25)); text-decoration: none; color: inherit; transition: transform .15s ease, border-color .15s ease; }
+.canale-carta:hover { transform: translateY(-2px); border-color: var(--accent, #4f7cff); }
+.canale-foto { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 16/10; border-radius: 10px; overflow: hidden; background: rgba(128,128,128,.12); font-size: 28px; }
+.canale-foto img { width: 100%; height: 100%; object-fit: cover; }
+.canale-sconto { position: absolute; top: 6px; left: 6px; padding: 2px 8px; border-radius: 999px; background: #e5383b; color: #fff; font-size: 12px; font-weight: 700; }
+.canale-nome { font-size: 13px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.canale-prezzi { margin-top: auto; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.canale-prezzi strong { font-size: 16px; }
+.canale-prezzi s { font-size: 12px; opacity: .6; }
+.canale-ricerca { margin: 12px 0; padding: 10px; border-radius: 14px; border: 1px solid var(--border, rgba(128,128,128,.25)); display: flex; flex-direction: column; gap: 8px; }
+.canale-ricerca-testa { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.canale-ricerca-testa .canale-x { font: inherit; font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border, rgba(128,128,128,.35)); background: transparent; color: inherit; cursor: pointer; }

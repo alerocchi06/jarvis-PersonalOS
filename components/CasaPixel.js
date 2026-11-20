@@ -1,0 +1,192 @@
+"use client";
+
+import { useEffect, useMemo, useRef } from "react";
+import { W, H, ROOMS, PLACES, roomRect, roomKey, makeChar, stepChar, makePet, stepPet, oraDiCucina } from "@/lib/casaPixel";
+import { drawStatic, drawFrame, weatherKind, nightAmount, umoreGatto, stagioneDi } from "@/lib/casaDraw";
+import { AGENT_LIST } from "@/lib/agents";
+import { APP } from "@/lib/app";
+import { cachedFetch } from "@/lib/fetchCache";
+import { getTodayKey } from "@/lib/date";
+
+// La casa di Jarvis vista dall'alto, in pixel art: una stanza per agente e un
+// personaggino che ci lavora. Quando un agente è al lavoro il suo personaggio
+// va alla scrivania, la stanza si accende e un fumetto dice cosa sta leggendo;
+// a lavoro finito fa un saltino. Disegno: lib/casaDraw.js; movimento e stanze:
+// lib/casaPixel.js.
+// Veloce e nitida (10 nov 2026): il disegno si fa sempre su una tela piccola (207×156) e poi si ingrandisce a numero INTERO di
+// pixel per ogni pixel della casa, alla risoluzione vera dello schermo (niente sfocature né pixel di misure diverse); 30 fotogrammi al
+// secondo, il primo disegnato subito, e fermo del tutto quando la casa non si vede (scorsa via o altra schermata).
+//
+// agentState: { [idAgente]: "work" | "done" }; bubbles: { [idAgente]: "testo" }.
+// azioniLuoghi: { cucina: { label, onClick } } — rende toccabili le stanze senza agente (cucina e giardino).
+const FRAME_MS = 33;
+
+export default function CasaPixel({ agentState = {}, bubbles = {}, selected = null, onPick = null, arredo = [], edit = false, onEdit = null, paused = false, badges = {}, azioniLuoghi = {} }) {
+  const canvasRef = useRef(null);
+  const bgRef = useRef(null);
+  const arredoRef = useRef(arredo);
+  arredoRef.current = arredo;
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+  const stateRef = useRef(agentState);
+  stateRef.current = agentState;
+  const firedRef = useRef({});
+  const prevRef = useRef({});
+
+  // "done" è un attimo solo: si fa partire alla transizione, non a ogni fotogramma.
+  useEffect(() => {
+    for (const a of AGENT_LIST) {
+      const now = agentState[a.id];
+      if (now === "done" && prevRef.current[a.id] !== "done") firedRef.current[a.id] = true;
+      prevRef.current[a.id] = now;
+    }
+  }, [agentState]);
+
+  useEffect(() => {
+    const view = canvasRef.current;
+    if (!view) return undefined;
+    const vctx = view.getContext("2d");
+    // dove si disegna davvero: la tela piccola; `view` la mostra ingrandita
+    const buf = document.createElement("canvas");
+    buf.width = W; buf.height = H;
+    const ctx = buf.getContext("2d");
+    const bg = document.createElement("canvas");
+    bg.width = W; bg.height = H;
+    drawStatic(bg.getContext("2d"), arredoRef.current);
+    bgRef.current = bg;
+    const chars = Object.fromEntries(Object.keys(ROOMS).map((id) => [id, makeChar(id)]));
+    // chi è in riunione si siede al primo posto libero e ci resta finché dura
+    const seats = {};
+    const seatOf = (id) => { if (!(id in seats)) { const used = new Set(Object.values(seats)); let k = 0; while (used.has(k)) k++; seats[id] = k; } return seats[id]; };
+    const pet = makePet();
+    // l'umore del gatto segue le abitudini di oggi (una lettura condivisa con la Home, nessuna AI); senza dati resta neutro
+    let habits = null;
+    cachedFetch("/api/today-summary", { ttlMs: 60000 }).then((d) => { if (d) habits = { done: d.habitsDone, total: d.habitsTotal }; }).catch(() => {});
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // il meteo vero: lo legge dalla copia che la barra in alto ha già salvato (nessuna richiesta in più)
+    let kind = "clear";
+    const readKind = () => { try { kind = weatherKind(JSON.parse(localStorage.getItem("jarvis:weather"))?.data?.label); } catch { kind = "clear"; } };
+    readKind();
+    const kindTimer = setInterval(readKind, 60000);
+
+    // ingrandimento a numero intero: quanti pixel dello schermo per ogni pixel della casa
+    let k = 0;
+    const misura = () => {
+      const nk = Math.min(8, Math.max(1, Math.round(((view.clientWidth || W) * (window.devicePixelRatio || 1)) / W)));
+      if (nk !== k) { k = nk; view.width = W * k; view.height = H * k; }
+    };
+    const mostra = () => { vctx.imageSmoothingEnabled = false; vctx.drawImage(buf, 0, 0, W * k, H * k); };
+    misura();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => { misura(); mostra(); }) : null;
+    ro?.observe(view);
+
+    let visibile = true;
+    const io = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(([e]) => { visibile = e.isIntersecting; }, { rootMargin: "80px" }) : null;
+    io?.observe(view);
+
+    const oraDecimale = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+    const stagione = stagioneDi(new Date(`${getTodayKey()}T12:00:00`));   // foglie, petali o albero di Natale: la data è quella dell'app (lib/date.js), non dell'orologio del telefono
+    // il primo fotogramma subito, senza aspettare il primo giro: la casa non resta nera
+    drawFrame(ctx, bg, chars, {}, 0, oraDecimale(), kind, pet, stagione);
+    mostra();
+
+    let last = performance.now();
+    let acc = 0;
+    let raf = 0;
+    const t0 = last;
+
+    function frame(now) {
+      raf = requestAnimationFrame(frame);
+      if (document.hidden || pausedRef.current || !visibile) { last = now; return; }   // non si vede: niente disegno
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      acc += dt * 1000;
+      if (acc < FRAME_MS - 2) return;
+      const step = acc / 1000;
+      acc = 0;
+      const st = stateRef.current;
+      const hour = oraDecimale();
+      const cucina = oraDiCucina(hour);
+      const working = {};
+      for (const id of Object.keys(ROOMS)) {
+        const s = st[id];
+        working[id] = s === "work";
+        let mode;
+        if (s !== "meet" && id in seats) delete seats[id];
+        if (s === "meet") mode = "meet";
+        else if (s === "work") mode = "work";
+        else if (firedRef.current[id]) { mode = "done"; firedRef.current[id] = false; }
+        stepChar(chars[id], reduce ? 0 : step, mode, { seat: mode === "meet" ? seatOf(id) : 0, night: nightAmount(hour), chars, cucina });
+      }
+      pet.umore = habits ? umoreGatto(habits, hour) : null;
+      stepPet(pet, reduce ? 0 : step, { chars, night: nightAmount(hour) });
+      drawFrame(ctx, bg, chars, working, (now - t0) / 1000, hour, kind, pet, stagione);
+      mostra();
+    }
+    raf = requestAnimationFrame(frame);
+    return () => { cancelAnimationFrame(raf); clearInterval(kindTimer); ro?.disconnect(); io?.disconnect(); };
+  }, []);
+
+  // L'arredo è cambiato (messo o tolto un oggetto): si ridisegna lo sfondo fermo.
+  useEffect(() => {
+    const bg = bgRef.current;
+    if (!bg) return;
+    const g = bg.getContext("2d");
+    g.clearRect(0, 0, W, H);
+    drawStatic(g, arredo);
+  }, [arredo]);
+
+  // In modalità arredo un tocco sulla tela dice dove: da pixel dello schermo a pixel logici.
+  function onCanvasClick(e) {
+    if (!edit || !onEdit) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    onEdit(((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H);
+  }
+
+  // Etichette e fumetti: testo vero (HTML), non pixel — leggibile e accessibile. Le icone dei residenti e il nome
+  // stanno separati: sul telefono (spazio poco) resta l'icona, grande, e il nome si legge toccando.
+  const labels = useMemo(() => {
+    const seen = new Set();
+    const places = Object.entries(PLACES).map(([id, p]) => ({ key: id, icons: "", nome: p.luogo, members: [], r: roomRect(id) }));
+    return [...AGENT_LIST.flatMap((a) => {
+      const key = roomKey(a.id);
+      if (seen.has(key)) return [];
+      seen.add(key);
+      const r = roomRect(a.id);
+      const members = AGENT_LIST.filter((x) => roomKey(x.id) === key).map((x) => x.id);
+      const icons = ROOMS[a.id].hall ? "" : members.filter((m) => m !== "operativo" && m !== "generale").map((m) => AGENT_LIST.find((x) => x.id === m).icona).join(" ");
+      const nome = ROOMS[a.id].hall ? "Sala di controllo" : ROOMS[a.id].luogo;
+      return [{ key, icons, nome, members, r }];
+    }), ...places];
+  }, []);
+
+  return (
+    <div className={`casa${edit ? " casa-editing" : ""}`} role="img" aria-label={`La casa di ${APP.nome}: una stanza per ogni agente`}>
+      <canvas ref={canvasRef} width={W} height={H} className="casa-canvas" aria-hidden="true" onClick={onCanvasClick} />
+      {labels.map(({ key, icons, nome, members, r }) => {
+        const meeters = AGENT_LIST.filter((a) => agentState[a.id] === "meet");
+        const meeting = key === "pianificatore" && meeters.length > 0;   // la squadra si riunisce nell'ufficio
+        const on = meeting || members.some((m) => agentState[m] === "work");
+        const bubble = meeting ? meeters.slice(0, 3).map((a) => `${a.icona} ${bubbles[a.id] || "ci penso…"}`).join(" · ") : members.map((m) => bubbles[m]).find(Boolean);
+        // In una stanza con più agenti (l'ufficio: agenda e posta) ogni tocco passa al
+        // successivo, e dopo l'ultimo toglie la scelta.
+        const pickable = members.filter((m) => m !== "operativo");
+        const at = pickable.indexOf(selected);
+        const pickId = at === -1 ? pickable[0] : pickable[at + 1] || null;
+        const luogo = azioniLuoghi[key];   // cucina e giardino non hanno un agente: al massimo una scorciatoia
+        const agente = Boolean(onPick && members.length);
+        const clickable = agente || Boolean(luogo);
+        const Tag = clickable ? "button" : "div";
+        const onClick = agente ? () => onPick(pickId) : luogo ? luogo.onClick : undefined;
+        const label = agente ? (pickId ? `Parla con ${AGENT_LIST.find((a) => a.id === pickId)?.nome}` : "Torna alla scelta automatica") : luogo?.label;
+        return (
+          <Tag key={key} type={clickable ? "button" : undefined} onClick={clickable ? onClick : undefined} aria-label={clickable ? label : undefined} aria-pressed={agente ? Boolean(selected && members.includes(selected)) : undefined} className={`casa-room${on ? " on" : ""}${selected && members.includes(selected) ? " sel" : ""}${clickable ? " pick" : ""}`} style={{ left: `${(r.x / W) * 100}%`, top: `${(r.y / H) * 100}%`, width: `${(r.w / W) * 100}%`, height: `${(r.h / H) * 100}%` }}>
+            <span className={`casa-label${icons ? " ha-ico" : ""}`}>{icons && <span className="casa-ico">{icons} </span>}<span className="casa-nome">{nome}</span></span>
+            {badges[key] && <span className="casa-badge">{badges[key]}</span>}
+            {on && bubble && <span className="casa-bubble" role="status">{bubble}</span>}
+          </Tag>
+        );
+      })}
+    </div>
+  );
+}

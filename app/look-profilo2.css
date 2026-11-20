@@ -1,0 +1,19 @@
+/* I colori di Profilo2 dentro il progetto unico (nov 2026): il fondo prugna caldo e il rosa della sua luce. Valgono solo con
+   <html data-app="profilo2"> (scritto dal server in app/layout.js dal profilo, lib/app.js); Jarvis e Profilo3 non li vedono.
+   Stessi valori che Profilo2 aveva in look-nuovo.css, già verificati per il contrasto. Va caricato DOPO look-calma.css. */
+:root[data-app="profilo2"][data-look="nuovo"] {
+  --bg: #170f16; --bg-card: #241620; --bg-card-hover: #2d1c28; --bg-sunken: #1c1119; --bg-sunken-2: #120b10;
+  --bg-translucent: rgba(23, 15, 22, 0.88); --bg-translucent-strong: rgba(23, 15, 22, 0.95);
+  --border: #3a2432; --border-strong: #543349;
+  --text: #f2f0f1; --text-dim: #9c9296; --text-faint: #938890;
+  --accent: #ec5590; --accent-dim: #3d2030; --accent-text: #ffc9de; --ink: #180a10;
+  --green: #5cc98c; --red: #f07163; --orange: #f08c4a; --teal: #4ec5b8; --purple: #b595f2; --pink: #ec6fd1;
+}
+:root[data-app="profilo2"][data-look="nuovo"][data-theme="light"] {
+  --bg: #f5eef1; --bg-card: #ffffff; --bg-card-hover: #ede3e7; --bg-sunken: #f8f2f4; --bg-sunken-2: #efe4e8;
+  --bg-translucent: rgba(245, 238, 241, 0.9); --bg-translucent-strong: rgba(245, 238, 241, 0.96);
+  --border: #e3d5da; --border-strong: #c7b3ba;
+  --text: #201418; --text-dim: #67565c; --text-faint: #675a5f;
+  --accent: #c02a6e; --accent-dim: #ffdcea; --accent-text: #8a1350; --ink: #ffffff;
+  --green: #11743f; --red: #b83226; --orange: #9e4c14; --teal: #0a7168; --purple: #7a3fd1; --pink: #b3268f;
+}

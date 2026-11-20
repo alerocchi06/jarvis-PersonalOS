@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jarvis — Mockup</title>
+<style>
+  :root {
+    /* Antracite scuro invece di nero puro, accento un filo più confidente
+       — vedi app/globals.css per la versione vera coi due temi e tutti i
+       token; qui solo il riferimento visivo di base. */
+    --bg: #08090c;
+    --bg-card: #101317;
+    --bg-card-hover: #1a1e24;
+    --border: #21252c;
+    --text: #f1f2f4;
+    --text-dim: #949aa2;
+    --text-faint: #5c626b;
+    --accent: #5b8fff;
+    --accent-dim: #223059;
+    --green: #46d189;
+    --red: #f2685e;
+    --orange: #f2b431;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body { padding-bottom: 88px; }
+
+  a { color: inherit; text-decoration: none; }
+
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .dim { color: var(--text-dim); }
+  .faint { color: var(--text-faint); }
+  .green { color: var(--green); }
+  .red { color: var(--red); }
+  .orange { color: var(--orange); }
+
+  /* ---------- Top bar ---------- */
+  #topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 28px;
+    background: rgba(13, 15, 18, 0.85);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  #topbar .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-size: 15px;
+  }
+
+  #topbar .brand svg { width: 20px; height: 20px; color: var(--accent); }
+
+  #topbar nav {
+    display: flex;
+    gap: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px;
+  }
+
+  #topbar nav button {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  #topbar nav button.active {
+    background: var(--accent);
+    color: #0d0f12;
+  }
+
+  #topbar .user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+
+  #topbar .user .avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--accent-dim);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* ---------- Grid container ---------- */
+  #grid-container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px 28px 40px;
+  }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+  }
+
+  .card-sub { font-size: 12px; color: var(--text-faint); }
+
+  /* spans */
+  .c3 { grid-column: span 3; }
+  .c4 { grid-column: span 4; }
+  .c5 { grid-column: span 5; }
+  .c6 { grid-column: span 6; }
+  .c7 { grid-column: span 7; }
+  .c8 { grid-column: span 8; }
+  .c9 { grid-column: span 9; }
+  .c12 { grid-column: span 12; }
+
+  @media (max-width: 900px) {
+    .grid > * { grid-column: span 12 !important; }
+  }
+
+  /* ---------- Operator ---------- */
+  #card-operator .op-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  #card-operator .op-avatar {
+    width: 46px; height: 46px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), #b06fff);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: #0d0f12; font-size: 16px;
+  }
+  #card-operator .op-name { font-size: 16px; font-weight: 600; }
+  #card-operator .op-role { font-size: 12px; color: var(--text-dim); }
+  #card-operator .op-focus {
+    margin-top: 4px;
+    padding: 10px 12px;
+    background: var(--accent-dim);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    color: #c8d2ff;
+  }
+  #card-operator .op-streak {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--orange);
+  }
+
+  /* ---------- Session ---------- */
+  #card-session .greeting { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+  #card-session .clock { font-family: var(--font-mono); font-size: 13px; color: var(--text-dim); }
+  #card-session .tasks { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  #card-session .task-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; background: #101317; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); cursor: pointer;
+  }
+  #card-session .task-row:hover { background: var(--bg-card-hover); }
+  .badge {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 3px 7px; border-radius: 5px; white-space: nowrap;
+  }
+  .badge-late { background: rgba(248,113,113,0.15); color: var(--red); }
+  .badge-today { background: rgba(251,191,36,0.15); color: var(--orange); }
+  #card-session .task-title { flex: 1; font-size: 13px; }
+  #card-session .task-person { font-size: 12px; color: var(--text-faint); }
+
+  /* ---------- Abitudini ---------- */
+  #card-abitudini .ring-row { display: flex; align-items: center; gap: 16px; }
+  #card-abitudini .ring {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: conic-gradient(var(--green) 0% 68%, var(--border) 68% 100%);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  #card-abitudini .ring span {
+    width: 42px; height: 42px; border-radius: 50%; background: var(--bg-card);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; font-family: var(--font-mono);
+  }
+  #card-abitudini .habit-list { display: flex; flex-direction: column; gap: 8px; }
+  #card-abitudini .habit-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; border-radius: var(--radius-sm); background: #101317;
+  }
+  #card-abitudini .habit-name { font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  #card-abitudini .check {
+    width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  #card-abitudini .check.done { background: var(--green); border-color: var(--green); color: #0d0f12; }
+  #card-abitudini .counter { font-size: 12px; font-family: var(--font-mono); color: var(--text-dim); }
+
+  /* ---------- Calendario ---------- */
+  #card-calendario .week-strip { display: flex; gap: 6px; }
+  #card-calendario .day {
+    flex: 1; text-align: center; padding: 8px 4px; border-radius: var(--radius-sm);
+    background: #101317; cursor: pointer; border: 1px solid transparent;
+  }
+  #card-calendario .day.today { border-color: var(--accent); background: var(--accent-dim); }
+  #card-calendario .day .dname { font-size: 10px; color: var(--text-faint); text-transform: uppercase; }
+  #card-calendario .day .dnum { font-size: 15px; font-weight: 600; margin-top: 2px; }
+  #card-calendario .events { display: flex; flex-direction: column; gap: 6px; }
+  #card-calendario .event {
+    display: flex; gap: 10px; align-items: baseline; font-size: 12.5px;
+    padding: 6px 2px; border-bottom: 1px solid var(--border);
+  }
+  #card-calendario .event .etime { font-family: var(--font-mono); color: var(--text-dim); width: 42px; flex-shrink: 0; }
+
+  /* ---------- Blocchi ---------- */
+  #card-blocchi .block-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 10px; background: #101317; border-radius: var(--radius-sm);
+  }
+  #card-blocchi .block-title { font-size: 13px; }
+  #card-blocchi .block-days { font-size: 11px; color: var(--red); font-family: var(--font-mono); }
+
+  /* ---------- Polso finanziario ---------- */
+  #card-polso .worth { font-size: 26px; font-weight: 700; font-family: var(--font-mono); letter-spacing: -0.02em; }
+  #card-polso .delta { font-size: 12.5px; }
+  #card-polso .updated { font-size: 11px; color: var(--text-faint); }
+  #card-polso .refresh-btn {
+    appearance: none; border: 1px solid var(--border); background: #101317; color: var(--text-dim);
+    font-size: 11px; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+  }
+
+  /* ---------- Nutrizione ---------- */
+  #card-nutrizione .kcal-row { display: flex; align-items: baseline; gap: 6px; }
+  #card-nutrizione .kcal-num { font-size: 22px; font-weight: 700; font-family: var(--font-mono); }
+  #card-nutrizione .kcal-goal { font-size: 12px; color: var(--text-dim); }
+  #card-nutrizione .macros { display: flex; flex-direction: column; gap: 6px; }
+  #card-nutrizione .macro-row { display: flex; align-items: center; gap: 8px; font-size: 11.5px; }
+  #card-nutrizione .macro-label { width: 60px; color: var(--text-dim); }
+  #card-nutrizione .macro-bar { flex: 1; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  #card-nutrizione .macro-fill { height: 100%; border-radius: 3px; }
+  #card-nutrizione .macro-val { width: 44px; text-align: right; font-family: var(--font-mono); color: var(--text-dim); }
+
+  /* ---------- Salute (andamento) ---------- */
+  #card-salute .chart { display: flex; align-items: flex-end; gap: 3px; height: 60px; }
+  #card-salute .bar { flex: 1; background: var(--accent-dim); border-radius: 2px 2px 0 0; position: relative; }
+  #card-salute .bar.hi { background: var(--accent); }
+  #card-salute .chart-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-faint); }
+
+  /* ---------- Obiettivi ---------- */
+  #card-obiettivi .goal-group { display: flex; flex-direction: column; gap: 6px; }
+  #card-obiettivi .goal-label { font-size: 11px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
+  #card-obiettivi .goal-row { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 4px 0; }
+  #card-obiettivi .goal-row.done { color: var(--text-faint); text-decoration: line-through; }
+  #card-obiettivi .goal-progress { margin-left: auto; font-size: 11px; font-family: var(--font-mono); color: var(--text-dim); }
+
+  /* ---------- CRM ---------- */
+  .crm-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; gap: 12px; }
+  .view-switch { display: flex; gap: 4px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px; padding: 4px; }
+  .view-switch button {
+    appearance: none; border: none; background: transparent; color: var(--text-dim);
+    font-family: inherit; font-size: 12.5px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  }
+  .view-switch button.active { background: var(--accent); color: #0d0f12; }
+  .crm-search {
+    flex: 1; max-width: 360px;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px;
+    padding: 8px 16px; font-size: 13px; color: var(--text);
+  }
+  .crm-search::placeholder { color: var(--text-faint); }
+
+  .kanban { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .kanban-col { display: flex; flex-direction: column; gap: 10px; }
+  .kanban-col-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+  .kanban-col-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); }
+  .kanban-col-count { font-size: 11px; color: var(--text-faint); font-family: var(--font-mono); }
+  .kanban-cards { display: flex; flex-direction: column; gap: 8px; min-height: 40px; }
+
+  .crm-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 8px;
+  }
+  .crm-card:hover { background: var(--bg-card-hover); border-color: #333941; }
+  .crm-card .ctitle { font-size: 13px; font-weight: 500; }
+  .crm-card .cmeta { display: flex; align-items: center; justify-content: space-between; }
+  .crm-card .cperson { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-dim); }
+  .crm-card .cperson .pdot { width: 16px; height: 16px; border-radius: 50%; background: var(--accent-dim); color: var(--accent); font-size: 8px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .temp { width: 7px; height: 7px; border-radius: 50%; }
+  .temp-hot { background: var(--red); }
+  .temp-warm { background: var(--orange); }
+  .temp-cold { background: var(--text-faint); }
+
+  /* ---------- Finanze screen ---------- */
+  .finance-hero { display: flex; align-items: flex-end; justify-content: space-between; }
+  .finance-hero .worth-big { font-size: 40px; font-weight: 700; font-family: var(--font-mono); letter-spacing: -0.02em; }
+  .cat-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .cat-row:last-child { border-bottom: none; }
+  .cat-name { font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .cat-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .cat-val { font-family: var(--font-mono); font-size: 13px; }
+  table.hist { width: 100%; border-collapse: collapse; }
+  table.hist th { text-align: left; font-size: 11px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.04em; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  table.hist td { padding: 8px; font-size: 12.5px; border-bottom: 1px solid var(--border); }
+  table.hist td.num, table.hist th.num { text-align: right; font-family: var(--font-mono); }
+
+  /* ---------- Review screen ---------- */
+  .review-list { display: flex; flex-direction: column; gap: 8px; }
+  .review-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; background: #101317; border-radius: var(--radius-sm); font-size: 13px; }
+  .review-item .ricon { width: 18px; text-align: center; }
+  .priority-num {
+    width: 22px; height: 22px; border-radius: 6px; background: var(--accent-dim); color: var(--accent);
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+
+  /* ---------- Capture bar ---------- */
+  #capture-bar {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    width: min(600px, calc(100% - 40px));
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 18px;
+    z-index: 30;
+  }
+  #capture-bar input {
+    flex: 1; background: transparent; border: none; outline: none; color: var(--text);
+    font-family: inherit; font-size: 13.5px;
+  }
+  #capture-bar input::placeholder { color: var(--text-faint); }
+  #capture-bar .mic-btn, #capture-bar .send-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  #capture-bar .mic-btn { background: #101317; color: var(--text-dim); }
+  #capture-bar .send-btn { background: var(--accent); color: #0d0f12; }
+  #capture-bar .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+
+  svg { display: block; }
+</style>
+</head>
+<body>
+
+  <!-- ============ TOP BAR ============ -->
+  <div id="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      Jarvis
+    </div>
+    <nav id="screen-nav">
+      <button class="active" data-screen="home">Home</button>
+      <button data-screen="crm">CRM</button>
+      <button data-screen="finanze">Finanze</button>
+      <button data-screen="review">Review</button>
+    </nav>
+    <div class="user">
+      <span>Marco</span>
+      <div class="avatar">AR</div>
+    </div>
+  </div>
+
+  <div id="grid-container">
+
+    <!-- ============ SCREEN: HOME ============ -->
+    <section id="screen-home" class="screen active">
+      <div class="grid">
+
+        <!-- Operator -->
+        <div class="card c3" id="card-operator">
+          <div class="op-row">
+            <div class="op-avatar">AR</div>
+            <div>
+              <div class="op-name">Marco</div>
+              <div class="op-role">Sviluppatore · Città</div>
+            </div>
+          </div>
+          <div class="op-focus">🎯 Focus di oggi: finire l'onboarding di Jarvis</div>
+          <div class="op-streak">🔥 Striscia di 6 giorni</div>
+        </div>
+
+        <!-- Session -->
+        <div class="card c6" id="card-session">
+          <div class="card-head">
+            <div>
+              <div class="greeting">Buonasera, Marco</div>
+              <div class="clock">giovedì 28 agosto · 21:42</div>
+            </div>
+          </div>
+          <div class="tasks">
+            <div class="task-row">
+              <span class="badge badge-late">In ritardo</span>
+              <span class="task-title">Richiamare il commercialista per l'F24</span>
+              <span class="task-person">Mario Esempio</span>
+            </div>
+            <div class="task-row">
+              <span class="badge badge-today">Oggi</span>
+              <span class="task-title">Mandare la bozza del contratto</span>
+              <span class="task-person">Studio Esempio</span>
+            </div>
+            <div class="task-row">
+              <span class="badge badge-today">Oggi</span>
+              <span class="task-title">Prenotare visita di controllo</span>
+              <span class="task-person dim">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Blocchi -->
+        <div class="card c3" id="card-blocchi">
+          <div class="card-head">
+            <span class="card-title">Blocchi</span>
+            <span class="card-sub">2 fermi</span>
+          </div>
+          <div class="block-row">
+            <span class="block-title">Attesa firma contratto</span>
+            <span class="block-days">5g</span>
+          </div>
+          <div class="block-row">
+            <span class="block-title">Risposta commercialista</span>
+            <span class="block-days">2g</span>
+          </div>
+        </div>
+
+        <!-- Abitudini -->
+        <div class="card c4" id="card-abitudini">
+          <div class="card-head">
+            <span class="card-title">Abitudini</span>
+          </div>
+          <div class="ring-row">
+            <div class="ring"><span>68%</span></div>
+            <div class="habit-list" style="flex:1">
+              <div class="habit-row">
+                <span class="habit-name"><span class="check done">✓</span> Allenamento</span>
+              </div>
+              <div class="habit-row">
+                <span class="habit-name"><span class="check"></span> Lettura</span>
+              </div>
+              <div class="habit-row">
+                <span class="habit-name"><span class="check done">✓</span> Acqua</span>
+                <span class="counter">6/8</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Calendario -->
+        <div class="card c5" id="card-calendario">
+          <div class="card-head"><span class="card-title">Calendario</span></div>
+          <div class="week-strip">
+            <div class="day"><div class="dname">Lun</div><div class="dnum">25</div></div>
+            <div class="day"><div class="dname">Mar</div><div class="dnum">26</div></div>
+            <div class="day"><div class="dname">Mer</div><div class="dnum">27</div></div>
+            <div class="day today"><div class="dname">Gio</div><div class="dnum">28</div></div>
+            <div class="day"><div class="dname">Ven</div><div class="dnum">29</div></div>
+            <div class="day"><div class="dname">Sab</div><div class="dnum">30</div></div>
+            <div class="day"><div class="dname">Dom</div><div class="dnum">31</div></div>
+          </div>
+          <div class="events">
+            <div class="event"><span class="etime">09:00</span><span>Standup settimanale</span></div>
+            <div class="event"><span class="etime">14:30</span><span>Call con Studio Esempio</span></div>
+            <div class="event"><span class="etime">18:00</span><span>Palestra</span></div>
+          </div>
+        </div>
+
+        <!-- Polso finanziario -->
+        <div class="card c3" id="card-polso">
+          <div class="card-head">
+            <span class="card-title">Polso finanziario</span>
+            <button class="refresh-btn">↻ aggiorna</button>
+          </div>
+          <div class="worth">€ 22.000</div>
+          <div class="delta green">▲ +700 (30gg)</div>
+          <div class="updated">aggiornato alle 09:12</div>
+        </div>
+
+        <!-- Nutrizione -->
+        <div class="card c4" id="card-nutrizione">
+          <div class="card-head"><span class="card-title">Nutrizione</span></div>
+          <div class="kcal-row">
+            <span class="kcal-num">1.500</span>
+            <span class="kcal-goal">/ 2.200 kcal</span>
+          </div>
+          <div class="macros">
+            <div class="macro-row">
+              <span class="macro-label">Proteine</span>
+              <div class="macro-bar"><div class="macro-fill" style="width:70%;background:var(--accent)"></div></div>
+              <span class="macro-val">98g</span>
+            </div>
+            <div class="macro-row">
+              <span class="macro-label">Carbo</span>
+              <div class="macro-bar"><div class="macro-fill" style="width:55%;background:var(--orange)"></div></div>
+              <span class="macro-val">140g</span>
+            </div>
+            <div class="macro-row">
+              <span class="macro-label">Grassi</span>
+              <div class="macro-bar"><div class="macro-fill" style="width:40%;background:var(--green)"></div></div>
+              <span class="macro-val">52g</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Salute -->
+        <div class="card c5" id="card-salute">
+          <div class="card-head">
+            <span class="card-title">Salute · ultimi 30gg</span>
+            <span class="card-sub">media su 22 giorni</span>
+          </div>
+          <div class="chart">
+            <div class="bar" style="height:40%"></div><div class="bar" style="height:55%"></div>
+            <div class="bar hi" style="height:80%"></div><div class="bar" style="height:60%"></div>
+            <div class="bar" style="height:45%"></div><div class="bar" style="height:70%"></div>
+            <div class="bar hi" style="height:85%"></div><div class="bar" style="height:50%"></div>
+            <div class="bar" style="height:65%"></div><div class="bar" style="height:58%"></div>
+            <div class="bar hi" style="height:90%"></div><div class="bar" style="height:62%"></div>
+          </div>
+          <div class="chart-meta"><span>30gg fa</span><span>oggi</span></div>
+        </div>
+
+        <!-- Obiettivi -->
+        <div class="card c3" id="card-obiettivi">
+          <div class="card-head"><span class="card-title">Obiettivi</span></div>
+          <div class="goal-group">
+            <div class="goal-label">Settimana</div>
+            <div class="goal-row done"><span class="check done">✓</span><span>Firmare contratto Studio Esempio</span></div>
+            <div class="goal-row"><span class="check"></span><span>Chiudere onboarding Jarvis</span></div>
+            <div class="goal-label">Mese</div>
+            <div class="goal-row"><span class="check"></span><span>3 sessioni di deep work</span><span class="goal-progress">2/3</span></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============ SCREEN: CRM ============ -->
+    <section id="screen-crm" class="screen">
+      <div class="crm-toolbar">
+        <div class="view-switch">
+          <button class="active">Kanban</button>
+          <button>Per persona</button>
+        </div>
+        <input class="crm-search" type="text" placeholder="cosa posso chiudere in dieci minuti?">
+      </div>
+
+      <div class="kanban">
+        <div class="kanban-col">
+          <div class="kanban-col-head"><span class="kanban-col-title red">In ritardo</span><span class="kanban-col-count">2</span></div>
+          <div class="kanban-cards">
+            <div class="crm-card">
+              <div class="ctitle">Richiamare il commercialista per l'F24</div>
+              <div class="cmeta"><span class="cperson"><span class="pdot">ME</span>Mario Esempio</span><span class="temp temp-hot"></span></div>
+            </div>
+            <div class="crm-card">
+              <div class="ctitle">Rinnovo assicurazione auto</div>
+              <div class="cmeta"><span class="cperson dim">—</span><span class="temp temp-warm"></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="kanban-col">
+          <div class="kanban-col-head"><span class="kanban-col-title orange">Oggi</span><span class="kanban-col-count">2</span></div>
+          <div class="kanban-cards">
+            <div class="crm-card">
+              <div class="ctitle">Mandare la bozza del contratto</div>
+              <div class="cmeta"><span class="cperson"><span class="pdot">SE</span>Studio Esempio</span><span class="temp temp-hot"></span></div>
+            </div>
+            <div class="crm-card">
+              <div class="ctitle">Prenotare visita di controllo</div>
+              <div class="cmeta"><span class="cperson dim">—</span><span class="temp temp-cold"></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="kanban-col">
+          <div class="kanban-col-head"><span class="kanban-col-title">Questa settimana</span><span class="kanban-col-count">2</span></div>
+          <div class="kanban-cards">
+            <div class="crm-card">
+              <div class="ctitle">Rivedere il preventivo con Sara</div>
+              <div class="cmeta"><span class="cperson"><span class="pdot">LE</span>Laura Esempio</span><span class="temp temp-warm"></span></div>
+            </div>
+            <div class="crm-card">
+              <div class="ctitle">Aggiornare il CV</div>
+              <div class="cmeta"><span class="cperson dim">—</span><span class="temp temp-cold"></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="kanban-col">
+          <div class="kanban-col-head"><span class="kanban-col-title">Più avanti</span><span class="kanban-col-count">1</span></div>
+          <div class="kanban-cards">
+            <div class="crm-card">
+              <div class="ctitle">Pianificare le vacanze di dicembre</div>
+              <div class="cmeta"><span class="cperson dim">—</span><span class="temp temp-cold"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SCREEN: FINANZE ============ -->
+    <section id="screen-finanze" class="screen">
+      <div class="grid">
+        <div class="card c12" id="card-finanze-hero">
+          <div class="finance-hero">
+            <div>
+              <div class="card-title">Patrimonio netto</div>
+              <div class="worth-big">€ 22.000</div>
+              <div class="delta green">▲ +700 (30gg) · ▲ +3.500 (1 anno)</div>
+            </div>
+            <button class="refresh-btn">↻ aggiorna dal foglio · alle 09:12</button>
+          </div>
+        </div>
+
+        <div class="card c4">
+          <div class="card-head"><span class="card-title">Liquidità</span></div>
+          <div class="cat-row"><span class="cat-name"><span class="cat-dot" style="background:var(--green)"></span>Conto corrente</span><span class="cat-val">€ 4.500</span></div>
+          <div class="cat-row"><span class="cat-name"><span class="cat-dot" style="background:var(--green)"></span>Fondo emergenza</span><span class="cat-val">€ 3.000</span></div>
+        </div>
+        <div class="card c4">
+          <div class="card-head"><span class="card-title">Investito</span></div>
+          <div class="cat-row"><span class="cat-name"><span class="cat-dot" style="background:var(--accent)"></span>ETF azionario</span><span class="cat-val">€ 10.000</span></div>
+          <div class="cat-row"><span class="cat-name"><span class="cat-dot" style="background:var(--accent)"></span>Obbligazioni</span><span class="cat-val">€ 4.000</span></div>
+        </div>
+        <div class="card c4">
+          <div class="card-head"><span class="card-title">Debiti</span></div>
+          <div class="cat-row"><span class="cat-name"><span class="cat-dot" style="background:var(--red)"></span>Carta di credito</span><span class="cat-val red">− € 500</span></div>
+        </div>
+
+        <div class="card c12">
+          <div class="card-head"><span class="card-title">Storico mensile</span></div>
+          <table class="hist">
+            <thead><tr><th>Mese</th><th class="num">Patrimonio</th><th class="num">Delta</th></tr></thead>
+            <tbody>
+              <tr><td>Agosto 2026</td><td class="num">€ 22.000</td><td class="num green">+700</td></tr>
+              <tr><td>Luglio 2026</td><td class="num">€ 21.000</td><td class="num green">+400</td></tr>
+              <tr><td>Giugno 2026</td><td class="num">€ 20.000</td><td class="num red">−200</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SCREEN: REVIEW ============ -->
+    <section id="screen-review" class="screen">
+      <div class="grid">
+        <div class="card c6">
+          <div class="card-head"><span class="card-title">Completati questa settimana</span></div>
+          <div class="review-list">
+            <div class="review-item"><span class="ricon green">✓</span> Firmato il contratto con Studio Esempio</div>
+            <div class="review-item"><span class="ricon green">✓</span> Chiuse 4 sessioni di allenamento</div>
+            <div class="review-item"><span class="ricon green">✓</span> Pagata la fattura del commercialista</div>
+          </div>
+        </div>
+        <div class="card c6">
+          <div class="card-head"><span class="card-title">Slittato / ancora aperto</span></div>
+          <div class="review-list">
+            <div class="review-item"><span class="ricon orange">↻</span> Rinnovo assicurazione — slittato 3 volte</div>
+            <div class="review-item"><span class="ricon red">✕</span> Mario Esempio non ha ancora risposto</div>
+          </div>
+        </div>
+        <div class="card c12">
+          <div class="card-head"><span class="card-title">Priorità della prossima settimana</span></div>
+          <div class="review-list">
+            <div class="review-item"><span class="priority-num">1</span> Chiudere l'onboarding di Jarvis</div>
+            <div class="review-item"><span class="priority-num">2</span> Richiamare il commercialista</div>
+            <div class="review-item"><span class="priority-num">3</span> Prenotare la visita di controllo</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ============ CAPTURE BAR ============ -->
+  <div id="capture-bar">
+    <span class="status-dot"></span>
+    <input type="text" placeholder="Scrivi o parla — es. «ho pagato 340 euro di commercialista»">
+    <button class="mic-btn" title="Registra">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+    </button>
+    <button class="send-btn" title="Invia">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+
+  <script>
+    document.querySelectorAll('#screen-nav button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#screen-nav button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.screen;
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('screen-' + target).classList.add('active');
+      });
+    });
+  </script>
+
+</body>
+</html>

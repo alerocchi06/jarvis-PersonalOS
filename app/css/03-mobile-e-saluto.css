@@ -1,0 +1,288 @@
+/* ---------- Mobile: barra in alto su due righe ---------- */
+@media (max-width: 640px) {
+  #topbar {
+    flex-wrap: wrap;
+    row-gap: 10px;
+    padding: 12px 14px;
+  }
+  #topbar .user > span:not(.topbar-weather) { display: none; }
+  #topbar .search-box { order: 3; flex: 1 1 100%; width: 100%; max-width: none; margin: 0; }
+  #topbar nav {
+    order: 4;
+    width: 100%;
+    justify-content: space-between;
+  }
+  #topbar nav button {
+    flex: 1;
+    padding: 8px 6px;
+    font-size: 12.5px;
+    text-align: center;
+  }
+  #grid-container {
+    padding: 16px 14px 40px;
+    /* Il bagliore dietro l'anello (::before con inset negativo) sporge di
+       160px oltre i bordi dello schermo: invisibile, ma allargava la pagina
+       a 521px su 375 e su iPhone lasciava trascinare di lato. clip, non
+       hidden: taglia senza creare un contenitore di scroll (gli sticky
+       dentro continuano a funzionare). */
+    overflow-x: clip;
+  }
+  .crm-toolbar { flex-wrap: wrap; }
+  .crm-toolbar .crm-toolbar-right { flex: 1 1 100%; }
+  .crm-toolbar .crm-search { flex: 1; max-width: none; }
+
+  /* Le colonne del kanban (task per urgenza/persona/progetto/periodo) in
+     4 (o più) affiancate diventano illeggibili su schermo stretto — i
+     titoli si spezzano su 4-5 righe. Sotto i 640px le impiliamo. */
+  .kanban { grid-template-columns: 1fr !important; }
+}
+
+/* ---------- Mobile: navigazione principale come tabbar fissa in basso
+   (Home/Task/Finanze/Review), non più la fila di pillole in cima —
+   quella resta solo su desktop (vedi #topbar nav più sotto). Le sezioni
+   interne di Home (Calendario/Salute/Finanza) sono un'altra cosa: un
+   segmented control dentro il contenuto (.home-section-switch), non
+   più una seconda barra fissa — due barre fisse in fondo sarebbero
+   state peggio di una sola, non meglio. ---------- */
+@media (max-width: 900px) {
+  body { padding-bottom: 198px; }
+
+  #topbar nav { display: none; }
+
+  /* Su desktop la topbar "quasi trasparente" sulla Home funziona perché
+     l'anello e il saluto hanno tutto lo spazio per respirare sotto — su
+     telefono lo schermo è troppo stretto: il saluto che scorre sotto una
+     barra sticky TRASPARENTE ci passa proprio attraverso, sovrapponendosi
+     al logo e alla lente di ricerca (segnalato dall'utente: sembra rotto
+     quando scorri).
+
+     Opaca DAVVERO, var(--bg) e non var(--bg-translucent): la prima
+     correzione aveva messo il fondo all'85%, e quel 15% bastava a far
+     trasparire, sbiadito, qualunque testo chiaro passasse sotto — le
+     linguette Settimana/Mese/Da fare del calendario, per dire (segnalato
+     di nuovo: "ogni tanto succede questo", con foto). Senza il
+     backdrop-filter, tolto apposta per il costo sul telefono, un fondo
+     semitrasparente non fa vetro smerigliato: fa solo fantasmi. Vale per
+     tutte le schermate, non solo per la Home in modalità minimal. */
+  #topbar,
+  #topbar.topbar-minimal {
+    background: var(--bg);
+    border-bottom-color: var(--border);
+  }
+  #topbar.topbar-minimal nav,
+  #topbar.topbar-minimal .search-box,
+  #topbar.topbar-minimal .user {
+    opacity: 1;
+  }
+
+  .app-tabbar {
+    display: flex;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 25;
+    /* Niente backdrop-filter, stesso motivo della topbar: fissa in fondo
+       allo schermo mentre si scorre, ricalcolerebbe la sfocatura ad ogni
+       fotogramma — un costo continuo su un telefono, dove la GPU è ancora
+       più debole. E quindi opaca davvero, come la topbar: al 92% le
+       linguette Calendario/Salute/Finanza che le passavano sotto
+       trasparivano sbiadite tra un'icona e l'altra ("dario", "Finanza"
+       fantasma accanto a Home e Review). */
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    /* Il fondo reale della barra sta ben sopra l'indicatore/gesto di
+       sistema in basso — non solo quanto basta a non esserci sotto,
+       altrimenti i tasti restano troppo vicini al bordo su iPhone e
+       diventano scomodi da premere (segnalato dall'utente). */
+    padding: 10px 10px calc(20px + env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .app-tabbar button {
+    flex: 1;
+    appearance: none; border: none; cursor: pointer;
+    background: transparent; color: var(--text-dim);
+    font-family: inherit; font-weight: 600;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 8px 4px; border-radius: var(--radius-sm);
+    transition: background 0.15s, color 0.15s;
+  }
+  .app-tabbar button svg { width: 19px; height: 19px; }
+  .app-tabbar button span { font-size: var(--fs-xs); }
+  .app-tabbar button.active { background: var(--accent-dim); color: var(--accent); }
+  /* L'icona della scheda appena scelta fa un piccolo balzo elastico —
+     l'occhio va lì da solo, come nelle tab bar native. Solo quando
+     diventa attiva: a riposo niente. */
+  .app-tabbar button.active svg { animation: tab-pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+  .jarvis-orb { width: clamp(220px, 68vw, 320px); }
+  .jarvis-orb-halo { inset: -30px; }
+}
+
+@keyframes tab-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.22) translateY(-2px); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .app-tabbar button.active svg { animation: none; } }
+
+/* ---------- Saluto (Operatore + Sessione unite) ---------- */
+#card-welcome .op-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+/* Rituale alla prima apertura del giorno (item 103): un ingresso morbido
+   solo la prima volta, non ad ogni riapertura della stessa giornata. */
+#card-welcome .op-row.op-first-open { animation: op-first-open-in 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes op-first-open-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+#card-welcome .op-row.op-first-open .op-avatar { animation: op-first-open-glow 1.4s ease-out; }
+@keyframes op-first-open-glow {
+  0% { box-shadow: 0 0 0 0 rgba(91,143,255,0.5); }
+  60% { box-shadow: 0 0 0 10px rgba(91,143,255,0); }
+  100% { box-shadow: 0 0 0 0 rgba(91,143,255,0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #card-welcome .op-row.op-first-open,
+  #card-welcome .op-row.op-first-open .op-avatar { animation: none; }
+}
+#card-welcome .op-avatar {
+  width: 46px; height: 46px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent), #b06fff);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; color: var(--ink); font-size: var(--fs-xl);
+  flex-shrink: 0;
+}
+/* op-name porta ora il saluto vero e proprio ("Buonanotte, l'utente") —
+   prima era solo il nome, la dimensione sale a fare da titolo della scheda. */
+#card-welcome .op-name { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+/* Il bottone "leggi ad alta voce" (lib/speech.js) — accanto al saluto,
+   piccolo e spento finché non lo si tocca; acceso (colore d'accento)
+   mentre Jarvis sta parlando, così si vede a colpo d'occhio come
+   interromperlo. Stessa crescita per il dito su telefono già usata da
+   .settings-btn/.privacy-toggle-btn qui sotto (26px → 38px). */
+.op-speak-btn {
+  appearance: none; background: none; border: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; margin-left: 4px; padding: 0; border-radius: 6px;
+  color: var(--text-faint); vertical-align: middle;
+  transition: color 0.15s, background 0.15s;
+}
+.op-speak-btn svg { width: 15px; height: 15px; }
+.op-speak-btn:hover { color: var(--text-dim); background: var(--bg-card-hover); }
+.op-speak-btn.active { color: var(--accent); }
+@media (max-width: 900px) {
+  .op-speak-btn { width: 34px; height: 34px; }
+  .op-speak-btn svg { width: 17px; height: 17px; }
+}
+#card-welcome .op-role { font-size: 12.5px; color: var(--text-dim); font-family: var(--font-mono); }
+/* Un modo di dire tuo, ripreso ogni tanto (item 79) — corsivo, sommesso:
+   un tocco riconoscibile, non un'altra etichetta da leggere ogni volta. */
+#card-welcome .op-catchphrase { font-size: 12.5px; color: var(--text-faint); font-style: italic; margin-top: 2px; }
+#card-welcome .op-exam { font-size: 12.5px; color: var(--text-dim); margin-top: 2px; }
+#card-welcome .op-focus {
+  margin-top: 4px;
+  padding: 10px 12px;
+  background: var(--accent-dim);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-md);
+  color: var(--accent-text);
+}
+/* Il focus si tocca per cambiarlo (stesso aspetto, ma è un bottone) e,
+   se manca, una riga tratteggiata invita a sceglierne uno. */
+#card-welcome .op-focus-btn { appearance: none; border: none; text-align: left; font-family: inherit; cursor: pointer; width: 100%; }
+#card-welcome .op-focus-btn:hover { background: color-mix(in srgb, var(--accent-dim) 80%, var(--accent)); }
+#card-welcome .op-focus-edit { display: flex; align-items: center; gap: 8px; }
+#card-welcome .op-focus-edit input {
+  flex: 1; background: transparent; border: none; outline: none; color: var(--accent-text);
+  font-family: inherit; font-size: var(--fs-md); min-width: 0;
+}
+#card-welcome .op-focus-empty {
+  appearance: none; margin-top: 4px; padding: 9px 12px; width: 100%; text-align: left; cursor: pointer;
+  background: transparent; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm);
+  font-family: inherit; font-size: var(--fs-md); color: var(--text-faint);
+}
+#card-welcome .op-focus-empty:hover { color: var(--text-dim); border-color: var(--accent); }
+/* Meteo della città del profilo (lib/useWeather.js) — una riga sola,
+   monospace come la data sopra: un dato, non una scheda. Compare con
+   una dissolvenza perché arriva un istante dopo il resto (rete). */
+#card-welcome .op-weather {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-dim);
+  animation: weather-in 0.4s ease both;
+}
+#card-welcome .op-weather-icon { font-size: var(--fs-xl); line-height: 1; align-self: center; }
+#card-welcome .op-weather-temp { font-size: var(--fs-2xl); font-weight: 600; color: var(--text); letter-spacing: -0.02em; }
+#card-welcome .op-weather-range { color: var(--text-faint); }
+#card-welcome .op-weather-rain { color: var(--accent-text); }
+@keyframes weather-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #card-welcome .op-weather { animation: none; } }
+#card-welcome .op-streak-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+#card-welcome .op-streak {
+  display: flex; align-items: center; gap: 6px;
+  font-size: var(--fs-sm); color: var(--orange);
+}
+/* Anello piccolo delle abitudini di oggi (CardWelcome): riempimento a
+   torta in verde, la percentuale animata via --pct. */
+#card-welcome .op-habits { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-dim); font-family: var(--font-mono); }
+#card-welcome .op-water {
+  appearance: none; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text-dim);
+  border-radius: 999px; padding: 3px 9px; font-family: var(--font-mono); font-size: var(--fs-xs); cursor: pointer;
+  margin-right: 4px; transition: border-color 0.15s ease, color 0.15s ease;
+}
+#card-welcome .op-water:hover { border-color: var(--teal); color: var(--teal); }
+#card-welcome .op-habits-ring {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: conic-gradient(var(--green) 0 var(--pct), var(--border) var(--pct) 100%);
+  -webkit-mask: radial-gradient(circle, transparent 4px, #000 4.5px); mask: radial-gradient(circle, transparent 4px, #000 4.5px);
+  transition: --pct 0.5s ease;
+}
+/* Record personale (lib/streak.js, computeBestStreak): discreto quando
+   c'è ancora strada da fare, acceso quando lo stai battendo. */
+#card-welcome .op-streak-best { color: var(--text-faint); font-family: var(--font-mono); font-size: var(--fs-xs); margin-left: 4px; }
+#card-welcome .op-streak-record {
+  margin-left: 4px; padding: 1px 7px; border-radius: 999px;
+  background: rgba(242,180,49,0.15); color: var(--orange); font-size: var(--fs-2xs); font-weight: 700;
+  letter-spacing: 0.04em; text-transform: uppercase;
+}
+/* Prossimo impegno di oggi (CardWelcome, nextEvent). */
+#card-welcome .op-priority-hint {
+  font-size: var(--fs-sm); color: var(--text-dim); margin: 10px 0 4px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#card-welcome .op-priority-hint b { color: var(--text); font-weight: 600; }
+/* Riga "cosa ho fatto oggi" (item 57) e traguardo silenzioso (item 61). */
+#card-welcome .op-today-line {
+  font-size: var(--fs-xs); color: var(--text-faint); font-family: var(--font-mono);
+  margin: 2px 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#card-welcome .op-milestone {
+  font-size: var(--fs-xs); color: var(--orange); margin: 2px 0 4px; font-weight: 600;
+}
+#card-welcome .op-next { display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-md); min-width: 0; }
+#card-welcome .op-next-when { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--accent); flex-shrink: 0; }
+#card-welcome .op-next-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#card-welcome .tasks { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+#card-welcome .task-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; background: var(--bg-sunken); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); cursor: pointer;
+}
+#card-welcome .task-row:hover { background: var(--bg-card-hover); }
+#card-welcome .task-row-done {
+  width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+  appearance: none; border: 1.5px solid var(--border-strong); background: transparent; color: transparent;
+  font-size: var(--fs-sm); font-weight: 700; cursor: pointer; line-height: 1;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+#card-welcome .task-row-done:hover, #card-welcome .task-row-done:active { background: var(--green); border-color: var(--green); color: var(--ink); }
+.badge {
+  font-size: var(--fs-2xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+  padding: 3px 7px; border-radius: 5px; white-space: nowrap;
+}
+.badge-late { background: rgba(248,113,113,0.15); color: var(--red); }
+.badge-today { background: rgba(251,191,36,0.15); color: var(--orange); }
+#card-welcome .task-title { flex: 1; font-size: var(--fs-md); }
+#card-welcome .task-person { font-size: var(--fs-sm); color: var(--text-faint); }
+

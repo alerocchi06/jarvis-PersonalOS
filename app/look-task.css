@@ -1,0 +1,32 @@
+/* Task (6 nov 2026): la frase in cima (come Corpo e Soldi), poi le fasce come pannelli morbidi; la temperatura del task è un
+   pallino, non più un bordo colorato a sinistra. */
+[data-look="nuovo"] #screen-crm .crm-toolbar { margin-bottom: 20px; }
+[data-look="nuovo"] #screen-crm .kanban { gap: 16px; align-items: start; }
+[data-look="nuovo"] #screen-crm .kanban-col { background: var(--bg-sunken); border-radius: 22px; padding: 16px 14px 14px; gap: 12px; }
+[data-look="nuovo"] #screen-crm .kanban-col-head { padding: 2px 4px 0; }
+[data-look="nuovo"] #screen-crm .kanban-col-title { font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+[data-look="nuovo"] #screen-crm .kanban-col-count { min-width: 24px; height: 24px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; border-radius: 99px; background: var(--bg-card); color: var(--text-dim); font-family: inherit; font-size: 12px; font-weight: 650; }
+[data-look="nuovo"] #screen-crm .crm-card { position: relative; border-left-width: 1px; border-radius: 16px; padding: 14px 16px; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12), 0 6px 14px -10px rgba(0, 0, 0, 0.35); }
+[data-look="nuovo"] #screen-crm .crm-card.temp-hot::after, [data-look="nuovo"] #screen-crm .crm-card.temp-warm::after { content: ""; position: absolute; top: 17px; right: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+[data-look="nuovo"] #screen-crm .crm-card.temp-warm::after { background: var(--amber, #e0a23a); }
+[data-look="nuovo"] #screen-crm .crm-card.temp-hot .ctitle, [data-look="nuovo"] #screen-crm .crm-card.temp-warm .ctitle { padding-right: 14px; }
+[data-look="nuovo"] #screen-crm .kanban-empty { padding: 6px 4px; }
+@media (max-width: 640px) { [data-look="nuovo"] #screen-crm .kanban-col { padding: 14px 12px 12px; } }
+[data-look="nuovo"] #screen-crm .crm-card.temp-hot, [data-look="nuovo"] #screen-crm .crm-card.temp-warm, [data-look="nuovo"] #screen-crm .crm-card.temp-cold { background: var(--bg-card); border-left-color: var(--border); }
+[data-look="nuovo"] #screen-crm .crm-card.temp-hot:hover, [data-look="nuovo"] #screen-crm .crm-card.temp-warm:hover, [data-look="nuovo"] #screen-crm .crm-card.temp-cold:hover { background: var(--bg-card-hover); }
+
+/* Il pannello "Modifica" di un task (nov 2026): a 380 px il timer del Focus e la riga "stima e cronometro" uscivano dal bordo destro (il tasto di schermo
+   intero e "▶ Avvia" tagliati). Le due righe vanno a capo se non c'è spazio, e sugli schermi grandi il pannello è un po' più largo. */
+[data-look="nuovo"] .focus-timer { flex-wrap: wrap; row-gap: 8px; }
+[data-look="nuovo"] .focus-timer-actions { flex-wrap: wrap; }
+[data-look="nuovo"] .crm-field .crm-time-row { flex: 1 1 0; min-width: 0; }
+@media (min-width: 901px) { [data-look="nuovo"] .crm-panel { width: clamp(380px, 32vw, 480px); } }
+
+/* Mini task dalla Home (Profilo3): una riga con il campo e il tasto */
+.mini-task { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; padding: 10px; border-radius: 18px; background: var(--card, rgba(255,255,255,.06)); border: 1px solid color-mix(in srgb, var(--accent, #888) 30%, transparent); }
+.mini-task-input { flex: 1 1 200px; min-width: 0; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: transparent; color: inherit; font: inherit; }
+.mini-task-input:focus { outline: 2px solid var(--accent, #888); outline-offset: 1px; }
+.mini-task-btn { min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; font: inherit; font-weight: 700; color: #fff; background: var(--accent, #555); cursor: pointer; }
+.mini-task-btn:disabled { opacity: .45; cursor: default; }
+.mini-task-esito { flex-basis: 100%; min-height: 1em; font-size: .85rem; opacity: 0; transition: opacity .2s; }
+.mini-task-esito.on { opacity: .85; }

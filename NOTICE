@@ -1,0 +1,6 @@
+Jarvis
+Copyright 2026 the Jarvis contributors
+
+This product includes software developed by the Jarvis contributors.
+Third-party libraries keep their own licenses (see package.json / package-lock.json);
+pdf.js (public/pdfjs) is Apache-2.0, Mozilla Foundation.

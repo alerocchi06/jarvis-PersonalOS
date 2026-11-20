@@ -1,0 +1,62 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+
+# vercel
+.vercel
+
+# Dati locali di prova: non si versionano.
+/data/jarvis*.json
+
+# MCP config: contiene API key
+.mcp.json
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# design-sync (script di lavoro, output rigenerato, stato locale)
+.ds-sync/
+ds-bundle/
+.design-sync/.cache/
+.design-sync/learnings/
+.design-sync/node_modules
+
+# Raycast extension: dipendenze e build locali, non nel repo
+raycast-extension/node_modules/
+raycast-extension/.raycast-swift-tools-version
+raycast-extension/dist/
+
+# risultati dei test automatici (e2e/run.mjs)
+/e2e-risultati/

@@ -1,0 +1,161 @@
+/* ==========================================================================
+   Aspetto "Calma" (6 nov 2026) — chiaro, arioso, alla Apple, scritto sopra look-nuovo.css.
+
+   Perché: l'aspetto di prima (grafite + ambra "HUD") era scuro, pesante e uguale a mille altri
+   cruscotti. Questo è chiaro di giorno e scuro di sera (segue il dispositivo), con tanto spazio,
+   titoli grandi, schede piatte con un'ombra morbida e UN solo colore d'accento: il vermiglio,
+   lo stesso arancio acceso dei personaggini della casa pixel — la firma di Jarvis.
+
+   Come: cambia solo i valori (colori, carattere, spazi, raggi). I selettori sono quelli di
+   look-nuovo.css, quindi basta caricare questo file DOPO. I contrasti sono misurati:
+   testo su scheda ≥ 4.5:1, accento su bianco 5.6:1 (testo bianco sul pulsante vermiglio 5.6:1).
+   ========================================================================== */
+
+/* ---------- Colori ---------- */
+:root[data-look="nuovo"] {
+  /* scuro (di sera): grafite caldo con un filo di vermiglio */
+  --bg: #121211;
+  --bg-card: #1b1b19;
+  --bg-card-hover: #242421;
+  --bg-sunken: #161614;
+  --bg-sunken-2: #0e0e0d;
+  --bg-translucent: rgba(18, 18, 17, 0.86);
+  --bg-translucent-strong: rgba(18, 18, 17, 0.95);
+  --border: #2b2b27;
+  --border-strong: #42423c;
+  --text: #f3f2ee;
+  --text-dim: #b4b2a9;
+  --text-faint: #8f8d84;
+  --accent: #ff7a4d;
+  --accent-dim: #33221b;
+  --accent-text: #ffb396;
+  --ink: #1a0d07;
+  --green: #4fd08a;
+  --red: #ff7d70;
+  --orange: #ffa05a;
+  --teal: #4fcfc0;
+  --purple: #b9a0ff;
+  --pink: #ff8fcf;
+  --radius: 20px;
+  --radius-sm: 12px;
+  --font-display: var(--font-display-next, var(--font-sans));
+}
+
+:root[data-look="nuovo"][data-theme="light"] {
+  /* chiaro (di giorno): carta calda, scheda bianca, inchiostro quasi nero */
+  --bg: #f5f4f0;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f0efea;
+  --bg-sunken: #faf9f6;
+  --bg-sunken-2: #ebe9e3;
+  --bg-translucent: rgba(245, 244, 240, 0.86);
+  --bg-translucent-strong: rgba(245, 244, 240, 0.96);
+  --border: #e6e4dd;
+  --border-strong: #cfccc2;
+  --text: #1b1b19;
+  --text-dim: #55544e;
+  --text-faint: #686760;
+  --accent: #c4421a;
+  --accent-dim: #fbe6dd;
+  --accent-text: #9a3010;
+  --ink: #ffffff;
+  --green: #17794a;
+  --red: #b83226;
+  --orange: #a8520f;
+  --teal: #0b6f66;
+  --purple: #6a43c9;
+  --pink: #a82a7c;
+}
+
+/* ---------- Carattere: Instrument Sans per il testo, Bricolage Grotesque per i titoli grandi ---------- */
+[data-look="nuovo"] body { font-size: 15.5px; letter-spacing: -0.006em; }
+[data-look="nuovo"] .screen-header h2,
+[data-look="nuovo"] .home-chapter-title h2,
+[data-look="nuovo"] .card-title { font-family: var(--font-display); }
+[data-look="nuovo"] .screen-header h2 { font-size: clamp(34px, 4.2vw, 46px); font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; text-wrap: balance; }
+[data-look="nuovo"] .home-chapter-title h2 { font-size: clamp(38px, 5vw, 56px); font-weight: 700; letter-spacing: -0.04em; text-wrap: balance; }
+[data-look="nuovo"] .card-title { font-size: 17px; font-weight: 650; letter-spacing: -0.02em; }
+
+/* niente titoletti sopra i titoli: il titolo basta */
+[data-look="nuovo"] .screen-header-eyebrow,
+[data-look="nuovo"] .home-chapter-eyebrow { display: none; }
+
+/* ---------- Spazio e schede ---------- */
+[data-look="nuovo"] .grid { gap: 20px; }
+[data-look="nuovo"] .screen-header { margin-bottom: 22px; }
+[data-look="nuovo"] .card {
+  border-radius: 22px;
+  padding: 26px;
+  gap: 16px;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(20, 18, 10, 0.04), 0 10px 28px -14px rgba(20, 18, 10, 0.12);
+}
+[data-look="nuovo"] .home-orbit .card { border-radius: 22px; }
+[data-look="nuovo"][data-theme="light"] .card { box-shadow: 0 1px 2px rgba(20, 18, 10, 0.04), 0 10px 28px -14px rgba(20, 18, 10, 0.14); }
+:root[data-look="nuovo"]:not([data-theme="light"]) .card { box-shadow: none; }
+@media (hover: hover) { [data-look="nuovo"] .card:hover { border-color: var(--border-strong); } }
+@media (max-width: 640px) {
+  [data-look="nuovo"] .grid { gap: 14px; }
+  [data-look="nuovo"] .card { padding: 20px; border-radius: 20px; }
+}
+
+/* ---------- Pulsanti e campi ---------- */
+[data-look="nuovo"] button:not(.jm-icon):not(.jm-mic):not(.jm-send) { font-family: inherit; }
+[data-look="nuovo"] input, [data-look="nuovo"] select, [data-look="nuovo"] textarea { font-family: inherit; border-radius: 12px; }
+[data-look="nuovo"] input:focus-visible, [data-look="nuovo"] select:focus-visible, [data-look="nuovo"] textarea:focus-visible,
+[data-look="nuovo"] button:focus-visible, [data-look="nuovo"] a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[data-look="nuovo"] ::selection { background: var(--accent-dim); color: var(--text); }
+[data-look="nuovo"] { accent-color: var(--accent); scrollbar-color: var(--border-strong) transparent; }
+
+/* ---------- Barra laterale e barra in basso ---------- */
+@media (min-width: 901px) {
+  [data-look="nuovo"] #topbar { background: var(--bg-translucent-strong); border-right: 1px solid var(--border); }
+  [data-look="nuovo"] #topbar nav button { border-radius: 12px; font-weight: 500; }
+  [data-look="nuovo"] #topbar nav button.active { background: var(--accent-dim); color: var(--accent-text); }
+}
+[data-look="nuovo"] .app-tabbar { background: var(--bg-translucent-strong); border-top: 1px solid var(--border); }
+[data-look="nuovo"] .app-tabbar button.active { color: var(--accent); }
+
+/* ---------- Pulsanti principali (azione) ---------- */
+[data-look="nuovo"] .uni-add-btn, [data-look="nuovo"] .jm-retry { border-radius: 999px; font-weight: 600; }
+
+/* ---------- Modalità Jarvis: segue il tema ---------- */
+/* Di sera resta quella cinematografica; di giorno diventa carta, con la casa pixel come una finestra su un mondo scuro. */
+:root[data-theme="light"] .jm {
+  --jm-amber: #c4421a;
+  --jm-amber-hot: #9a3010;
+  --jm-ink: #1b1b19;
+  --jm-dim: #5f5e57;
+  --jm-line: rgba(196, 66, 26, 0.32);
+  color: var(--jm-ink);
+  background: #f5f4f0;
+}
+:root[data-theme="light"] .jm .jm-bg {
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 30%, rgba(196, 66, 26, 0.07), transparent 70%),
+    linear-gradient(rgba(27, 27, 25, 0.035) 1px, transparent 1px) 0 0 / 100% 40px;
+}
+:root[data-theme="light"] .jm .jm-icon { background: #ffffff; border-color: var(--border-strong); color: var(--jm-dim); }
+:root[data-theme="light"] .jm .jm-icon:hover, :root[data-theme="light"] .jm .jm-icon.on { background: var(--accent-dim); color: var(--jm-amber-hot); border-color: var(--jm-line); }
+:root[data-theme="light"] .jm .jm-brand { text-shadow: none; }
+:root[data-theme="light"] .jm .jm-side { background: rgba(255, 255, 255, 0.85); border-color: var(--border); color: var(--jm-ink); }
+:root[data-theme="light"] .jm .jm-answer, :root[data-theme="light"] .jm .jm-action, :root[data-theme="light"] .jm .jm-learn { background: #ffffff; border-color: var(--border); box-shadow: 0 1px 2px rgba(20, 18, 10, 0.05), 0 10px 28px -14px rgba(20, 18, 10, 0.14); }
+:root[data-theme="light"] .jm .jm-action-btns button, :root[data-theme="light"] .jm .jm-learn-btns button, :root[data-theme="light"] .jm .jm-chips button, :root[data-theme="light"] .jm .jm-quick button { background: #ffffff; border-color: var(--border-strong); color: var(--jm-ink); }
+:root[data-theme="light"] .jm .jm-action-btns .go, :root[data-theme="light"] .jm .jm-learn-btns .go, :root[data-theme="light"] .jm .jm-send, :root[data-theme="light"] .jm .jm-retry { background: var(--jm-amber); border-color: var(--jm-amber); color: #ffffff; box-shadow: none; }
+:root[data-theme="light"] .jm .jm-input input { background: #ffffff; border-color: var(--border-strong); color: var(--jm-ink); }
+:root[data-theme="light"] .jm .jm-input input::placeholder { color: var(--jm-dim); }
+:root[data-theme="light"] .jm .jm-mic { background: #ffffff; border-color: var(--border-strong); color: var(--jm-amber); }
+:root[data-theme="light"] .jm .jm-arredo button { background: #ffffff; border-color: var(--border-strong); color: var(--jm-ink); }
+:root[data-theme="light"] .jm .jm-arredo button.on { background: var(--jm-amber); color: #ffffff; border-color: var(--jm-amber); }
+:root[data-theme="light"] .jm .casa-canvas { box-shadow: 0 0 0 1px var(--border-strong), 0 24px 60px -24px rgba(20, 18, 10, 0.4); }
+:root[data-theme="light"] .jm .casa-label { background: rgba(255, 255, 255, 0.92); color: #1b1b19; }
+:root[data-theme="light"] .jm .jm-corner { display: none; }
+
+/* Ricerca: il pulsante "Cerca per significato" in fondo ai risultati */
+[data-look="nuovo"] .search-sem { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-top: 1px solid var(--border); }
+[data-look="nuovo"] .search-sem button { height: 32px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+[data-look="nuovo"] .search-sem button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-text); }
+[data-look="nuovo"] .search-sem button:disabled { opacity: 0.5; cursor: default; }
+[data-look="nuovo"] .search-sem span, [data-look="nuovo"] .search-sem-nota { font-size: 12px; color: var(--text-dim); }
+[data-look="nuovo"] .search-sem-nota { padding: 8px 14px 2px; }
+[data-look="nuovo"] .search-sem-errore { color: var(--red) !important; }

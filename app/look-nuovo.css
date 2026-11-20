@@ -1,0 +1,942 @@
+/* ==========================================================================
+   Aspetto "Nuovo" — l'unico aspetto dell'app: uno strato sopra globals.css.
+
+   Le regole qui valgono con <html data-look="nuovo">, scritto nel markup
+   del server da app/layout.js (non da uno script, quindi c'è sempre). Il
+   "Classico" e l'interruttore "Stile" in Impostazioni sono stati tolti:
+   globals.css resta la base su cui questo file sovrascrive.
+
+   L'idea, in breve:
+   - Un solo colore d'accento, l'ambra della luce di Jarvis (l'anello),
+     al posto del blu. Prima convivevano blu (accento), ambra (anello),
+     viola (avatar) e le barre colorate: quattro "brand" nella stessa
+     schermata.
+   - Fondo grafite caldo invece del blu notte: la luce ambra ci sta
+     dentro invece di sembrare appoggiata sopra.
+   - Un solo carattere, Plex Sans, anche per i numeri (con cifre
+     tabellari, quindi le colonne restano allineate). Il monospace
+     ovunque faceva "terminale", non "strumento personale".
+   - Titoli delle schede in minuscolo normale, niente MAIUSCOLE
+     SPAZIATE né distintivi colorati dietro le icone: si leggono come
+     titoli, non come etichette di un pannello di controllo.
+   - Schede piatte con un filo di bordo, niente ombre blu né bagliori
+     che respirano: la scena la fa l'anello, le schede stanno calme.
+   - Più densità su telefono (meno padding, meno spazio tra le schede).
+
+   Specificità: ogni selettore parte da [data-look="nuovo"] (l'attributo
+   sta su <html>, antenato di tutto), quindi pesa sempre un attributo in
+   più dell'originale e vince senza !important — tranne dove l'originale
+   è uno style inline messo dal JSX, segnalato caso per caso.
+   ========================================================================== */
+
+/* ---------- Colori e misure ---------- */
+:root[data-look="nuovo"] {
+  --bg: #0e0d0c;
+  --bg-card: #171614;
+  --bg-card-hover: #201e1b;
+  --bg-sunken: #121110;
+  --bg-sunken-2: #0b0a09;
+  --bg-translucent: rgba(14, 13, 12, 0.88);
+  --bg-translucent-strong: rgba(14, 13, 12, 0.95);
+  --border: #262320;
+  --border-strong: #3a3632;
+  --text: #f2eee8;
+  --text-dim: #aba399;
+  /* 4.7:1 sul fondo più chiaro dove compare (--bg-card-hover), 5.1:1
+     sulle schede — sopra la soglia AA per testo normale, verificato. */
+  --text-faint: #8f877d;
+  --accent: #f2a93b;
+  --accent-dim: #2e2416;
+  --accent-text: #ffd699;
+  --ink: #1c1305;
+  --green: #5cc98c;
+  --red: #f07163;
+  /* Più rosso dell'ambra d'accento: le due non devono confondersi
+     (arancio = avviso/categoria, ambra = Jarvis/azione). */
+  --orange: #f08c4a;
+  --teal: #4ec5b8;
+  --purple: #b595f2;
+  --pink: #e880c8;
+  --radius: 16px;
+  --radius-sm: 10px;
+  /* Un solo carattere: dove il foglio originale chiede il monospace,
+     arriva Plex Sans. Le cifre restano allineate grazie a tabular-nums
+     (sotto, su body). Questa variabile la definisce anche next/font con
+     una classe su <html>: :root[attributo] pesa di più e vince. */
+  --font-mono: var(--font-sans);
+}
+
+:root[data-look="nuovo"][data-theme="light"] {
+  --bg: #f1f0ed;
+  --bg-card: #ffffff;
+  --bg-card-hover: #e9e7e3;
+  --bg-sunken: #f6f5f2;
+  --bg-sunken-2: #e6e4df;
+  --bg-translucent: rgba(241, 240, 237, 0.9);
+  --bg-translucent-strong: rgba(241, 240, 237, 0.96);
+  --border: #e2dfda;
+  --border-strong: #cbc6be;
+  --text: #1c1a17;
+  --text-dim: #57524b;
+  --text-faint: #665f57;
+  /* L'ambra chiara su bianco non si legge (2:1): qui è un ocra scuro,
+     5.7:1 su bianco e 4.6:1 sul grigio di passaggio. */
+  --accent: #9a5504;
+  --accent-dim: #f6e8d3;
+  --accent-text: #7a4200;
+  --ink: #ffffff;
+  --green: #11743f;
+  --red: #b83226;
+  --orange: #9e4c14;
+  --teal: #0a7168;
+  --purple: #7a3fd1;
+  --pink: #a82a86;
+}
+
+/* ---------- Base ---------- */
+[data-look="nuovo"] body {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.005em;
+}
+/* Il bagliore blu di sfondo su desktop diventa un filo di luce calda,
+   e sulla Home resta quello ambra già esistente, un po' più tenue. */
+@media (min-width: 901px) {
+  [data-look="nuovo"],
+  [data-look="nuovo"] body {
+    background:
+      radial-gradient(ellipse 1100px 700px at 50% -10%, rgba(242,169,59,0.07), transparent 65%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+}
+[data-look="nuovo"] body.bg-home {
+  background:
+    radial-gradient(1400px 900px at 50% 0%, rgba(242,169,59,0.10), transparent 58%),
+    var(--bg);
+}
+[data-look="nuovo"][data-theme="light"] body.bg-home,
+[data-look="nuovo"][data-theme="light"] body {
+  background: var(--bg);
+}
+[data-look="nuovo"] ::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* ---------- Barra in alto ---------- */
+[data-look="nuovo"] #topbar .brand { font-weight: 650; letter-spacing: -0.03em; font-size: 16px; }
+[data-look="nuovo"] #topbar .brand svg { color: var(--accent); }
+[data-look="nuovo"] #topbar nav {
+  background: transparent;
+  border-color: transparent;
+  gap: 2px;
+}
+[data-look="nuovo"] #topbar nav button { color: var(--text-faint); font-weight: 550; }
+[data-look="nuovo"] #topbar nav button:hover { color: var(--text); }
+/* La voce attiva non è più una pillola piena d'accento: testo pieno su
+   un fondo appena più chiaro — l'accento resta per le azioni. */
+[data-look="nuovo"] #topbar nav button.active {
+  background: var(--bg-card-hover);
+  color: var(--text);
+}
+[data-look="nuovo"] #topbar .search-box {
+  background: var(--bg-sunken);
+  border-color: var(--border);
+  border-radius: 12px;
+}
+[data-look="nuovo"] #topbar .search-box:focus-within { border-color: var(--accent); }
+[data-look="nuovo"] #topbar .user .avatar {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--text-dim);
+  font-weight: 600;
+}
+[data-look="nuovo"] .search-mark { background: color-mix(in srgb, var(--accent) 28%, transparent); color: var(--text); }
+
+/* ---------- Tabbar in basso (telefono) ---------- */
+@media (max-width: 900px) {
+  [data-look="nuovo"] .app-tabbar {
+    background: var(--bg);
+    border-top-color: var(--border);
+    padding-top: 8px;
+    gap: 0;
+  }
+  /* Attiva = icona e testo d'ambra, senza il riquadro pieno dietro:
+     meno peso, e il colore da solo basta a dire dove sei. */
+  [data-look="nuovo"] .app-tabbar button { color: var(--text-faint); font-weight: 550; padding: 6px 2px; }
+  [data-look="nuovo"] .app-tabbar button.active { background: transparent; color: var(--accent); }
+  [data-look="nuovo"] .app-tabbar button svg { width: 21px; height: 21px; stroke-width: 1.8; }
+  [data-look="nuovo"] .app-tabbar button span { letter-spacing: 0; }
+}
+
+/* ---------- Griglia e intestazioni di pagina ---------- */
+[data-look="nuovo"] .grid { gap: 16px; }
+@media (max-width: 640px) {
+  [data-look="nuovo"] .grid { gap: 12px; }
+  [data-look="nuovo"] #grid-container { padding-top: 20px; }
+}
+[data-look="nuovo"] .screen-header { margin-bottom: 16px; }
+[data-look="nuovo"] .screen-header-eyebrow,
+[data-look="nuovo"] .home-chapter-eyebrow {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+[data-look="nuovo"] .screen-header h2 {
+  font-size: 40px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+@media (max-width: 640px) {
+  [data-look="nuovo"] .screen-header h2 { font-size: 34px; }
+}
+[data-look="nuovo"] .home-chapter-title h2 {
+  font-size: 52px;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+
+/* ---------- Schede ---------- */
+[data-look="nuovo"] .card {
+  background: var(--bg-card);
+  border-color: var(--border);
+  border-radius: 18px;
+  padding: 24px;
+  gap: 14px;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  /* Al passaggio solo il bordo si accende un filo — niente sollevamento
+     né alone blu: su un cruscotto che si consulta molte volte al giorno
+     le schede che saltano stancano. */
+  [data-look="nuovo"] .card:hover {
+    transform: translateX(var(--stagger-x));
+    border-color: var(--border-strong);
+    box-shadow: none;
+  }
+}
+[data-look="nuovo"] .card:active { transform: translateX(var(--stagger-x)); }
+@media (max-width: 640px) {
+  [data-look="nuovo"] .card { padding: 18px; border-radius: 16px; gap: 12px; }
+}
+[data-look="nuovo"][data-theme="light"] .card { box-shadow: 0 1px 2px rgba(28,26,23,0.04); }
+/* Il bagliore ambra che "respirava" intorno alle schede della Home:
+   via. La luce la fa l'anello, le schede stanno ferme. */
+[data-look="nuovo"] .home-orbit .card { border-radius: 18px; }
+[data-look="nuovo"] .home-orbit .card::after { content: none; }
+
+[data-look="nuovo"] .card-head { gap: 10px; min-height: 28px; }
+[data-look="nuovo"] .card-title {
+  font-size: 15px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  gap: 8px;
+}
+[data-look="nuovo"] .card-title svg {
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--accent);
+}
+[data-look="nuovo"] .card-sub { color: var(--text-faint); }
+
+/* ---------- Pulsanti piccoli (+ nuovo, Apri, Condividi, …) ---------- */
+[data-look="nuovo"] .refresh-btn,
+[data-look="nuovo"] .goal-add-toggle,
+[data-look="nuovo"] #card-obiettivi .goal-add-toggle,
+[data-look="nuovo"] #screen-universita .uni-add-btn,
+[data-look="nuovo"] .letture-add-btn,
+[data-look="nuovo"] .viaggi-add-btn {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: 999px;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+[data-look="nuovo"] .refresh-btn:hover,
+[data-look="nuovo"] .goal-add-toggle:hover,
+[data-look="nuovo"] #screen-universita .uni-add-btn:hover,
+[data-look="nuovo"] .letture-add-btn:hover,
+[data-look="nuovo"] .viaggi-add-btn:hover {
+  color: var(--text);
+  border-color: var(--text-faint);
+}
+/* I "+" rotondi delle intestazioni (giornata, calendario). */
+[data-look="nuovo"] .daily-planner-add-btn,
+[data-look="nuovo"] #card-calendario .cal-add-btn,
+[data-look="nuovo"] #card-calendario .cal-scan-btn,
+[data-look="nuovo"] #card-calendario .week-nav button,
+[data-look="nuovo"] .scan-btn {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--text-dim);
+}
+
+/* ---------- Scelte a pillole e segmented ---------- */
+[data-look="nuovo"] .view-switch {
+  background: var(--bg-sunken);
+  border-color: var(--border);
+  border-radius: 12px;
+  padding: 3px;
+  gap: 2px;
+}
+[data-look="nuovo"] .view-switch button { border-radius: 9px; color: var(--text-faint); font-weight: 500; }
+[data-look="nuovo"] .view-switch button:hover { color: var(--text); }
+[data-look="nuovo"] .view-switch button.active {
+  background: var(--bg-card-hover);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.25);
+}
+[data-look="nuovo"][data-theme="light"] .view-switch button.active { background: var(--bg-card); box-shadow: 0 1px 3px rgba(28,26,23,0.12); }
+[data-look="nuovo"] .ios-segmented {
+  background: var(--bg-sunken);
+  border-color: var(--border);
+  border-radius: 12px;
+  padding: 3px;
+}
+[data-look="nuovo"] .ios-segmented-thumb {
+  top: 3px; bottom: 3px; left: 3px;
+  width: calc((100% - 6px) / var(--count));
+  border-radius: 9px;
+  background: var(--bg-card-hover);
+}
+[data-look="nuovo"][data-theme="light"] .ios-segmented-thumb { background: var(--bg-card); }
+[data-look="nuovo"] .ios-segmented button { color: var(--text-faint); font-weight: 550; }
+[data-look="nuovo"] .ios-segmented button.active { color: var(--text); }
+
+/* ---------- Righe a barra colorata (giornata, impegni) ----------
+   Il colore della categoria resta solo nella barretta a sinistra e nel
+   cerchio di stato: prima tingeva anche tutto il fondo della riga, e tre
+   righe rosso/giallo/viola una sotto l'altra erano la cosa più rumorosa
+   della Home. */
+[data-look="nuovo"] .bar-row {
+  background: var(--bg-sunken);
+  border-color: var(--border);
+  border-radius: 12px;
+  padding: 12px 14px 12px 18px;
+  gap: 12px;
+}
+[data-look="nuovo"] .bar-row::before { left: 7px; top: 12px; bottom: 12px; width: 3px; }
+[data-look="nuovo"] .bar-row-time { font-size: var(--fs-md); color: var(--text-dim); }
+[data-look="nuovo"] .bar-row-title { font-weight: 500; }
+[data-look="nuovo"] .bar-row-check { width: 24px; height: 24px; border-width: 1.5px; }
+[data-look="nuovo"] .bar-row.done .bar-row-title { color: var(--text-faint); }
+[data-look="nuovo"] .bar-row.done { opacity: 0.8; }
+
+/* ---------- Saluto ---------- */
+/* Su telefono il saluto esce dal suo riquadro, come già fa su desktop:
+   è l'intestazione della Home, non una scheda tra le altre. */
+[data-look="nuovo"] #card-welcome {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 6px 2px 4px;
+  gap: 12px;
+}
+[data-look="nuovo"] #card-welcome:hover { border-color: transparent; }
+[data-look="nuovo"] #card-welcome::before { content: none; }
+/* L'avatar a gradiente (colore inline dal JSX, cambia con l'ora) ripete
+   quello che la barra in alto dice già: via, il saluto parte da sé. */
+[data-look="nuovo"] #card-welcome .op-avatar { display: none; }
+[data-look="nuovo"] #card-welcome .op-name {
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+}
+[data-look="nuovo"] #card-welcome .op-role {
+  font-size: var(--fs-md);
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+[data-look="nuovo"] #card-welcome .op-weather { font-size: var(--fs-md); }
+[data-look="nuovo"] #card-welcome .op-weather-temp { font-size: 20px; }
+[data-look="nuovo"] #card-welcome .op-focus-empty {
+  border-style: solid;
+  border-color: var(--border);
+  background: var(--bg-card);
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: var(--text-dim);
+}
+[data-look="nuovo"] #card-welcome .op-focus-empty:hover { border-color: var(--accent); color: var(--text); }
+[data-look="nuovo"] #card-welcome .op-focus { border-radius: 12px; padding: 12px 14px; }
+[data-look="nuovo"] #card-welcome .op-streak { color: var(--accent); font-weight: 500; }
+[data-look="nuovo"] #card-welcome .op-water { background: transparent; border-color: var(--border-strong); }
+[data-look="nuovo"] #card-welcome .op-today-line { font-size: var(--fs-sm); }
+[data-look="nuovo"] #card-welcome .task-row { background: var(--bg-card); border-radius: 12px; }
+
+/* Desktop: il saluto enorme della scena d'apertura resta grande ma
+   meno urlato (60 invece di 72, peso 650) e la data non è più in
+   maiuscolo spaziato. */
+[data-look="nuovo"] .home-orbit-hero #card-welcome .op-name {
+  font-size: 60px;
+  font-weight: 650;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+[data-look="nuovo"] .home-orbit-hero #card-welcome .op-role {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--fs-lg);
+  color: var(--text-dim);
+}
+@media (max-width: 900px) {
+  [data-look="nuovo"] .home-orbit-hero #card-welcome .op-name { font-size: 26px; }
+}
+
+/* ---------- Anello (telefono): un filo più piccolo e più vicino ---------- */
+@media (max-width: 900px) {
+  [data-look="nuovo"] .jarvis-orb-mobile-wrap { margin: -12px 0 8px; }
+  [data-look="nuovo"] .jarvis-orb { width: clamp(200px, 60vw, 280px); }
+}
+
+/* ---------- Barra di cattura ---------- */
+[data-look="nuovo"] #capture-bar {
+  background: var(--bg-card);
+  border-color: var(--border-strong);
+  box-shadow: 0 12px 40px -8px rgba(0,0,0,0.65);
+}
+[data-look="nuovo"][data-theme="light"] #capture-bar { box-shadow: 0 10px 30px -10px rgba(28,26,23,0.25); }
+[data-look="nuovo"] #capture-bar .mic-btn { background: transparent; color: var(--text-dim); }
+[data-look="nuovo"] #capture-bar .status-dot { background: var(--accent); }
+[data-look="nuovo"] #capture-bar.pulse {
+  border-color: var(--accent);
+  box-shadow: 0 12px 40px -8px rgba(0,0,0,0.65), 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+[data-look="nuovo"] #capture-bar .email-draft-panel,
+[data-look="nuovo"] #capture-bar .move-prompt,
+[data-look="nuovo"] #capture-bar .multi-capture-prompt {
+  border-color: var(--border-strong);
+}
+
+/* ---------- Task ---------- */
+[data-look="nuovo"] .kanban-col-title {
+  text-transform: none;
+  letter-spacing: -0.01em;
+  font-size: var(--fs-lg);
+  color: var(--text);
+}
+[data-look="nuovo"] .kanban-col-title.orange { color: var(--accent); }
+[data-look="nuovo"] .crm-card {
+  background: var(--bg-card);
+  border-color: var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+[data-look="nuovo"] .crm-card:hover { background: var(--bg-card-hover); }
+[data-look="nuovo"] .crm-search { background: var(--bg-sunken); border-radius: 12px; }
+
+/* ---------- Numeri grandi ---------- */
+[data-look="nuovo"] .finance-hero .worth-big,
+[data-look="nuovo"] #card-finanze .worth,
+[data-look="nuovo"] #card-nutrizione .kcal-num,
+[data-look="nuovo"] #card-settimana .week-num,
+[data-look="nuovo"] #card-abitudini .habit-count-summary {
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: var(--text);
+}
+[data-look="nuovo"] .ring span { background: var(--bg-card); font-weight: 600; }
+[data-look="nuovo"] #card-settimana .week-stat { background: var(--bg-sunken); border-color: var(--border); border-radius: 12px; }
+
+/* ---------- Residui del blu, voce per voce ---------- */
+[data-look="nuovo"] #card-nutrizione .suggest-btn {
+  border: 1px solid var(--border-strong);
+  color: var(--text-dim);
+  border-radius: 12px;
+}
+[data-look="nuovo"] #card-nutrizione .suggest-btn:hover { color: var(--text); border-color: var(--accent); }
+[data-look="nuovo"] #card-nutrizione .suggestion-card,
+[data-look="nuovo"] #card-nutrizione .scan-review,
+[data-look="nuovo"] #card-spese .scan-review,
+[data-look="nuovo"] #card-calendario .invite-draft {
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+[data-look="nuovo"] #card-calendario .day { border-radius: 12px; }
+
+/* ---------- Accesso e schermata d'apertura ---------- */
+[data-look="nuovo"] .login-form { background: var(--bg-card); border-color: var(--border); }
+[data-look="nuovo"] .login-ring-outer { border-right-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+[data-look="nuovo"] .login-form input:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+[data-look="nuovo"] .login-form button { box-shadow: 0 10px 30px -14px color-mix(in srgb, var(--accent) 80%, transparent); }
+[data-look="nuovo"] .login-brand { font-weight: 650; letter-spacing: -0.04em; }
+[data-look="nuovo"] .app-splash-word { font-weight: 650; letter-spacing: -0.04em; }
+
+/* ---------- Ultime etichette in MAIUSCOLO SPAZIATO → minuscolo ---------- */
+[data-look="nuovo"] #card-salute .health-metric-label,
+[data-look="nuovo"] .kcal-bars-head,
+[data-look="nuovo"] #card-sport .sport-vs-rel,
+[data-look="nuovo"] table.hist th {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--fs-sm);
+}
+[data-look="nuovo"] #card-salute .health-metric { background: var(--bg-sunken); border-color: var(--border); border-radius: 12px; }
+
+/* Mercati: il verde/rosso resta sul bordo e sul numero, non sul fondo. */
+[data-look="nuovo"] #card-mercati .market-row.up,
+[data-look="nuovo"] #card-mercati .market-row.down {
+  background: var(--bg-sunken);
+  border-radius: 12px;
+}
+
+/* ==========================================================================
+   DISPOSIZIONE — come sono organizzate le pagine (ridisegno, ramo git
+   "ridisegno"; lo stato prima di questo lavoro è il tag
+   "prima-del-ridisegno"). Anche questa parte vale solo con
+   data-look="nuovo": nel Classico le pagine restano disposte come prima.
+   ========================================================================== */
+
+/* ---------- Saluto: i numeri di oggi in quattro riquadri ---------- */
+[data-look="nuovo"] #card-welcome .op-habits,
+[data-look="nuovo"] #card-welcome .op-today-line { display: none; }
+[data-look="nuovo"] .op-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+[data-look="nuovo"] .op-stat {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+  padding: 10px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  text-align: left;
+}
+[data-look="nuovo"] .op-stat-btn {
+  appearance: none; font: inherit; color: inherit; cursor: pointer;
+  transition: border-color 0.15s;
+}
+[data-look="nuovo"] .op-stat-btn:hover { border-color: var(--accent); }
+[data-look="nuovo"] .op-stat-label { font-size: var(--fs-xs); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-look="nuovo"] .op-stat-value { font-size: 20px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; color: var(--text); white-space: nowrap; }
+[data-look="nuovo"] .op-stat-value small { font-size: var(--fs-md); font-weight: 500; color: var(--text-faint); letter-spacing: 0; }
+[data-look="nuovo"] .op-stat-sub { font-size: var(--fs-2xs); color: var(--text-faint); white-space: nowrap; }
+[data-look="nuovo"] .op-stat-bar { height: 4px; border-radius: 4px; background: var(--border); margin-top: 5px; overflow: hidden; }
+[data-look="nuovo"] .op-stat-bar span { display: block; height: 100%; border-radius: inherit; background: var(--green); }
+@media (max-width: 380px) {
+  [data-look="nuovo"] .op-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------- Telefono: barra in alto su una riga sola ----------
+   Prima: due righe (marchio + icone, poi la ricerca a tutta larghezza),
+   più meteo, avatar ed "Esci" che si ripetevano altrove. Ora il marchio a
+   sinistra e tre icone a destra; la lente apre il campo di ricerca sotto
+   solo quando serve; "Esci" sta in Impostazioni → App. */
+[data-look="nuovo"] .search-toggle-btn {
+  appearance: none; background: none; border: none; cursor: pointer; color: var(--text-faint);
+  display: none; align-items: center; justify-content: center;
+  width: 38px; height: 38px; border-radius: 10px; margin-left: 4px;
+}
+[data-look="nuovo"] .search-toggle-btn svg { width: 18px; height: 18px; }
+[data-look="nuovo"] .search-toggle-btn.active { color: var(--accent); background: var(--accent-dim); }
+/* Fino a 900px, non solo sul telefono: tra 641 e 900 (finestra stretta,
+   tablet) la navigazione è già la tabbar in basso, e la barra in alto
+   mostrava ancora nome, avatar, meteo ed "Esci" della versione desktop. */
+@media (max-width: 900px) {
+  [data-look="nuovo"] #topbar { flex-wrap: wrap; padding: 8px 12px 8px 16px; row-gap: 8px; }
+  [data-look="nuovo"] #topbar .user > span:not(.topbar-weather) { display: none; }
+  [data-look="nuovo"] #topbar .search-box { order: 3; flex: 1 1 100%; width: 100%; max-width: none; margin: 0; }
+  [data-look="nuovo"] #topbar .search-toggle-btn { display: inline-flex; }
+  [data-look="nuovo"] #topbar .search-box { display: none; }
+  [data-look="nuovo"] #topbar.search-open .search-box { display: flex; margin-bottom: 4px; }
+  [data-look="nuovo"] #topbar .topbar-weather,
+  [data-look="nuovo"] #topbar .user .avatar,
+  [data-look="nuovo"] #topbar .logout-btn { display: none; }
+  [data-look="nuovo"] #topbar .user { gap: 0; }
+  [data-look="nuovo"] #topbar .settings-btn,
+  [data-look="nuovo"] #topbar .privacy-toggle-btn { margin-left: 4px; border-radius: 10px; }
+}
+
+/* ---------- Telefono: Home ----------
+   L'anello non occupa più mezzo schermo tra il saluto e le schede: resta
+   piccolo in alto a destra, accanto al saluto, sempre acceso — e resta
+   cliccabile (porta alla barra di cattura, come prima). Le linguette
+   Calendario/Salute/Finanza restano attaccate sotto la barra in alto
+   mentre si scorre, così si cambia sezione senza risalire. */
+@media (max-width: 900px) {
+  [data-look="nuovo"] #screen-home { position: relative; }
+  /* Il bagliore dell'anello piccolo sporge oltre il bordo destro: tagliato
+     qui (clip, non hidden: niente contenitore di scorrimento) anche tra
+     641 e 900px, dove globals.css non lo taglia. */
+  [data-look="nuovo"] #grid-container { overflow-x: clip; }
+  [data-look="nuovo"] #card-welcome .op-row { padding-right: 92px; align-items: flex-start; }
+  [data-look="nuovo"] .jarvis-orb-mobile-wrap {
+    position: absolute; top: -10px; right: -12px; z-index: 2;
+    width: 116px; height: 116px; margin: 0;
+  }
+  [data-look="nuovo"] .jarvis-orb-mobile-wrap::before { inset: -70px; }
+  [data-look="nuovo"] .jarvis-orb-mobile-wrap .jarvis-orb { width: 116px; }
+  [data-look="nuovo"] .jarvis-orb-mobile-wrap .jarvis-orb-halo { inset: -14px; filter: blur(18px); }
+  [data-look="nuovo"] #screen-home > .grid:first-of-type { margin-bottom: 14px; }
+}
+
+/* ---------- Telefono: navigazione e cattura come un blocco solo ---------- */
+@media (max-width: 900px) {
+  [data-look="nuovo"] body { padding-bottom: calc(156px + env(safe-area-inset-bottom)); }
+  [data-look="nuovo"] .app-tabbar { padding: 6px 6px calc(10px + env(safe-area-inset-bottom)); }
+  [data-look="nuovo"] .app-tabbar button { gap: 3px; padding: 5px 2px; }
+  [data-look="nuovo"] #capture-bar {
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    width: calc(100% - 24px);
+    padding: 6px 6px 6px 16px;
+  }
+}
+
+/* ---------- Computer: navigazione in una colonna a sinistra ----------
+   Al posto della fila di pillole in alto: una barra laterale fissa con
+   marchio, ricerca, le cinque schermate (con la loro icona, la stessa
+   della tabbar del telefono) e in fondo nome, privacy, impostazioni ed
+   "Esci". Tutto lo spazio in orizzontale resta al contenuto. */
+@media (min-width: 901px) {
+  [data-look="nuovo"] #topbar,
+  [data-look="nuovo"] #topbar.topbar-minimal {
+    position: fixed; top: 0; left: 0; bottom: 0; width: 232px;
+    flex-direction: column; align-items: stretch; justify-content: flex-start;
+    gap: 18px; padding: 22px 14px 18px;
+    background: var(--bg);
+    border-bottom: none; border-right: 1px solid var(--border);
+    z-index: 25;
+    /* Con "Incarichi" qui dentro il contenuto può superare l'altezza
+       dello schermo (una watchlist lunga, per esempio) — senza questo,
+       "Esci" e Impostazioni finiscono sotto il bordo inferiore, fuori
+       vista e irraggiungibili: non c'è altro scroll possibile su un
+       elemento "position: fixed". */
+    overflow-y: auto;
+  }
+  [data-look="nuovo"] #topbar.topbar-minimal nav,
+  [data-look="nuovo"] #topbar.topbar-minimal .search-box,
+  [data-look="nuovo"] #topbar.topbar-minimal .user { opacity: 1; }
+  [data-look="nuovo"] #topbar .brand { order: 0; padding: 0 10px; }
+  [data-look="nuovo"] #topbar .search-box { order: 1; margin: 0; max-width: none; flex: none; padding: 8px 12px; }
+  [data-look="nuovo"] #topbar .search-results { width: 420px; left: 0; right: auto; }
+  [data-look="nuovo"] #topbar nav {
+    order: 2; flex-direction: column; align-items: stretch; gap: 2px; padding: 0;
+  }
+  [data-look="nuovo"] #topbar nav button {
+    display: flex; align-items: center; gap: 12px;
+    padding: 9px 12px; border-radius: 10px; text-align: left;
+    font-size: var(--fs-lg); position: relative;
+  }
+  [data-look="nuovo"] #topbar nav button .nav-icon { width: 18px; height: 18px; flex-shrink: 0; }
+  [data-look="nuovo"] #topbar nav button.active .nav-icon { color: var(--accent); }
+  [data-look="nuovo"] #topbar nav .nav-badge { margin-left: auto; }
+  [data-look="nuovo"] #topbar .user {
+    order: 3; margin-top: auto;
+    flex-wrap: wrap; gap: 6px 4px;
+    padding: 14px 8px 0; border-top: 1px solid var(--border);
+  }
+  [data-look="nuovo"] #topbar .user > span:not(.topbar-weather) { flex: 1 0 100%; min-width: 0; color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* il nome ha una riga sua: nella barra stretta finiva sotto le icone */
+  [data-look="nuovo"] #topbar .topbar-weather { flex-basis: 100%; order: -1; margin-bottom: 4px; }
+  [data-look="nuovo"] #topbar .settings-btn,
+  [data-look="nuovo"] #topbar .privacy-toggle-btn { width: 32px; height: 32px; margin-left: 0; border-radius: 8px; }
+  [data-look="nuovo"] #topbar .logout-btn { margin-left: 0; padding: 6px; }
+  [data-look="nuovo"] #topbar .user .avatar { display: none; }
+
+  [data-look="nuovo"] #grid-container { margin-left: 232px; max-width: 1360px; padding: 36px 40px 120px; }
+  @media (min-width: 1600px) {
+    [data-look="nuovo"] #grid-container { margin-left: calc(232px + (100vw - 232px - 1360px) / 2); }
+  }
+  [data-look="nuovo"] #capture-bar { left: calc(50% + 116px); width: min(640px, calc(100% - 232px - 80px)); }
+}
+
+/* ---------- Computer: la Home diventa un cruscotto ----------
+   Prima: una "scena" per capitolo, ciascuna alta quanto lo schermo, con
+   titoloni che comparivano scorrendo — bello da sfogliare una volta,
+   lento da consultare dieci volte al giorno. Ora: in alto saluto, numeri
+   di oggi e l'anello; sotto i tre capitoli (Oggi, Corpo, Soldi) affiancati
+   come colonne, tutto visibile senza scorrere a lungo. */
+@media (min-width: 901px) {
+  [data-look="nuovo"] .jarvis-circuit { display: none; }
+  /* Due colonne: a sinistra Oggi e sotto Soldi, a destra Corpo (la più
+     lunga) su tutta l'altezza — niente buchi sotto la colonna più corta. */
+  [data-look="nuovo"] .home-orbit {
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "hero hero" "oggi corpo" "soldi corpo";
+    grid-template-rows: auto auto 1fr;
+    gap: 28px 20px;
+    align-items: start;
+  }
+  [data-look="nuovo"] .home-orbit > .home-orbit-hero { grid-area: hero; }
+  [data-look="nuovo"] .home-orbit > .home-chapter:nth-child(2) { grid-area: oggi; }
+  [data-look="nuovo"] .home-orbit > .home-chapter:nth-child(3) { grid-area: corpo; }
+  [data-look="nuovo"] .home-orbit > .home-chapter:nth-child(4) { grid-area: soldi; }
+  /* Sempre due colonne, anche sugli schermi larghi: tre colonne affiancate
+     sono state provate e scartate (preferita questa disposizione). */
+  [data-look="nuovo"] .home-orbit-hero > #card-welcome { grid-column: 1; grid-row: 1; }
+  [data-look="nuovo"] .home-orbit-hero > .home-orbit-center { grid-column: 2; grid-row: 1; }
+  [data-look="nuovo"] .home-orbit-hero,
+  [data-look="nuovo"] .home-orbit-hero.hero-faded {
+    display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: center; gap: 0 32px;
+    opacity: 1; transform: none; animation: none !important;
+  }
+  [data-look="nuovo"] .home-orbit-center { min-height: 0; height: 320px; padding: 0; }
+  [data-look="nuovo"] .home-orbit-center::before { inset: -280px; opacity: 0.7; }
+  [data-look="nuovo"] .home-orbit-center .jarvis-orb { width: 320px; }
+  [data-look="nuovo"] .home-orbit-center .jarvis-orb-halo { inset: -34px; }
+  [data-look="nuovo"] .home-scroll-hint { display: none; }
+  [data-look="nuovo"] .home-orbit-hero #card-welcome { padding: 0; }
+  [data-look="nuovo"] .home-orbit-hero #card-welcome .op-name { font-size: 46px; }
+  [data-look="nuovo"] .home-orbit-hero #card-welcome .op-stats { max-width: 640px; }
+  [data-look="nuovo"] .home-chapter {
+    min-height: 0; padding: 0; gap: 16px; justify-content: flex-start;
+  }
+  [data-look="nuovo"] .home-chapter-title,
+  [data-look="nuovo"] .home-chapter > .home-orbit-row,
+  [data-look="nuovo"] .home-chapter > .card {
+    animation: none !important; opacity: 1 !important; transform: none !important; transition: none;
+  }
+  [data-look="nuovo"] .home-chapter-title { margin: 0 0 -4px; display: flex; align-items: baseline; gap: 10px; }
+  [data-look="nuovo"] .home-chapter-title h2 { font-size: 22px; letter-spacing: -0.03em; order: -1; }
+  [data-look="nuovo"] .home-chapter-eyebrow { margin: 0; color: var(--text-faint); }
+}
+
+/* Impostazioni: "Esci" arriva qui (vedi sopra). */
+[data-look="nuovo"] .settings-logout-btn { margin-left: auto; }
+
+/* ---------- Icone al posto delle emoji (components/Ico.js) ---------- */
+[data-look="nuovo"] .ico-s {
+  display: inline-block; width: 1.1em; height: 1.1em; flex-shrink: 0;
+  stroke-width: 2; vertical-align: -0.18em;
+}
+[data-look="nuovo"] .ico { gap: 0; vertical-align: middle; line-height: 1; }
+[data-look="nuovo"] .op-streak .ico,
+[data-look="nuovo"] .op-focus-empty .ico,
+[data-look="nuovo"] .op-focus .ico,
+[data-look="nuovo"] .op-priority-hint .ico { color: var(--accent); margin-right: 2px; }
+[data-look="nuovo"] #card-welcome .op-focus-empty { display: flex; align-items: center; gap: 8px; }
+[data-look="nuovo"] .bar-row-icon { color: var(--bar-color, var(--text-faint)); opacity: 1; font-size: 15px; display: inline-flex; }
+[data-look="nuovo"] .bar-row-location { color: var(--text-faint); display: inline-flex; font-size: 15px; }
+[data-look="nuovo"] .bar-row-habit-value .ico { color: var(--text-faint); }
+[data-look="nuovo"] .suggest-btn .ico { color: var(--accent); }
+[data-look="nuovo"] .refresh-btn .ico { color: var(--accent); margin-right: 1px; }
+[data-look="nuovo"] #card-mercati .market-position-btn { color: var(--text-faint); font-size: 15px; }
+[data-look="nuovo"] .hstreak .ico { color: var(--orange); font-size: 0.95em; }
+[data-look="nuovo"] .eloc .ico, [data-look="nuovo"] .eumbrella .ico { color: var(--text-faint); }
+[data-look="nuovo"] #card-obiettivi .card-title svg { background: transparent; color: var(--accent); }
+/* Università: i blocchi dell'orario come le righe della giornata — fondo
+   neutro appena tinto, il colore della materia sul bordo sinistro. */
+[data-look="nuovo"] #screen-universita .uni-grid-block {
+  background: color-mix(in srgb, var(--bar-color, var(--accent)) 12%, var(--bg-sunken));
+  border-radius: 10px;
+}
+[data-look="nuovo"] #screen-universita .uni-grid-block-room .ico { opacity: 0.8; }
+/* Il saluto non ha più il bagliore da ritagliare (::before tolto sopra):
+   con overflow:hidden e padding 0 la prima lettera di "Niente in
+   scadenza oggi" risultava tagliata a sinistra. */
+[data-look="nuovo"] #card-welcome { overflow: visible; }
+/* Calendario in una colonna stretta (Home su computer, tre colonne):
+   i sette giorni devono poter stringersi, altrimenti "DOM 27" usciva
+   dalla scheda su Safari. */
+[data-look="nuovo"] #card-calendario .week-strip { gap: 4px; }
+[data-look="nuovo"] #card-calendario .day { min-width: 0; padding: 8px 2px; }
+
+/* ---------- Richieste del 22/9 sera ---------- */
+/* Nutrizione: Suggerisci / Svuota-frigo / Pasto recente in una riga, un
+   terzo ciascuno (i Preferiti, se ci sono, vanno a capo sotto). */
+[data-look="nuovo"] #card-nutrizione .suggest-row {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+}
+[data-look="nuovo"] #card-nutrizione .suggest-row .suggest-btn {
+  margin: 0; min-width: 0; padding: 9px 6px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+[data-look="nuovo"] #card-nutrizione .suggest-row .suggest-btn:nth-child(n+4) { grid-column: 1 / -1; }
+/* Su telefono un terzo di riga non basta per "Suggerisci un pasto" in
+   orizzontale: icona sopra, testo sotto (anche su due righe). */
+@media (max-width: 640px) {
+  [data-look="nuovo"] #card-nutrizione .suggest-row .suggest-btn {
+    flex-direction: column; gap: 4px; white-space: normal; line-height: 1.2;
+    font-size: var(--fs-xs); padding: 9px 4px; text-align: center;
+  }
+  [data-look="nuovo"] #card-nutrizione .suggest-row .suggest-btn .ico { font-size: 15px; }
+}
+
+/* Task: niente riquadri tratteggiati per le fasce vuote, anche su computer. */
+[data-look="nuovo"] .kanban-empty {
+  border: none; background: transparent; padding: 10px 2px; text-align: left; color: var(--text-faint);
+}
+[data-look="nuovo"] .kanban-cards:has(> .kanban-empty) { min-height: 0; }
+
+/* Giornata: aula/luogo accanto al titolo non va sbarrato insieme a lui. */
+[data-look="nuovo"] .bar-row-habit-value { display: inline-flex; align-items: center; gap: 2px; text-decoration: none; margin-left: 6px; }
+
+/* Calendario: "oggi" sempre al suo posto; sulla settimana/mese corrente è
+   solo più tenue (e non fa nulla). */
+[data-look="nuovo"] #card-calendario .week-nav-today.is-current { opacity: 0.45; cursor: default; }
+
+/* Università: l'etichetta dell'ultima ora (es. "19:00") è centrata sulla
+   riga e sporgeva di mezza altezza sotto la griglia — che, scorrendo di
+   lato, è un contenitore di scorrimento anche in verticale: bastava
+   quella mezza riga per doverla scorrere di un paio di millimetri. */
+[data-look="nuovo"] #screen-universita .uni-grid { padding-bottom: 12px; overflow-y: hidden; }
+[data-look="nuovo"] .crm-birthdays-label .ico,
+[data-look="nuovo"] .search-result-icon .ico { color: var(--accent); }
+[data-look="nuovo"] .ctags .ico { opacity: 0.85; }
+
+/* ==========================================================================
+   IMPOSTAZIONI — come le impostazioni di un telefono: schede impilate in
+   colonne che si riempiono dall'alto (niente più buchi tra una scheda
+   corta e una lunga affiancate), righe separate da un filo, titoli con
+   la loro icona.
+   ========================================================================== */
+@media (min-width: 901px) {
+  [data-look="nuovo"] #screen-settings .grid {
+    display: block;
+    columns: 2 380px;
+    column-gap: 16px;
+  }
+  [data-look="nuovo"] #screen-settings .grid > .card {
+    break-inside: avoid;
+    margin-bottom: 16px;
+    display: flex; /* resta flex dentro la colonna */
+    width: 100%;
+  }
+}
+[data-look="nuovo"] #screen-settings .card-title svg { color: var(--accent); }
+
+/* Interruttori e voci: una lista con un filo tra una riga e l'altra. */
+[data-look="nuovo"] .settings-toggle-list,
+[data-look="nuovo"] .settings-note-list { gap: 0; }
+[data-look="nuovo"] .settings-toggle,
+[data-look="nuovo"] .settings-note { padding: 12px 0; border-top: 1px solid var(--border); }
+[data-look="nuovo"] .settings-toggle:first-child,
+[data-look="nuovo"] .settings-note:first-child { border-top: none; padding-top: 2px; }
+[data-look="nuovo"] .settings-toggle-label,
+[data-look="nuovo"] .settings-note-label { font-size: var(--fs-lg); font-weight: 550; }
+[data-look="nuovo"] .settings-toggle-body,
+[data-look="nuovo"] .settings-note-body { font-size: var(--fs-md); color: var(--text-dim); }
+/* Interruttore in stile iOS, un filo più grande. */
+[data-look="nuovo"] .settings-toggle input[type="checkbox"] { width: 44px; height: 26px; background: var(--border-strong); }
+[data-look="nuovo"] .settings-toggle input[type="checkbox"]::before { width: 22px; height: 22px; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+[data-look="nuovo"] .settings-toggle input[type="checkbox"]:checked { background: var(--accent); }
+[data-look="nuovo"] .settings-toggle input[type="checkbox"]:checked::before { transform: translateX(18px); }
+
+/* Campi e pulsanti. */
+[data-look="nuovo"] .settings-field { font-size: var(--fs-md); }
+[data-look="nuovo"] .settings-field input,
+[data-look="nuovo"] .settings-link-input { background: var(--bg-sunken); border-color: var(--border); border-radius: 10px; padding: 10px 12px; }
+[data-look="nuovo"] .settings-form-actions button { background: var(--accent); color: var(--ink); border-radius: 10px; padding: 9px 18px; }
+[data-look="nuovo"] .settings-backup-btn {
+  background: transparent; border-color: var(--border-strong); border-radius: 10px; font-weight: 550;
+}
+[data-look="nuovo"] .settings-backup-btn:hover { border-color: var(--accent); color: var(--text); }
+[data-look="nuovo"] .settings-link-row {
+  background: var(--bg-sunken); border-left-color: var(--accent); border-radius: 12px;
+}
+
+/* ==========================================================================
+   APERTURA E ACCESSO
+   ========================================================================== */
+/* Schermata d'apertura: la stessa scena dell'icona sulla Home del
+   telefono (app/apple-icon.js, "Orizzonte") — JARVIS spaziato, un filo di
+   luce che scorre sotto mentre i dati arrivano, e un'alba ambra che sale
+   dal fondo. Toccare l'icona e vedere l'app aprirsi diventa un gesto solo. */
+[data-look="nuovo"] .app-splash { background: #0b0a09; flex-direction: column; gap: 0; }
+[data-look="nuovo"] .app-splash-glow {
+  position: absolute; left: 50%; bottom: -62vmax; top: auto;
+  width: 140vmax; height: 110vmax; max-width: none; max-height: none;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffe2ae 0%, #f7b24a 12%, rgba(214,120,30,0.6) 26%, rgba(120,62,18,0.3) 44%, rgba(40,24,10,0) 70%);
+  filter: none;
+  animation: splash-dawn 2.8s ease-in-out infinite;
+}
+@keyframes splash-dawn {
+  0%, 100% { opacity: 0.85; transform: translateX(-50%) translateY(0); }
+  50% { opacity: 1; transform: translateX(-50%) translateY(-1.5vmax); }
+}
+[data-look="nuovo"] .app-splash-word {
+  position: relative; margin: -4vh 0 0 0.38em;
+  font-size: 30px; font-weight: 650; letter-spacing: 0.38em; text-transform: uppercase;
+  color: #fbf4ea; animation: none;
+}
+[data-look="nuovo"] .app-splash::after {
+  content: ""; position: relative; width: 56px; height: 2px; margin-top: 18px; border-radius: 2px;
+  background: linear-gradient(90deg, rgba(255,214,150,0), #ffd08a, rgba(255,214,150,0));
+  background-size: 200% 100%;
+  animation: splash-line 1.4s ease-in-out infinite;
+}
+@keyframes splash-line { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-look="nuovo"] .app-splash::after, [data-look="nuovo"] .app-splash-glow { animation: none; }
+}
+
+/* Pagina di accesso: stesso nucleo di luce al centro, scheda più ariosa,
+   campo e pulsante più grandi (si usa quasi sempre da telefono). */
+[data-look="nuovo"] .login-page { background: var(--bg); }
+[data-look="nuovo"] .login-glow {
+  width: 520px; height: 520px;
+  background: radial-gradient(circle, rgba(242,169,59,0.18), rgba(242,169,59,0.05) 45%, transparent 70%);
+}
+[data-look="nuovo"] .login-form {
+  width: min(360px, 90vw);
+  background: color-mix(in srgb, var(--bg-card) 88%, transparent);
+  border-color: var(--border);
+  border-radius: 24px;
+  padding: 40px 28px 28px;
+  gap: 14px;
+  box-shadow: 0 40px 80px -40px rgba(0,0,0,0.9);
+}
+[data-look="nuovo"] .login-ring { width: 84px; height: 84px; margin-bottom: 10px; }
+[data-look="nuovo"] .login-ring-outer { border-top-color: color-mix(in srgb, var(--accent) 70%, transparent); border-right-color: transparent; }
+[data-look="nuovo"] .login-ring-inner { inset: 14px; }
+[data-look="nuovo"] .login-ring::after {
+  inset: 22px;
+  background: radial-gradient(circle, #fffaf0 0%, #ffe9bd 18%, #f7b24a 42%, rgba(242,169,59,0) 72%);
+  filter: none;
+}
+[data-look="nuovo"] .login-brand { font-size: 26px; font-weight: 650; letter-spacing: -0.04em; }
+[data-look="nuovo"] .login-brand svg { display: none; }
+[data-look="nuovo"] .login-hint { font-size: var(--fs-lg); color: var(--text-dim); margin: -8px 0 10px; }
+[data-look="nuovo"] .login-form input {
+  background: var(--bg-sunken); border-color: var(--border); border-radius: 12px;
+  font-size: 16px; padding: 14px 16px;
+}
+[data-look="nuovo"] .login-form button { border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 650; font-family: inherit; }
+
+/* Home: ora un solo capitolo (Oggi) sotto il saluto — a tutta larghezza,
+   le schede in due colonne. */
+@media (min-width: 901px) {
+  [data-look="nuovo"] .home-orbit {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "hero" "oggi";
+    grid-template-rows: auto auto;
+  }
+  [data-look="nuovo"] .home-orbit > .home-chapter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+  [data-look="nuovo"] .home-orbit > .home-chapter > .home-chapter-title { grid-column: 1 / -1; }
+}
+
+/* Le schede dentro il capitolo "Oggi" seguono le sue due colonne, non le
+   larghezze a dodici colonne che hanno di norma. */
+@media (min-width: 901px) {
+  [data-look="nuovo"] .home-orbit > .home-chapter > .card { grid-column: auto; }
+  [data-look="nuovo"] .home-orbit > .home-chapter > #card-daily-planner { grid-column: 1 / -1; }
+}
+
+/* Oggi: le colonne le decide .home-oggi-chapter (globals.css). */
+@media (min-width: 901px) {
+  [data-look="nuovo"] .home-orbit > .home-chapter.home-oggi-chapter { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+}
+
+@media (min-width: 901px) and (max-width: 1200px) {
+  [data-look="nuovo"] .home-orbit > .home-chapter.home-oggi-chapter { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Università: il piano di studio (calendario a 7 colonne) a tutta larghezza — in mezza colonna le parole si spezzavano lettera per lettera */
+[data-look="nuovo"] #screen-universita .pianostudio.card { grid-column: 1 / -1 !important; }

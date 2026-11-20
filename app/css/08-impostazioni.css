@@ -1,0 +1,654 @@
+/* ---------- Impostazioni ---------- */
+/* Le card di questa schermata pesano molto diversamente (Profilo e
+   Jarvis collegati hanno molto contenuto, Aspetto e App pochissimo) — con
+   lo stretch di default della griglia, le card corte si allungavano fino
+   ad altezza della loro vicina di riga, diventando scatole quasi vuote.
+   align-items: start le lascia alte quanto il loro contenuto: lo spazio
+   in più resta nella griglia, non dentro la card. */
+#screen-settings .grid { align-items: start; }
+
+.settings-form { display: flex; flex-direction: column; gap: 12px; }
+/* Nome/Ruolo/Città/Focus in coppie affiancate invece che impilati: la card
+   Profilo era la più alta di tutte solo per questo, trascinandosi dietro
+   Aspetto (in stretch) a fare da riempitivo. Su una riga stretta (mobile,
+   o il pannello a metà larghezza) le coppie tornano a impilarsi da sole. */
+.settings-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+@media (max-width: 480px) {
+  .settings-form-grid { grid-template-columns: 1fr; }
+}
+.settings-field { display: flex; flex-direction: column; gap: 5px; font-size: var(--fs-sm); color: var(--text-dim); }
+.settings-field input {
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text); font-family: inherit; font-size: var(--fs-md); padding: 8px 10px;
+  width: 100%; box-sizing: border-box;
+}
+.settings-field input:focus { outline: none; border-color: var(--accent); }
+.settings-form-actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.settings-form-actions button {
+  appearance: none; border: none; border-radius: 8px; cursor: pointer;
+  background: var(--accent); color: #fff; font-size: var(--fs-md); font-weight: 600;
+  padding: 8px 16px;
+}
+.settings-form-actions button:disabled { opacity: 0.6; cursor: default; }
+.settings-saved { font-size: var(--fs-sm); color: var(--green); }
+
+.settings-note-list { display: flex; flex-direction: column; gap: 14px; }
+.settings-note { display: flex; flex-direction: column; gap: 3px; }
+.settings-note-label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--text); }
+.settings-note-body { font-size: 12.5px; color: var(--text-faint); line-height: 1.5; }
+/* I collegamenti esterni (Supabase, Vercel, le API...) — una .settings-note
+   diventata un link vero, apre in una scheda nuova. */
+a.settings-link-row-external {
+  color: inherit; text-decoration: none; border-radius: 8px; margin: 0 -8px; padding: 6px 8px;
+  transition: background 0.15s;
+}
+a.settings-link-row-external:hover { background: var(--bg-card-hover); }
+a.settings-link-row-external .settings-note-label { display: flex; align-items: center; gap: 5px; }
+.settings-link-external-icon { width: 12px; height: 12px; color: var(--text-faint); flex-shrink: 0; }
+
+.settings-backup-btn {
+  appearance: none; border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
+  background: var(--bg-card-hover); color: var(--text); font-size: var(--fs-md); font-weight: 600;
+  padding: 8px 16px; margin-top: 14px; display: inline-flex; width: fit-content; text-decoration: none;
+}
+.settings-backup-btn:hover { border-color: var(--accent); color: var(--accent); }
+.settings-restore { margin-top: 14px; }
+.settings-restore-pick { cursor: pointer; }
+/* Il file rimane nascosto dentro il <label> (hidden), che fa già da area
+   cliccabile — niente pulsante separato che poi deve aprirlo a mano. */
+.settings-restore-confirm {
+  margin-top: 12px; padding: 14px; border: 1px solid var(--red); border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--red) 8%, var(--bg-sunken)); display: flex; flex-direction: column; gap: 10px;
+}
+.settings-restore-warning { font-size: 12.5px; line-height: 1.5; color: var(--text); margin: 0; }
+.settings-restore-counts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; }
+.settings-restore-counts li { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.settings-restore-actions { display: flex; gap: 8px; margin-top: 2px; }
+.settings-restore-actions .settings-backup-btn { margin-top: 0; }
+.settings-restore-confirm-btn {
+  appearance: none; border: 1px solid var(--red); border-radius: 8px; cursor: pointer;
+  background: var(--red); color: #fff; font-size: var(--fs-md); font-weight: 600; padding: 8px 16px;
+}
+.settings-restore-confirm-btn:hover { filter: brightness(1.1); }
+.settings-restore-done { color: var(--green); }
+.settings-watchlist-form { display: flex; gap: 6px; margin-top: 10px; }
+.settings-watchlist-form input {
+  flex: 1; min-width: 0; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text); font-family: inherit; font-size: 12.5px; padding: 7px 9px;
+}
+.settings-watchlist-form button {
+  appearance: none; border: 1px solid var(--border); background: var(--bg-card-hover); color: var(--text-dim);
+  font-family: inherit; font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: var(--radius-sm); cursor: pointer;
+}
+.settings-watchlist-form button:disabled { opacity: 0.5; cursor: default; }
+.settings-watchlist-items { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+/* Stesso linguaggio di .bar-row: verde acqua per "tieni d'occhio" (un
+   controllo che continua nel tempo), viola per "cercami" (una ricerca
+   fatta una volta sola) — due incarichi diversi, due colori diversi. */
+.settings-watchlist-items li {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+  background: var(--bg-sunken); border-radius: var(--radius-sm); padding: 7px 10px; font-size: 12.5px; color: var(--text);
+  border-left: 3px solid var(--teal);
+}
+.settings-watchlist-items:not(.settings-research-items) > li {
+  background: color-mix(in srgb, var(--teal) 6%, var(--bg-sunken));
+}
+.settings-research-items > li {
+  border-left-color: var(--purple); background: color-mix(in srgb, var(--purple) 6%, var(--bg-sunken));
+}
+.settings-watchlist-item-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+/* Cosa Jarvis sa già di questo incarico, dall'ultimo controllo — fa
+   sentire la voce come qualcosa "in corso", non una riga morta in un
+   elenco. */
+.settings-watchlist-item-summary { font-size: 11.5px; color: var(--text-faint); line-height: 1.4; }
+.settings-research-result { white-space: pre-line; }
+
+.settings-action-form { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.settings-action-form input {
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text); font-family: inherit; font-size: 12.5px; padding: 8px 10px;
+}
+.settings-action-form button {
+  appearance: none; border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
+  background: var(--bg-card-hover); color: var(--text); font-family: inherit; font-size: 12.5px; font-weight: 600;
+  padding: 8px 12px; align-self: flex-start;
+}
+.settings-action-form button:disabled { opacity: 0.5; cursor: default; }
+.settings-action-items { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+/* Stesso linguaggio di .bar-row: arancio in attesa di conferma, verde
+   mandata, rosso non riuscita — lo stato si vede senza leggere il
+   bollino di testo. */
+.settings-action-item {
+  background: var(--bg-sunken); border-radius: var(--radius-sm); padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 8px; border-left: 3px solid var(--orange);
+}
+.settings-action-item-waiting_approval { background: color-mix(in srgb, var(--orange) 6%, var(--bg-sunken)); }
+.settings-action-item-done { border-left-color: var(--green); background: color-mix(in srgb, var(--green) 6%, var(--bg-sunken)); }
+.settings-action-item-failed { border-left-color: var(--red); background: color-mix(in srgb, var(--red) 6%, var(--bg-sunken)); }
+.settings-action-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.settings-action-item-to { font-size: 12px; color: var(--text-dim); font-weight: 600; }
+.settings-action-badge {
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-faint);
+  border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; flex-shrink: 0;
+}
+.settings-action-badge-done { color: var(--green); border-color: var(--green); }
+.settings-action-badge-failed { color: var(--red); border-color: var(--red); }
+/* La bozza per intero, prima del tasto Manda: chi approva deve leggere
+   esattamente quello che sta per partire, non un riassunto. */
+.settings-action-draft {
+  background: var(--bg-sunken-2); border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px;
+}
+.settings-action-subject { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.settings-action-body { font-size: 12px; color: var(--text-dim); white-space: pre-line; line-height: 1.5; }
+.settings-action-buttons { display: flex; gap: 8px; }
+.settings-action-buttons button {
+  appearance: none; border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
+  background: var(--bg-card-hover); color: var(--text-faint); font-family: inherit; font-size: 12px; padding: 6px 12px;
+}
+.settings-action-buttons button:disabled { opacity: 0.5; cursor: default; }
+.settings-action-approve { color: var(--text) !important; border-color: var(--green) !important; }
+.settings-action-approve:hover:not(:disabled) { background: var(--green) !important; color: #06210f !important; }
+
+#card-settings-incarichi .card-head { flex-wrap: wrap; gap: 4px 12px; }
+.settings-incarichi-count { font-family: var(--font-mono); white-space: nowrap; }
+.settings-incarichi-tabs { margin-top: 12px; max-width: 480px; }
+.settings-incarichi-tabs button { font-size: 12px; padding: 7px 6px; }
+.settings-incarichi-pane { margin-top: 14px; }
+
+/* CardIncarichi in versione "grouped" (ScreenIncarichi.js, pagina a sé
+   raggiunta dalla voce "Incarichi" nella colonna laterale) — le tre
+   "specie" tutte visibili insieme, una sotto l'altra con la propria
+   intestazione, invece del cursore a schede: qui lo spazio non manca
+   come nella barra laterale stretta, ha senso vederle tutte a colpo
+   d'occhio invece di doverci cliccare sopra una alla volta. */
+.incarichi-group { display: flex; flex-direction: column; gap: 10px; }
+.incarichi-group-title { font-size: 15px; font-weight: 650; }
+.settings-watchlist-items button {
+  appearance: none; border: none; background: none; color: var(--text-faint); cursor: pointer;
+  min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.settings-watchlist-items button:hover { color: var(--red); }
+.settings-link-input {
+  flex: 1; width: 100%; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+  font-family: inherit; font-size: var(--fs-md); padding: 8px 10px; margin-top: 4px;
+}
+
+.settings-toggle-list { display: flex; flex-direction: column; gap: 14px; }
+.settings-toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; }
+.settings-toggle-label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--text); }
+/* Il pallino "i": un tocco apre la spiegazione della voce accanto a cui
+   sta, invece di tenerla sempre scritta sotto — vedi InfoButton.js. */
+.info-btn-wrap { position: relative; display: inline-flex; }
+.info-btn {
+  width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+  border: 1px solid #5b8fff; background: rgba(91,143,255,0.12); color: #5b8fff;
+  font-size: 10.5px; font-style: italic; font-family: Georgia, serif; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; padding: 0;
+}
+.info-btn:hover, .info-btn[aria-expanded="true"] { background: rgba(91,143,255,0.22); border-color: #5b8fff; }
+.info-popover {
+  position: absolute; z-index: 20; top: calc(100% + 6px); left: 0;
+  width: max-content; max-width: 280px;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  padding: 10px 12px; font-size: var(--fs-sm); font-weight: 400; color: var(--text-faint); line-height: 1.5;
+}
+/* Interruttore a pillola da una <input type="checkbox"> nuda — nessuna
+   libreria, solo :checked che sposta la levetta e cambia lo sfondo. */
+.settings-toggle input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; flex-shrink: 0;
+  width: 38px; height: 22px; border-radius: 999px;
+  background: var(--border); border: none; cursor: pointer;
+  position: relative; transition: background 0.15s;
+}
+.settings-toggle input[type="checkbox"]::before {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: 18px; height: 18px; border-radius: 50%; background: #fff;
+  transition: transform 0.15s;
+}
+.settings-toggle input[type="checkbox"]:checked { background: var(--accent); }
+.settings-toggle input[type="checkbox"]:checked::before { transform: translateX(16px); }
+
+/* Jarvis collegati: una card con più zone (lista, invito, aggancio) — un
+   bordo leggero tra una zona e l'altra invece di un margine isolato,
+   così si legge come sezioni di una cosa sola, non blocchi sparsi. */
+/* Stesso linguaggio di .bar-row: un filo viola, lo stesso di un impegno
+   collegato altrove — un Jarvis collegato o un ristorante registrato sono
+   entrambi "qualcosa di esterno agganciato", non righe neutre. */
+.settings-link-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px 14px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--radius-sm);
+  border-left: 3px solid var(--purple); background: color-mix(in srgb, var(--purple) 5%, var(--bg-sunken));
+}
+.settings-link-row .settings-backup-btn { margin-top: 0; flex-shrink: 0; }
+.settings-link-section {
+  display: flex; flex-direction: column; gap: 10px;
+  padding-top: 14px; margin-top: 4px; border-top: 1px solid var(--border);
+}
+.settings-link-section:first-child { padding-top: 0; margin-top: 0; border-top: none; }
+.settings-pin-input { font-family: var(--font-mono); font-size: var(--fs-2xl); letter-spacing: 3px; }
+/* L'indirizzo e il PIN dell'altra istanza restano impilati (l'indirizzo
+   può essere lungo), ma PIN e pulsante affiancati finché c'è posto —
+   sotto i ~360px vanno anche loro uno sopra l'altro invece di stringersi. */
+.settings-pair-row { display: flex; flex-direction: column; gap: 8px; }
+.settings-pair-inline { display: flex; gap: 8px; flex-wrap: wrap; }
+.settings-pair-inline input { flex: 1 1 160px; min-width: 0; margin-top: 0; }
+.settings-pair-inline button { flex: 0 0 auto; margin-top: 0; }
+
+/* Schermata d'apertura — copre lo scheletro della Home (nome "...",
+   "Striscia di 0 giorni", ora "- -:- -") mentre il profilo vero non è
+   ancora arrivato, così a freddo non si vede per qualche secondo un dato
+   che sembra vero ma è sbagliato. Sfuma via da sola appena arriva
+   (vedi APP_READY_EVENT in page.js), o comunque entro un tetto massimo
+   se qualcosa va storto. */
+.app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  opacity: 1;
+  transition: opacity 0.5s ease;
+  overflow: hidden;
+}
+.app-splash-hidden { opacity: 0; pointer-events: none; }
+/* Lo stesso bagliore ambra dell'anello (vedi jarvis-orb-halo), non l'anello
+   vero — quello costa three.js, qui deve essere leggerissimo e comparire
+   nello stesso istante del primo disegno, prima che qualunque script
+   pesante sia anche solo scaricato. */
+.app-splash-glow {
+  position: absolute;
+  width: 60vh;
+  height: 60vh;
+  max-width: 480px;
+  max-height: 480px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245,158,46,0.32), rgba(245,158,46,0.08) 45%, transparent 72%);
+  filter: blur(50px);
+  animation: app-splash-breathe 2.4s ease-in-out infinite;
+}
+.app-splash-word {
+  position: relative;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  animation: app-splash-word-breathe 2.4s ease-in-out infinite;
+}
+@keyframes app-splash-breathe {
+  0%, 100% { transform: scale(0.92); opacity: 0.8; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+@keyframes app-splash-word-breathe {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-splash-glow, .app-splash-word { animation: none; }
+}
+.settings-error { font-size: var(--fs-sm); color: var(--red); }
+
+/* ---------- Tira giù per aggiornare (components/PullToRefresh.js) ----------
+   Un anello che si disegna man mano che si tira (--ptr-p, da 0 a 1) e
+   gira una volta lasciato oltre la soglia. Fisso sotto la barra in alto,
+   sopra tutto il resto; invisibile a riposo. */
+.ptr {
+  position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 50%;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--bg-card); border: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--accent); z-index: 45; pointer-events: none;
+  opacity: 0; transform: translate(-50%, -48px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.ptr.ptr-visible {
+  opacity: 1;
+  transform: translate(-50%, var(--ptr-y)) rotate(calc(var(--ptr-p) * 200deg));
+}
+.ptr .ptr-arc { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--ptr-p) * 0.85); }
+.ptr .ptr-head { opacity: var(--ptr-p); }
+.ptr.ptr-refreshing { transition: none; }
+.ptr.ptr-refreshing svg { animation: ptr-spin 0.7s linear infinite; }
+.ptr.ptr-refreshing .ptr-arc { stroke-dashoffset: 0.3; }
+.ptr.ptr-refreshing .ptr-head { opacity: 0; }
+@keyframes ptr-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ptr.ptr-refreshing svg { animation-duration: 1.4s; } }
+
+/* ---------- La tua settimana (components/CardSettimana.js) ----------
+   Cinque tessere in griglia: numero grande, etichetta piccola, sotto la
+   differenza colorata (verde = meglio, rosso = peggio, grigio = uguale). */
+#card-settimana .week-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px;
+}
+#card-settimana .week-stat {
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 12px; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  min-width: 0;
+}
+#card-settimana .week-num {
+  font-family: var(--font-mono); font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#card-settimana .week-of { font-size: var(--fs-md); color: var(--text-faint); font-weight: 500; }
+#card-settimana .week-label { font-size: var(--fs-xs); color: var(--text-dim); }
+#card-settimana .week-dots { display: flex; gap: 3px; margin-top: 4px; }
+#card-settimana .week-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+#card-settimana .week-dot.on { background: var(--green); }
+#card-settimana .week-delta { font-family: var(--font-mono); font-size: var(--fs-xs); margin-top: 2px; }
+#card-settimana .week-delta.up { color: var(--green); }
+#card-settimana .week-delta.down { color: var(--red); }
+#card-settimana .week-delta.flat { color: var(--text-faint); }
+
+/* Confronto con un altro periodo (item 56, 68): "un anno fa" o due mesi
+   a scelta — chiuso di default, si apre con un tocco. */
+#card-settimana .week-compare { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+#card-settimana .week-compare-toggle {
+  background: none; border: none; color: var(--text-dim); font-size: var(--fs-xs); cursor: pointer; padding: 0;
+}
+#card-settimana .week-compare-body { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+#card-settimana .week-compare-preset {
+  align-self: flex-start; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 6px 10px; font-size: var(--fs-xs); color: var(--text); cursor: pointer;
+}
+#card-settimana .week-compare-preset:disabled { opacity: 0.5; cursor: not-allowed; }
+#card-settimana .week-compare-months { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#card-settimana .week-compare-input {
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 5px 8px; font-size: var(--fs-xs); color: var(--text); font-family: inherit;
+}
+#card-settimana .week-compare-result { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+
+/* Termine cercato dentro i risultati (TopBar, highlight). */
+.search-mark { background: rgba(91,143,255,0.22); color: var(--accent-text); border-radius: 3px; padding: 0 1px; }
+
+/* Pallino con i task da fare oggi/in ritardo (TopBar, tasksDue): sulla
+   scheda Task della tabbar (telefono) e accanto a "Task" nel menu
+   (desktop). Arancione come le etichette "oggi", non rosso da allarme. */
+.app-tabbar .tab-icon-wrap { position: relative; display: inline-flex; }
+.tab-badge, .nav-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
+  background: var(--orange); color: var(--ink);
+  font-size: 10px; font-weight: 700; line-height: 1; letter-spacing: 0;
+  animation: tab-pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.tab-badge { position: absolute; top: -6px; right: -10px; }
+.nav-badge { margin-left: 6px; vertical-align: 1px; }
+
+/* ---------- Grafico ad area (components/AreaChart.js) ---------- */
+.area-chart { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+.area-chart-readout { display: flex; align-items: baseline; gap: 8px; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-faint); min-height: 18px; }
+.area-chart-readout strong { font-size: var(--fs-lg); color: var(--text); font-weight: 600; }
+.area-chart-readout strong.up { color: var(--green); }
+.area-chart-readout strong.down { color: var(--red); }
+.area-chart-svg { width: 100%; height: 120px; display: block; touch-action: pan-y; cursor: crosshair; overflow: visible; }
+.area-chart-grid { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.area-chart-line {
+  stroke: var(--chart-color); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round;
+  stroke-dasharray: 1; stroke-dashoffset: 0;
+  animation: area-draw 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.area-chart-area { animation: area-fade 1.2s ease both; }
+.area-chart-tick { fill: var(--text-faint); font-size: 11px; font-family: var(--font-mono); }
+.area-chart-cursor { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 3 3; }
+.area-chart-dot { fill: var(--chart-color); stroke: var(--bg-card); stroke-width: 2; }
+.area-chart-dot-last { animation: area-pulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes area-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes area-fade { from { opacity: 0; } 40% { opacity: 0; } to { opacity: 1; } }
+@keyframes area-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.5); } }
+@media (prefers-reduced-motion: reduce) {
+  .area-chart-line, .area-chart-area, .area-chart-dot-last { animation: none; }
+}
+
+/* ---------- Calorie 14 giorni (CardSalute, KcalBars) ---------- */
+.kcal-bars { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.kcal-bars-head { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; }
+.kcal-bars-goal-label { color: var(--text-faint); text-transform: none; letter-spacing: 0; font-family: var(--font-mono); }
+.kcal-bars-plot { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 56px; }
+.kcal-bars-goal { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--border-strong); pointer-events: none; }
+.kcal-bar {
+  flex: 1; min-height: 3px; height: max(3px, var(--h)); border-radius: 3px 3px 1px 1px;
+  background: var(--green); opacity: 0.75;
+  transform-origin: bottom; animation: bar-grow 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.kcal-bar.over { background: var(--orange); }
+.kcal-bar.empty { background: var(--border); opacity: 1; }
+.kcal-bar.today { opacity: 1; box-shadow: 0 0 0 1px var(--bg-card), 0 0 0 2px currentColor; color: var(--green); }
+.kcal-bar.today.over { color: var(--orange); }
+@media (prefers-reduced-motion: reduce) { .kcal-bar { animation: none; } }
+
+/* Prossimi compleanni (ScreenCRM, vista per persona). */
+.crm-birthdays { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.crm-birthdays-label { font-size: var(--fs-xs); color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; margin-right: 4px; }
+.crm-birthday { font-size: var(--fs-sm); padding: 4px 10px; border-radius: 999px; background: var(--bg-sunken); border: 1px solid var(--border); color: var(--text-dim); }
+.crm-birthday.soon { color: var(--orange); border-color: rgba(242,180,49,0.4); }
+.crm-birthday.today { color: var(--ink); background: var(--orange); border-color: var(--orange); font-weight: 700; }
+
+/* Checklist dentro la nota del task (ScreenCRM, checklistItems). */
+.crm-checklist { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.crm-field .crm-check, .crm-check { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); cursor: pointer; padding: 4px 6px; border-radius: 6px; text-transform: none; letter-spacing: 0; color: var(--text); font-weight: 400; }
+.crm-check:hover { background: var(--bg-sunken); }
+.crm-check input { accent-color: var(--green); width: 16px; height: 16px; }
+.crm-check.done span { color: var(--text-faint); text-decoration: line-through; }
+.crm-card .cchecks { font-size: var(--fs-2xs); font-family: var(--font-mono); color: var(--text-dim); }
+.crm-card .cchecks.all { color: var(--green); }
+.crm-card .cdepends {
+  font-size: var(--fs-2xs); color: var(--text-faint); overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; max-width: 160px;
+}
+.crm-card .cdepends.resolved { color: var(--green); }
+.crm-card .ctime { font-size: var(--fs-2xs); font-family: var(--font-mono); color: var(--text-faint); }
+.crm-card .ctag {
+  font-size: var(--fs-2xs); color: var(--accent-text); background: var(--accent-dim);
+  border-radius: 999px; padding: 1px 7px;
+}
+/* Luogo dell'evento (CardCalendario): apre le mappe. */
+#card-calendario .eloc { display: block; font-size: var(--fs-2xs); color: var(--text-faint); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+#card-calendario .eloc:hover { color: var(--accent); }
+/* "Trucchi" in Impostazioni: un promemoria di quello che l'app sa fare. */
+.settings-tips { display: flex; flex-direction: column; gap: 10px; font-size: var(--fs-md); color: var(--text-dim); line-height: 1.55; }
+.settings-tips b { color: var(--text); font-weight: 600; }
+#card-abitudini .hstreak { margin-left: 5px; font-size: var(--fs-2xs); font-family: var(--font-mono); color: var(--orange); }
+/* Su schermi stretti i 14 pallini schiacciavano il nome dell'abitudine
+   ("A…", "Le…"): restano gli ultimi 7 giorni, il nome respira. */
+@media (max-width: 430px) {
+  #card-abitudini .habit-history .hdot:nth-child(-n+7) { display: none; }
+  #card-abitudini .habit-history { margin-left: 4px; }
+  #card-abitudini .habit-row { gap: 8px; padding-left: 10px; padding-right: 8px; }
+  /* Il nome ha la precedenza: i pallini e il contatore si stringono, il
+     nome si tronca solo quando davvero non c'è altro spazio. */
+  #card-abitudini .habit-text { flex: 1 1 auto; min-width: 48px; }
+  #card-abitudini .habit-history { flex-shrink: 1; }
+}
+/* La giornata in una riga, a scheda «Chiudi la giornata» chiusa. */
+.closeday-glance { display: flex; gap: 14px; flex-wrap: wrap; font-size: var(--fs-sm); color: var(--text-dim); font-family: var(--font-mono); }
+.closeday-glance b { color: var(--text); font-weight: 600; }
+/* Un alone morbido che vaga lentamente dietro il saluto: un solo
+   gradiente, opacità bassa, mai sopra il testo. Fermo per chi ha
+   chiesto meno animazioni. */
+#card-welcome { position: relative; overflow: hidden; }
+#card-welcome::before {
+  content: ""; position: absolute; width: 60%; aspect-ratio: 1; border-radius: 50%;
+  top: -30%; right: -20%; pointer-events: none; z-index: 0;
+  background: radial-gradient(circle, rgba(91,143,255,0.18), rgba(180,126,245,0.10) 45%, transparent 70%);
+  animation: welcome-drift 18s ease-in-out infinite alternate;
+}
+#card-welcome > * { position: relative; z-index: 1; }
+@keyframes welcome-drift {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(-25%, 35%) scale(1.15); }
+}
+@media (prefers-reduced-motion: reduce) { #card-welcome::before { animation: none; } }
+/* Classifica (CardSport): prime posizioni, la propria squadra evidenziata. */
+.sport-table-rows { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
+.sport-table-row { display: grid; grid-template-columns: 22px 1fr 32px 40px 36px; gap: 6px; align-items: center; font-size: var(--fs-sm); padding: 5px 8px; border-radius: 6px; color: var(--text-dim); }
+.sport-table-row.mine { background: var(--accent-dim); color: var(--accent-text); font-weight: 600; }
+.sport-table-rank { font-family: var(--font-mono); color: var(--text-faint); }
+.sport-table-team { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sport-table-num { font-family: var(--font-mono); text-align: right; }
+.sport-table-pts { color: var(--text); }
+.sport-table-legend { font-size: var(--fs-2xs); color: var(--text-faint); padding: 4px 8px 0; }
+/* Scheda F1 (CardF1.js) — testata con logo grande su sfondo del colore
+   della livrea, invece della riga di solo testo riusata da Sport: la
+   scuderia è l'informazione più importante della scheda, deve pesare a
+   colpo d'occhio come un'intestazione, non stare in fila con il resto. */
+#card-f1 .f1-hero {
+  display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--f1-color) 14%, var(--bg-sunken));
+  border: 1px solid color-mix(in srgb, var(--f1-color) 30%, transparent);
+}
+#card-f1 .f1-logo-badge {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 40px; height: 40px; border-radius: 10px; padding: 6px;
+}
+#card-f1 .f1-logo-badge img { width: 100%; height: 100%; object-fit: contain; }
+#card-f1 .f1-hero-info { min-width: 0; flex: 1; }
+#card-f1 .f1-team-name { font-size: var(--fs-md); font-weight: 700; }
+#card-f1 .f1-team-drivers { font-size: var(--fs-xs); color: var(--text-dim); }
+#card-f1 .f1-standing-pill {
+  flex-shrink: 0; font-size: var(--fs-2xs); font-weight: 700; color: var(--text);
+  border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; white-space: nowrap;
+}
+#card-f1 .f1-next-race {
+  display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px;
+  background: var(--bg-sunken); border-radius: var(--radius-sm);
+}
+#card-f1 .f1-next-race-flag { font-size: 20px; flex-shrink: 0; }
+#card-f1 .f1-next-race-info { min-width: 0; flex: 1; }
+#card-f1 .f1-next-race-name { font-size: var(--fs-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#card-f1 .f1-next-race-circuit { font-size: var(--fs-2xs); color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#card-f1 .f1-next-race-date { text-align: right; flex-shrink: 0; }
+#card-f1 .f1-next-race-day { font-size: var(--fs-md); font-weight: 700; font-family: var(--font-mono); color: var(--text); }
+#card-f1 .f1-next-race-rel { font-size: var(--fs-xs); font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 3px; }
+#card-f1 .f1-podium-label { display: block; font-size: var(--fs-2xs); color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 12px; }
+#card-f1 .f1-podium { display: flex; gap: 6px; margin-top: 6px; }
+#card-f1 .f1-podium-chip {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: color-mix(in srgb, var(--f1-podium-color) 10%, var(--bg-sunken));
+  border-bottom: 2px solid var(--f1-podium-color);
+  border-radius: var(--radius-sm); padding: 8px 4px;
+}
+#card-f1 .f1-podium-medal { font-size: 16px; }
+#card-f1 .f1-podium-driver { font-size: var(--fs-2xs); color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+#card-spese .expense-vs { display: block; font-size: var(--fs-2xs); font-family: var(--font-mono); margin-top: 2px; }
+#card-spese .expense-vs.up { color: var(--red); }
+#card-spese .expense-vs.down { color: var(--green); }
+#capture-bar .answer-actions { margin-top: 10px; display: flex; justify-content: flex-end; }
+#capture-bar .answer-actions button { appearance: none; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text-dim); border-radius: 999px; padding: 4px 10px; font-family: inherit; font-size: var(--fs-xs); cursor: pointer; }
+#capture-bar .answer-actions button:hover { color: var(--text); border-color: var(--border-strong); }
+#card-nutrizione .kcal-text { flex-wrap: wrap; }
+#card-nutrizione .kcal-left { display: block; flex-basis: 100%; font-size: var(--fs-xs); color: var(--text-faint); font-family: var(--font-mono); margin-top: -4px; }
+#card-nutrizione .kcal-left.over { color: var(--orange); }
+/* Spese per reparto del mese (CardSpese + lib/expenseCategories.js). */
+#card-spese .expense-cats-toggle { appearance: none; border: none; background: transparent; color: var(--text-dim); font-family: inherit; font-size: var(--fs-sm); cursor: pointer; padding: 2px 0; text-align: left; }
+#card-spese .expense-cats-toggle:hover { color: var(--text); }
+#card-spese .expense-cats-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+#card-spese .expense-cat { display: grid; grid-template-columns: minmax(0, 1fr) 1fr auto; gap: 8px; align-items: center; font-size: var(--fs-sm); color: var(--text-dim); }
+#card-spese .expense-cat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#card-spese .expense-cat-bar { height: 6px; border-radius: 999px; background: var(--bg-sunken-2); overflow: hidden; }
+#card-spese .expense-cat-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+#card-spese .expense-cat-total { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text); white-space: nowrap; }
+#card-spese .expense-cat-total-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+#card-spese .expense-cat-vs { font-size: var(--fs-xs); font-family: var(--font-mono); color: var(--text-faint); white-space: nowrap; }
+#card-spese .expense-cat-vs.up { color: var(--red); }
+#card-spese .expense-cat-vs.down { color: var(--green); }
+#card-spese .expense-payment-methods { display: flex; gap: 14px; flex-wrap: wrap; font-size: var(--fs-sm); color: var(--text-dim); margin-top: 4px; }
+#card-spese .expense-payment-method { font-family: var(--font-mono); }
+/* Obiettivo di risparmio: quanto manca, e verde quando è raggiunto. */
+#card-obiettivi .goal-savings-left { color: var(--text-faint); }
+#card-obiettivi .goal-savings-done { color: var(--green); font-weight: 600; }
+#card-obiettivi .goal-row.savings.done .goal-savings-fill { background: var(--green); }
+/* Avanzamento di un progetto (ScreenCRM, vista per progetto). */
+.project-bar { display: block; height: 4px; border-radius: 999px; background: var(--bg-sunken-2); overflow: hidden; margin-top: 6px; max-width: 320px; }
+.project-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.project-bar.done > span { background: var(--green); }
+.crm-card .crecurrence { font-size: var(--fs-2xs); color: var(--teal); }
+.crm-card .cskip {
+  appearance: none; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text-faint);
+  border-radius: 999px; font-size: var(--fs-2xs); padding: 1px 7px; cursor: pointer; flex-shrink: 0;
+}
+.crm-card .cskip:hover { color: var(--text); border-color: var(--accent); }
+/* Filtro locale delle note (ScreenReview). */
+.review-filter { background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 999px; color: var(--text); font-family: inherit; font-size: var(--fs-sm); padding: 5px 12px; outline: none; width: min(180px, 45%); }
+.review-filter:focus { border-color: var(--accent); }
+.review-filter::placeholder { color: var(--text-faint); }
+/* Strisciata di forma (CardSport, recent): ultime cinque partite. */
+.sport-form { display: flex; align-items: center; gap: 10px; }
+.sport-form-label { font-size: var(--fs-xs); color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.06em; }
+.sport-form-dots { display: inline-flex; gap: 4px; }
+.sport-form-dot { width: 20px; height: 20px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: var(--fs-2xs); font-weight: 700; }
+.sport-form-dot.win { background: rgba(70,209,137,0.18); color: var(--green); }
+.sport-form-dot.loss { background: rgba(242,104,94,0.18); color: var(--red); }
+.sport-form-dot.draw { background: var(--bg-sunken); color: var(--text-dim); }
+/* Striscia «senza rete» (components/OfflineBanner.js). */
+.offline-banner {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 60;
+  background: var(--orange); color: var(--ink);
+  font-size: var(--fs-sm); font-weight: 600; text-align: center;
+  padding: calc(6px + env(safe-area-inset-top)) 14px 6px;
+  animation: slide-from-top 0.25s ease;
+}
+@keyframes slide-from-top { from { transform: translateY(-100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .offline-banner { animation: none; } }
+/* Solo per UsageQuotaBanner, che va chiuso a mano (non sparisce da solo). */
+.offline-banner-close {
+  background: none; border: none; color: inherit; font-weight: 700;
+  margin-left: 10px; padding: 0 4px; cursor: pointer; vertical-align: middle;
+}
+/* Risultato scelto con le frecce (TopBar). */
+.search-result.active { background: var(--accent-dim); }
+/* Medicina già presa: la riga si spegne come una voce barrata. */
+:is(#card-salute, .dieta-spesa) .diet-medicine.taken > span { color: var(--text-faint); }
+#card-chiudi-giornata .closeday-move-all { align-self: flex-start; margin-top: 2px; }
+#card-spese .expense-pace { display: block; font-size: var(--fs-2xs); color: var(--text-faint); font-family: var(--font-mono); margin-top: 2px; }
+:is(#card-salute, .dieta-spesa) .shopping-hide-done { align-self: flex-start; }
+
+/* Scheletro di caricamento — al posto di "Carico…" e del vuoto bianco:
+   barre grigie della forma del contenuto che sta arrivando. */
+.skel {
+  background: linear-gradient(90deg, var(--bg-sunken) 25%, var(--bg-sunken-2) 50%, var(--bg-sunken) 75%);
+  background-size: 400% 100%;
+  animation: skel-shimmer 1.4s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+}
+.skel-row { height: 34px; margin-bottom: 6px; }
+.skel-row:last-child { margin-bottom: 0; opacity: 0.55; }
+@keyframes skel-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel { animation: none; }
+}
+
+/* Vista senza niente da mostrare: il messaggio e il modo per uscirne. */
+.crm-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.crm-empty-btn {
+  background: var(--bg-sunken-2); border: 1px solid var(--border); color: var(--text);
+  border-radius: 999px; padding: 6px 14px; font-family: inherit; font-size: 12.5px; cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.crm-empty-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Tema chiaro: l'anello è fatto di filamenti dorati luminosi, pensati per
+   il nero — su una pagina chiara sparisce e al suo posto resta un buco.
+   Un disco scuro dietro (solo nel tema chiaro) glielo restituisce come
+   oggetto voluto, un piccolo cielo notturno dentro la pagina chiara. */
+:root[data-theme="light"] .jarvis-orb::before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0d0f14 56%, rgba(13, 15, 20, 0) 74%);
+}
+:root[data-theme="light"] .jarvis-orb-halo {
+  background: radial-gradient(circle, rgba(245,158,46,0.22), rgba(245,158,46,0.07) 45%, transparent 72%);
+}
+:root[data-theme="light"] .jarvis-orb-mobile-wrap::before {
+  background: radial-gradient(circle, rgba(245,158,46,0.10), rgba(245,158,46,0.03) 45%, transparent 72%);
+}
+

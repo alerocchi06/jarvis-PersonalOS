@@ -1,0 +1,124 @@
+/* Corpo rifatta: riquadri "come sei oggi" cliccabili e sezioni a tab (components/ScreenCorpo.js) */
+[data-look="nuovo"] .corpo-riquadri { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 26px; }
+[data-look="nuovo"] .corpo-riquadri .rq { min-height: 168px; }
+[data-look="nuovo"] .corpo-riquadri button.rq-btn { text-align: left; font: inherit; color: inherit; border: 0; cursor: pointer; transition: transform 0.15s ease, background 0.15s ease; }
+[data-look="nuovo"] .corpo-riquadri button.rq-btn:hover { background: var(--bg-card-hover); }
+[data-look="nuovo"] .corpo-riquadri button.rq-btn:active { transform: scale(0.985); }
+[data-look="nuovo"] .corpo-riquadri button.rq-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[data-look="nuovo"] .corpo-riquadri .rq-corpo-kcal { grid-column: auto; }
+[data-look="nuovo"] .corpo-riquadri .rq-corpo-abit { display: none; }
+@media (max-width: 900px) { [data-look="nuovo"] .corpo-riquadri { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { [data-look="nuovo"] .corpo-riquadri { gap: 10px; } [data-look="nuovo"] .corpo-riquadri .rq { min-height: 150px; } }
+
+
+/* Il cruscotto: andamenti a 14 giorni (components/CorpoAndamento.js) e schede più dense nelle sezioni di Corpo */
+[data-look="nuovo"] .cr-riga { grid-column: 1 / -1; }
+[data-look="nuovo"] .cr-griglia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1000px) { [data-look="nuovo"] .cr-griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { [data-look="nuovo"] .cr-griglia { grid-template-columns: 1fr; gap: 10px; } }
+[data-look="nuovo"] .cr-card { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 14px; border-radius: 18px; background: var(--bg-card); box-shadow: 0 1px 2px rgba(0,0,0,0.12); min-width: 0; }
+[data-look="nuovo"] .cr-titolo { font-size: 12.5px; font-weight: 600; color: var(--text-dim); letter-spacing: 0.01em; }
+[data-look="nuovo"] .cr-num { font-family: var(--font-display); font-size: 30px; letter-spacing: -0.02em; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-look="nuovo"] .cr-num small { font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; letter-spacing: 0; color: var(--text-dim); }
+[data-look="nuovo"] .cr-nota { font-size: 12.5px; line-height: 1.4; color: var(--text-dim); }
+[data-look="nuovo"] .cr-barre { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 76px; padding-top: 4px; }
+[data-look="nuovo"] .cr-barra { flex: 1; min-width: 0; border-radius: 4px 4px 2px 2px; background: var(--accent); opacity: 0.85; }
+[data-look="nuovo"] .cr-barra.vuota { background: var(--border); opacity: 1; }
+[data-look="nuovo"] .cr-barra.att { background: var(--orange); }
+[data-look="nuovo"] .cr-barra.oggi { opacity: 1; outline: 1.5px solid var(--text-dim); outline-offset: 1px; }
+[data-look="nuovo"] .cr-soglia { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--text-faint); pointer-events: none; z-index: 1; }
+[data-look="nuovo"] .cr-linea { display: flex; align-items: center; min-height: 56px; }
+[data-look="nuovo"] .cr-linea .sparkline { width: 100%; height: auto; color: var(--accent); }
+
+/* schede più dense nelle sezioni: un po' meno spazio, titoli più sobri */
+[data-look="nuovo"] .corpo-grid { gap: 14px; }
+[data-look="nuovo"] .corpo-grid > .card { padding: 18px 20px; border-radius: 18px; }
+[data-look="nuovo"] .corpo-grid > .card .card-title { font-size: 14.5px; }
+
+[data-look="nuovo"] .corpo-grid > #card-salute.salute-peso { grid-column: span 6; }
+[data-look="nuovo"] .corpo-grid > #card-salute.salute-cibo { grid-column: 1 / -1; }
+@media (max-width: 900px) { [data-look="nuovo"] .corpo-grid > #card-watch, [data-look="nuovo"] .corpo-grid > #card-salute.salute-peso { grid-column: 1 / -1; } }
+
+/* Recupero compatta: Sonno e Dal Watch a mezza larghezza, Peso largo con l'obiettivo dentro */
+[data-look="nuovo"] .corpo-grid > #card-sonno { grid-column: span 6; }
+[data-look="nuovo"] .sonno-corpo { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+[data-look="nuovo"] .sonno-ultima b { font-size: clamp(30px, 3vw, 40px); }
+[data-look="nuovo"] .sonno-barre { height: 64px; gap: 4px; }
+[data-look="nuovo"] .sonno-legami { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+[data-look="nuovo"] .sonno-legami li { background: var(--bg-sunken); border-radius: 12px; padding: 9px 13px; font-size: 13px; line-height: 1.4; }
+[data-look="nuovo"] .sonno-legami li em { display: block; margin-top: 2px; font-style: normal; font-size: 11.5px; color: var(--text-dim); }
+[data-look="nuovo"] .watch-metrica { padding: 12px 14px; border-radius: 14px; }
+[data-look="nuovo"] .watch-metrica b { font-size: clamp(26px, 2.4vw, 34px); }
+[data-look="nuovo"] .corpo-grid > #card-salute.salute-peso { grid-column: 1 / -1; }
+[data-look="nuovo"] .obiettivo-peso.incorporato { margin-top: 10px; }
+[data-look="nuovo"] .ob-senza { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+[data-look="nuovo"] .ob-senza > .privacy-sensitive { align-self: stretch; }
+[data-look="nuovo"] .ob-imposta { height: 38px; padding: 0 16px; border-radius: 12px; border: 1px dashed var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+[data-look="nuovo"] .ob-imposta:hover { background: var(--bg-sunken); }
+[data-look="nuovo"] .obiettivo-peso.incorporato [hidden] { display: none; }
+@media (max-width: 900px) { [data-look="nuovo"] .corpo-grid > #card-sonno { grid-column: 1 / -1; } }
+
+/* Cibo: Nutrizione a tutta larghezza. Panoramica: i grafici a sinistra (due per riga) e le abitudini a destra, a tutta altezza */
+[data-look="nuovo"] .corpo-grid > #card-nutrizione { grid-column: 1 / -1; }
+
+/* Contrasto in tutta Corpo (nov 2026): i riquadri DENTRO una scheda erano più scuri della scheda stessa e quasi dello sfondo, e non si
+   distinguevano. Dentro Corpo il "fondo incassato" diventa un gradino più chiaro della scheda, come negli altri punti dell'app. */
+[data-look="nuovo"] #screen-corpo { --bg-sunken: var(--bg-card-hover); }
+[data-look="nuovo"] .cr-pochi { margin: 14px 0 6px; font-size: 13.5px; color: var(--text-dim); }
+
+/* aree di tocco di almeno 40 px nelle ultime cose di Corpo rimaste piccole: l'obiettivo di kcal sottolineato e "Mostra storico" (l'area cresce
+   con un margine negativo: l'impaginazione non si muove), i tasti − e + e il periodo dei muscoli della Palestra */
+@media (pointer: coarse) {
+  [data-look="nuovo"] #screen-corpo .cb-obiettivo { padding-block: 11px; margin-block: -11px; }
+  [data-look="nuovo"] #screen-corpo .health-history-toggle { min-height: 40px; display: inline-flex; align-items: center; }
+  [data-look="nuovo"] #screen-corpo .pal2-obiettivo button { width: 40px; height: 40px; }
+  [data-look="nuovo"] #screen-corpo .pal2-fin button { min-height: 40px; }
+}
+
+/* Corpo rifatta da capo (nov 2026): pagina di apertura con i riquadri e gli andamenti; ogni riquadro apre la sua pagina con il tasto indietro. */
+[data-look="nuovo"] .corpo-riquadri .rq-btn { position: relative; }
+[data-look="nuovo"] .rq-vai { position: absolute; top: 12px; right: 14px; font-size: 22px; line-height: 1; color: var(--text-dim); }
+[data-look="nuovo"] .corpo-sez { margin-top: 28px; }
+[data-look="nuovo"] .corpo-sez-h { margin: 0 0 12px; font-size: 20px; font-weight: 750; letter-spacing: -0.01em; }
+[data-look="nuovo"] .sonno-pochi { margin: 10px 0 0; font-size: 13.5px; align-self: center; }
+
+/* il peso da mandare al medico, con la sua etichetta (prima era un numero senza spiegazione accanto al tasto) */
+[data-look="nuovo"] #card-salute .whatsapp-peso { align-items: flex-end; gap: 10px; }
+[data-look="nuovo"] #card-salute .whatsapp-peso-campo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+[data-look="nuovo"] #card-salute .whatsapp-peso-campo span { font-size: 12.5px; font-weight: 600; color: var(--text-dim); }
+[data-look="nuovo"] #card-salute .whatsapp-peso input, [data-look="nuovo"] #card-salute .whatsapp-peso button { min-height: 44px; }
+
+/* Le linguette fisse di Corpo (terza versione): restano sotto la barra in alto dell'app mentre si scorre, un tocco cambia vista. */
+[data-look="nuovo"] .corpo-linguette { position: sticky; top: var(--topbar-h, 55px); z-index: 15; display: flex; gap: 6px; justify-content: space-between; padding: 10px 0 12px; margin: 0 0 8px; overflow-x: auto; scrollbar-width: none; background: var(--bg); }
+[data-look="nuovo"] .corpo-linguette::-webkit-scrollbar { display: none; }
+[data-look="nuovo"] .corpo-linguette button { flex: none; min-height: 44px; padding: 0 13px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-card); color: var(--text-dim); font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
+[data-look="nuovo"] .corpo-linguette button.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+/* da 901 px in su la barra in alto diventa la colonna a sinistra (non c'è più una barra sopra): le linguette si attaccano al bordo alto */
+@media (min-width: 901px) { [data-look="nuovo"] .corpo-linguette { top: 0; justify-content: flex-start; gap: 10px; } [data-look="nuovo"] .corpo-linguette button { padding: 0 20px; } }
+
+/* Peso e Sonno rivisti (nov 2026). Peso: il numero in grande, poi grafico e obiettivo, e in fondo l'invio al medico (azione secondaria).
+   Sonno: stanotte in grande con "sopra/sotto le 7 ore", battito e HRV affiancati. Niente scheda esterna: ogni blocco ha la sua superficie. */
+[data-look="nuovo"] #screen-corpo #card-salute.salute-peso, [data-look="nuovo"] #screen-corpo #card-sonno, [data-look="nuovo"] #screen-corpo #card-watch { background: transparent; border: 0; box-shadow: none; padding: 0; gap: 14px; }
+[data-look="nuovo"] #screen-corpo #card-sonno .card-head, [data-look="nuovo"] #screen-corpo #card-watch .card-head { margin-bottom: 0; }
+[data-look="nuovo"] #screen-corpo #card-sonno .card-title, [data-look="nuovo"] #screen-corpo #card-watch .card-title { font-size: 20px; font-weight: 750; letter-spacing: -0.01em; }
+
+[data-look="nuovo"] .peso-hero { order: -2; display: flex; flex-direction: column; gap: 2px; padding: 18px 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; }
+[data-look="nuovo"] .peso-hero b { font-size: 46px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .peso-hero b small { font-size: 17px; font-weight: 600; color: var(--text-dim); letter-spacing: 0; }
+[data-look="nuovo"] .peso-hero span { font-size: 13.5px; color: var(--text-dim); }
+[data-look="nuovo"] #card-salute.salute-peso > .card-head { order: -1; margin: 4px 0 -4px; }
+[data-look="nuovo"] #card-salute.salute-peso .obiettivo-peso.incorporato { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 16px; }
+[data-look="nuovo"] #card-salute.salute-peso .whatsapp-peso { order: 5; background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 14px 16px 16px; }
+[data-look="nuovo"] #card-salute.salute-peso .whatsapp-error { order: 5; }
+
+[data-look="nuovo"] #screen-corpo .sonno-corpo { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 18px 16px; }
+[data-look="nuovo"] #screen-corpo .sonno-ultima { flex-wrap: wrap; }
+[data-look="nuovo"] .sonno-stato { align-self: center; padding: 5px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 650; }
+[data-look="nuovo"] .sonno-stato.ok { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); }
+[data-look="nuovo"] .sonno-stato.corta { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--orange); }
+[data-look="nuovo"] #screen-corpo .sonno-legami li, [data-look="nuovo"] #screen-corpo .sonno-nota { background: var(--bg-card); border: 1px solid var(--border); }
+[data-look="nuovo"] #screen-corpo .sonno-nota { display: block; padding: 12px 14px; border-radius: 16px; font-size: 13.5px; }
+[data-look="nuovo"] #screen-corpo .watch-metriche { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+[data-look="nuovo"] #screen-corpo .watch-metrica { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 14px; min-width: 0; }
+/* la linea del battito/HRV si adatta alla larghezza del riquadro (sul telefono usciva dal bordo) */
+[data-look="nuovo"] #screen-corpo .watch-metrica svg { display: block; width: 100%; max-width: 100%; height: 30px; margin-top: 6px; }

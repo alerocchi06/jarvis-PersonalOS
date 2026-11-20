@@ -1,0 +1,29 @@
+{
+  "profile": {
+    "name": "Demo",
+    "role": "",
+    "city": "",
+    "focus": "",
+    "habits": [
+      { "id": "allenamento", "name": "Allenamento", "type": "check" },
+      { "id": "lettura", "name": "Lettura", "type": "check" },
+      { "id": "acqua", "name": "Acqua", "type": "counter", "goal": 8 }
+    ],
+    "calorieGoal": 2200
+  },
+  "goals": {
+    "week": [],
+    "month": []
+  },
+  "tasks": [],
+  "people": [],
+  "captures": [],
+  "memory": [],
+  "registry": [],
+  "dailyLogs": {},
+  "finance": {
+    "snapshots": []
+  },
+  "debts": [],
+  "expenses": []
+}

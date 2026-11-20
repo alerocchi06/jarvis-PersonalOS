@@ -1,0 +1,35 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/morning-briefing",
+      "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/reminders?slot=colazione",
+      "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/reminders?slot=spuntinoMattina",
+      "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/reminders?slot=pranzo",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/reminders?slot=spuntinoPomeriggio",
+      "schedule": "0 15 * * *"
+    },
+    {
+      "path": "/api/cron/reminders?slot=cena",
+      "schedule": "0 19 * * *"
+    },
+    {
+      "path": "/api/cron/watchlist",
+      "schedule": "0 8 * * *"
+    }
+  ],
+  "regions": [
+    "fra1"
+  ]
+}

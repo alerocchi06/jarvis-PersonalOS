@@ -1,0 +1,242 @@
+/* La schermata Corpo, rifatta (6 nov 2026): la frase del giorno, quattro riquadri (peso, passi, calorie, abitudini con
+   l'acqua), poi le schede complete. Stesso linguaggio della Home — vedi components/CorpoTesta.js. */
+[data-look="nuovo"] .corpo-testa { margin: 4px 0 28px; max-width: 980px; }
+[data-look="nuovo"] .corpo-riquadri { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 36px; }
+[data-look="nuovo"] .corpo-riquadri .rq { min-height: 200px; }
+[data-look="nuovo"] .corpo-riquadri .rq:nth-child(1) { animation-delay: 0s; }
+[data-look="nuovo"] .corpo-riquadri .rq-grande small { font-size: 0.42em; font-weight: 600; letter-spacing: 0; margin-left: 4px; color: var(--text-dim); }
+[data-look="nuovo"] .corpo-riquadri .rq svg[class*="spark"], [data-look="nuovo"] .corpo-riquadri .rq .sparkline { margin-top: 2px; color: var(--accent); }
+[data-look="nuovo"] .corpo-barra { align-self: stretch; height: 10px; border-radius: 99px; background: var(--bg-sunken-2); overflow: hidden; }
+[data-look="nuovo"] .corpo-barra i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+[data-look="nuovo"] .corpo-barra i.oltre { background: var(--red); }
+/* sotto: Nutrizione (più lunga) a sinistra, Salute a destra, ognuna alta quanto il suo contenuto */
+@media (min-width: 901px) {
+  [data-look="nuovo"] .corpo-grid { align-items: start; }
+  [data-look="nuovo"] .corpo-grid > #card-nutrizione { grid-column: span 7; }
+  [data-look="nuovo"] .corpo-grid > #card-salute { grid-column: span 5; }
+}
+@media (max-width: 1100px) { [data-look="nuovo"] .corpo-riquadri { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { [data-look="nuovo"] .corpo-riquadri { gap: 12px; margin-bottom: 28px; } [data-look="nuovo"] .corpo-riquadri .rq { min-height: 170px; } }
+
+/* Palestra (6 nov 2026): esercizi recenti da toccare, modulo con etichette, a destra oggi e il peso nel tempo. */
+[data-look="nuovo"] .corpo-grid > #card-palestra { grid-column: 1 / -1; }
+[data-look="nuovo"] .pal-corpo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+[data-look="nuovo"] .pal-sx, [data-look="nuovo"] .pal-dx { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+[data-look="nuovo"] .pal-recenti { display: flex; flex-wrap: wrap; gap: 8px; }
+[data-look="nuovo"] .pal-chip { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 9px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text); cursor: pointer; text-align: left; font: inherit; transition: border-color 0.15s, background 0.15s; }
+[data-look="nuovo"] .pal-chip b { font-size: 13px; font-weight: 650; }
+[data-look="nuovo"] .pal-chip span { font-size: 11.5px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .pal-chip:hover { border-color: var(--accent); }
+[data-look="nuovo"] .pal-chip.on { border-color: var(--accent); background: var(--accent-soft, var(--bg-sunken)); }
+[data-look="nuovo"] .pal-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 10px; align-items: end; }
+[data-look="nuovo"] .pal-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+[data-look="nuovo"] .pal-campo span { font-size: 12px; color: var(--text-dim); }
+[data-look="nuovo"] .pal-nome { grid-column: 1 / -1; }
+[data-look="nuovo"] .pal-campo input { width: 100%; }
+[data-look="nuovo"] .pal-aggiungi { height: 40px; padding: 0 18px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent, #fff); font: inherit; font-weight: 650; cursor: pointer; }
+[data-look="nuovo"] .pal-aggiungi:disabled { opacity: 0.4; cursor: default; }
+[data-look="nuovo"] .pal-ultima { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--text-dim); }
+[data-look="nuovo"] .pal-ultima b { color: var(--text); font-weight: 650; }
+[data-look="nuovo"] .pal-ripeti { padding: 8px 14px; border-radius: 12px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+[data-look="nuovo"] .pal-ripeti:hover { background: var(--accent); color: var(--on-accent, #fff); }
+[data-look="nuovo"] .pal-titolo { display: block; font-size: 13px; font-weight: 650; margin-bottom: 8px; }
+[data-look="nuovo"] .pal-titolo em { font-style: normal; font-weight: 500; color: var(--text-dim); }
+[data-look="nuovo"] .pal-oggi ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+[data-look="nuovo"] .pal-oggi li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 12px; background: var(--bg-sunken); font-size: 13.5px; }
+[data-look="nuovo"] .pal-oggi li em { font-style: normal; color: var(--text-dim); margin-left: 10px; font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .pal-togli { width: 36px; height: 36px; border-radius: 99px; border: 0; background: transparent; color: var(--text-dim); font-size: 18px; line-height: 1; cursor: pointer; }
+[data-look="nuovo"] .pal-togli:hover { color: var(--red); }
+[data-look="nuovo"] .pal-vuoto { font-size: 12.5px; }
+@media (max-width: 900px) { [data-look="nuovo"] .pal-corpo { grid-template-columns: minmax(0, 1fr); gap: 22px; } }
+[data-look="nuovo"] .pal-campo input { height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-sunken); color: var(--text); font-size: 14px; font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .pal-campo input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* con i dati veri "120,6 kg" andava a capo: numero e unità restano sulla stessa riga, il numero un po' più piccolo */
+[data-look="nuovo"] .corpo-riquadri .rq-grande { font-size: clamp(34px, 3.5vw, 52px); white-space: nowrap; }
+
+/* su telefono la scheda Abitudini completa è già qui sotto (la Home non la mostra): il riquadro delle abitudini non serve, e le calorie occupano tutta la riga */
+@media (max-width: 900px) {
+  [data-look="nuovo"] .corpo-riquadri .rq-corpo-abit { display: none; }
+  [data-look="nuovo"] .corpo-riquadri .rq-corpo-kcal { grid-column: span 2; }
+}
+
+/* Sonno (nov 2026): l'ultima notte, le ultime due settimane a barre e il modulo a sinistra; a destra i legami coi tuoi dati */
+[data-look="nuovo"] .corpo-grid > #card-sonno { grid-column: 1 / -1; }
+[data-look="nuovo"] .sonno-corpo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+[data-look="nuovo"] .sonno-sx, [data-look="nuovo"] .sonno-dx { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+[data-look="nuovo"] .sonno-ultima { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+[data-look="nuovo"] .sonno-ultima b { font-family: var(--font-display); font-size: clamp(40px, 4.4vw, 60px); font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+[data-look="nuovo"] .sonno-ultima b small { font-size: 0.34em; font-weight: 600; letter-spacing: 0; color: var(--text-dim); margin-left: 4px; }
+[data-look="nuovo"] .sonno-ultima span { font-size: 14px; color: var(--text-dim); }
+[data-look="nuovo"] .sonno-barre { position: relative; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); align-items: end; gap: 6px; height: 96px; }
+[data-look="nuovo"] .sonno-barra { display: block; border-radius: 6px 6px 3px 3px; background: var(--accent); min-height: 4px; }
+[data-look="nuovo"] .sonno-barra.corta { background: var(--orange); }
+[data-look="nuovo"] .sonno-barra.vuota { background: var(--bg-sunken-2); }
+[data-look="nuovo"] .sonno-linea { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--border-strong); pointer-events: none; }
+[data-look="nuovo"] .sonno-form { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+[data-look="nuovo"] .sonno-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-dim); }
+[data-look="nuovo"] .sonno-form input { width: 140px; height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-sunken); color: var(--text); font-size: 14px; }
+[data-look="nuovo"] .sonno-form button { height: 40px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--accent); color: var(--ink); font: inherit; font-weight: 650; cursor: pointer; }
+[data-look="nuovo"] .sonno-form button:disabled { opacity: 0.4; cursor: default; }
+[data-look="nuovo"] .sonno-titolo { font-size: 13px; font-weight: 650; }
+[data-look="nuovo"] .sonno-dx ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+[data-look="nuovo"] .sonno-dx li { background: var(--bg-sunken); border-radius: 14px; padding: 12px 16px; font-size: 14px; line-height: 1.45; }
+[data-look="nuovo"] .sonno-dx li em { display: block; margin-top: 4px; font-style: normal; font-size: 12px; color: var(--text-dim); }
+[data-look="nuovo"] .sonno-nota { font-size: 12.5px; line-height: 1.5; }
+@media (max-width: 900px) { [data-look="nuovo"] .sonno-corpo { grid-template-columns: minmax(0, 1fr); gap: 22px; } }
+
+/* Obiettivo di peso: a sinistra il percorso (linea tratteggiata) contro le tue pesate, a destra la proposta sulle calorie */
+[data-look="nuovo"] .corpo-grid > #card-obiettivo-peso { grid-column: 1 / -1; }
+[data-look="nuovo"] .ob-corpo { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+[data-look="nuovo"] .ob-sx, [data-look="nuovo"] .ob-dx { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+[data-look="nuovo"] .ob-grafico { width: 100%; height: auto; display: block; }
+[data-look="nuovo"] .ob-gr { stroke: var(--border); stroke-width: 1; }
+[data-look="nuovo"] .ob-et { fill: var(--text-dim); font-size: 11px; font-family: inherit; }
+[data-look="nuovo"] .ob-ideale { stroke: var(--text-faint); stroke-width: 2; stroke-dasharray: 6 5; }
+[data-look="nuovo"] .ob-reale { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+[data-look="nuovo"] .ob-punto { fill: var(--accent); stroke: var(--bg-card); stroke-width: 2; }
+[data-look="nuovo"] .ob-oggi { stroke: var(--border-strong); stroke-width: 1; }
+[data-look="nuovo"] .ob-legenda { display: flex; gap: 18px; font-size: 12.5px; color: var(--text-dim); }
+[data-look="nuovo"] .ob-legenda i { display: inline-block; width: 18px; height: 0; margin-right: 7px; vertical-align: middle; border-top: 3px solid var(--accent); }
+[data-look="nuovo"] .ob-legenda i.ob-l-ideale { border-top: 2px dashed var(--text-faint); }
+[data-look="nuovo"] .ob-stato { margin: 0; font-size: 15px; font-weight: 600; }
+[data-look="nuovo"] .ob-stato em { display: block; margin-top: 3px; font-style: normal; font-weight: 400; font-size: 12.5px; color: var(--text-dim); }
+[data-look="nuovo"] .ob-stato.avanti, [data-look="nuovo"] .ob-stato.arrivato { color: var(--green); }
+[data-look="nuovo"] .ob-stato.indietro { color: var(--orange); }
+[data-look="nuovo"] .ob-form { display: flex; flex-direction: column; gap: 12px; max-width: 420px; }
+[data-look="nuovo"] .ob-form p { margin: 0; font-size: 13px; line-height: 1.5; }
+[data-look="nuovo"] .ob-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-dim); }
+[data-look="nuovo"] .ob-form input { height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-sunken); color: var(--text); font-size: 14px; }
+[data-look="nuovo"] .ob-azioni { display: flex; gap: 10px; flex-wrap: wrap; }
+[data-look="nuovo"] .ob-azioni button { height: 38px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+[data-look="nuovo"] .ob-azioni button.ob-primario { border-color: transparent; background: var(--accent); color: var(--ink); }
+[data-look="nuovo"] .ob-azioni button.ob-togli { color: var(--text-dim); }
+[data-look="nuovo"] .ob-azioni button:disabled { opacity: 0.4; cursor: default; }
+[data-look="nuovo"] .ob-titolo { font-size: 13px; font-weight: 650; }
+[data-look="nuovo"] .ob-proposta { background: var(--bg-sunken); border-radius: 18px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+[data-look="nuovo"] .ob-proposta p { margin: 0; }
+[data-look="nuovo"] .ob-numeri b { font-family: var(--font-display); font-size: clamp(26px, 2.6vw, 34px); font-weight: 700; letter-spacing: -0.02em; }
+[data-look="nuovo"] .ob-numeri small { color: var(--text-dim); font-size: 13px; margin-left: 6px; }
+[data-look="nuovo"] .ob-motivo { font-size: 14px; line-height: 1.5; }
+[data-look="nuovo"] .ob-ok { margin: 0; font-size: 14.5px; line-height: 1.5; }
+[data-look="nuovo"] .ob-ok em { display: block; margin-top: 4px; font-style: normal; font-size: 12.5px; color: var(--text-dim); }
+[data-look="nuovo"] .ob-nota { font-size: 12.5px; line-height: 1.5; }
+[data-look="nuovo"] .ob-nota-forte { margin: 0; font-size: 13px; line-height: 1.5; color: var(--orange); }
+[data-look="nuovo"] .ob-errore { margin: 0; font-size: 13px; color: var(--red); }
+@media (max-width: 900px) { [data-look="nuovo"] .ob-corpo { grid-template-columns: minmax(0, 1fr); gap: 22px; } }
+
+/* Dal Watch: battito a riposo e HRV con l'andamento, gli allenamenti fatti col Watch; se non c'è niente, come collegarlo */
+[data-look="nuovo"] .corpo-grid > #card-watch { grid-column: span 6; }
+[data-look="nuovo"] .watch-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+[data-look="nuovo"] .watch-metriche { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+[data-look="nuovo"] .watch-metrica { background: var(--bg-sunken); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+[data-look="nuovo"] .watch-metrica > span { font-size: 13px; font-weight: 600; color: var(--text-dim); }
+[data-look="nuovo"] .watch-metrica b { font-family: var(--font-display); font-size: clamp(30px, 3.2vw, 44px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+[data-look="nuovo"] .watch-metrica b small { font-size: 0.38em; font-weight: 600; letter-spacing: 0; color: var(--text-dim); margin-left: 3px; }
+[data-look="nuovo"] .watch-metrica em { font-style: normal; font-size: 12.5px; color: var(--text-dim); }
+[data-look="nuovo"] .watch-metrica svg { color: var(--accent); margin-top: 2px; }
+[data-look="nuovo"] .watch-allenamenti { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+[data-look="nuovo"] .watch-titolo { font-size: 13px; font-weight: 650; }
+[data-look="nuovo"] .watch-allenamenti ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+[data-look="nuovo"] .watch-allenamenti li { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: baseline; padding: 11px 16px; border-radius: 14px; background: var(--bg-sunken); font-size: 14px; }
+[data-look="nuovo"] .watch-allenamenti li span { font-weight: 600; }
+[data-look="nuovo"] .watch-allenamenti li em { font-style: normal; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .watch-allenamenti li small { color: var(--text-dim); font-size: 12px; }
+[data-look="nuovo"] .watch-nota { font-size: 12.5px; }
+[data-look="nuovo"] .watch-aiuto { height: 34px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+[data-look="nuovo"] .watch-guida { display: flex; flex-direction: column; gap: 12px; font-size: 13.5px; line-height: 1.55; max-width: 760px; }
+[data-look="nuovo"] .watch-guida p, [data-look="nuovo"] .watch-guida ul { margin: 0; }
+[data-look="nuovo"] .watch-guida ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+[data-look="nuovo"] .watch-guida pre { margin: 0; padding: 14px 16px; border-radius: 14px; background: var(--bg-sunken-2); font-size: 12.5px; overflow-x: auto; }
+[data-look="nuovo"] .watch-guida code { font-size: 12.5px; padding: 1px 6px; border-radius: 6px; background: var(--bg-sunken); }
+[data-look="nuovo"] .watch-guida pre code { padding: 0; background: none; }
+@media (max-width: 900px) { [data-look="nuovo"] .watch-corpo { grid-template-columns: minmax(0, 1fr); gap: 22px; } [data-look="nuovo"] .watch-metriche { grid-template-columns: minmax(0, 1fr); } }
+
+/* La forza in Palestra: livelli, record, muscoli della settimana (lib/forza.js) */
+[data-look="nuovo"] .pal-forza { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 16px; }
+[data-look="nuovo"] .pal-forza-testa { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+[data-look="nuovo"] .pal-livello-gen { padding: 3px 12px; border-radius: 99px; background: var(--accent-dim); color: var(--accent-text); font-size: 12.5px; font-weight: 650; }
+[data-look="nuovo"] .pal-livelli, [data-look="nuovo"] .pal-record ul, [data-look="nuovo"] .pal-muscoli ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+[data-look="nuovo"] .pal-livelli li { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(60px, 0.8fr) minmax(0, 1.2fr); align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: var(--bg-sunken); font-size: 13.5px; }
+[data-look="nuovo"] .pal-liv-nome { display: flex; flex-direction: column; min-width: 0; font-weight: 600; }
+[data-look="nuovo"] .pal-liv-nome em { font-style: normal; font-weight: 400; font-size: 12px; color: var(--text-dim); }
+[data-look="nuovo"] .pal-liv-chip { padding: 2px 10px; border-radius: 99px; background: var(--bg-card-hover); font-size: 12px; font-weight: 650; text-align: center; }
+[data-look="nuovo"] .pal-liv-chip.l0 { color: #cd8b55; } [data-look="nuovo"] .pal-liv-chip.l1 { color: #aab4c0; }
+[data-look="nuovo"] .pal-liv-chip.l2 { color: #e6b84a; } [data-look="nuovo"] .pal-liv-chip.l3 { color: #6fc7d6; } [data-look="nuovo"] .pal-liv-chip.l4 { color: var(--accent-text); }
+[data-look="nuovo"] .pal-liv-barra { display: flex; gap: 3px; }
+[data-look="nuovo"] .pal-liv-barra i { flex: 1; height: 6px; border-radius: 99px; background: var(--border); }
+[data-look="nuovo"] .pal-liv-barra i.on { background: var(--accent); }
+[data-look="nuovo"] .pal-liv-next { font-size: 12px; text-align: right; }
+[data-look="nuovo"] .pal-record li { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 12px; background: var(--bg-sunken); font-size: 13.5px; }
+[data-look="nuovo"] .pal-record li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+[data-look="nuovo"] .pal-record li b { font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .pal-nuovo { font-style: normal; font-size: 11px; font-weight: 650; padding: 2px 8px; border-radius: 99px; background: var(--green); color: var(--ink); }
+[data-look="nuovo"] .pal-muscoli li { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 10px; font-size: 13px; text-transform: capitalize; }
+[data-look="nuovo"] .pal-muscoli li i { display: block; height: 8px; border-radius: 99px; background: var(--accent); min-width: 6px; }
+[data-look="nuovo"] .pal-muscoli li b { font-weight: 500; color: var(--text-dim); text-transform: none; font-size: 12.5px; }
+@media (max-width: 640px) { [data-look="nuovo"] .pal-livelli li { grid-template-columns: 1fr auto; } [data-look="nuovo"] .pal-liv-barra, [data-look="nuovo"] .pal-liv-next { grid-column: 1 / -1; text-align: left; } }
+
+/* L'obiettivo di allenamenti a settimana in Palestra (lib/obiettivoSettimana.js) */
+[data-look="nuovo"] .pal-obiettivo { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 16px; background: var(--bg-sunken); margin-bottom: 14px; }
+[data-look="nuovo"] .pal-lyfta { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 16px; background: var(--bg-sunken); margin-bottom: 14px; }
+[data-look="nuovo"] .pal-lyfta .pal-titolo { margin-bottom: 2px; }
+[data-look="nuovo"] .pal-lyfta-corpo { font-size: 15px; text-transform: none; overflow-wrap: anywhere; }
+[data-look="nuovo"] .pal-lyfta-corpo b::first-letter { text-transform: uppercase; }
+[data-look="nuovo"] .pal-lyfta-nota { font-size: 12px; }
+[data-look="nuovo"] .pal-a-mano > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-dim); padding: 10px 0; list-style: none; }
+[data-look="nuovo"] .pal-a-mano > summary::-webkit-details-marker { display: none; }
+[data-look="nuovo"] .pal-a-mano > summary::before { content: "+ "; }
+[data-look="nuovo"] .pal-a-mano[open] > summary::before { content: "− "; }
+[data-look="nuovo"] .pal-ob-testa { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+[data-look="nuovo"] .pal-ob-regola { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; }
+[data-look="nuovo"] .pal-ob-regola button { width: 30px; height: 30px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text); font: inherit; font-size: 16px; cursor: pointer; }
+[data-look="nuovo"] .pal-ob-corpo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+[data-look="nuovo"] .pal-ob-punti { display: inline-flex; gap: 6px; }
+[data-look="nuovo"] .pal-ob-punti i { width: 14px; height: 14px; border-radius: 99px; border: 2px solid var(--border-strong); }
+[data-look="nuovo"] .pal-ob-punti i.on { background: var(--accent); border-color: var(--accent); }
+[data-look="nuovo"] .pal-ob-frase { font-size: 13.5px; flex: 1 1 200px; }
+[data-look="nuovo"] .pal-ob-fila { padding: 2px 10px; border-radius: 99px; background: var(--accent-dim); color: var(--accent-text); font-size: 12px; font-weight: 650; }
+[data-look="nuovo"] .pal-ob-storico { display: flex; align-items: flex-end; gap: 6px; height: 40px; }
+[data-look="nuovo"] .pal-ob-storico i { flex: 1; max-width: 28px; border-radius: 6px; background: var(--border-strong); }
+[data-look="nuovo"] .pal-ob-storico i.ok { background: var(--accent); }
+[data-look="nuovo"] .pal-ob-storico i.cur { outline: 2px solid var(--text-dim); outline-offset: 1px; }
+
+/* Punteggio della settimana e mappa del corpo in Palestra (lib/punteggioAllenamento.js, components/MappaMuscoli.js) */
+[data-look="nuovo"] .pal-punteggio { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 16px; border-radius: 14px; background: var(--bg-sunken); }
+[data-look="nuovo"] .pal-punteggio > div { display: flex; flex-direction: column; gap: 2px; }
+[data-look="nuovo"] .pal-pt-num { font-family: var(--font-display); font-size: 32px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .pal-pt-testo { flex: 1 1 220px; font-size: 13.5px; line-height: 1.5; color: var(--text-dim); }
+[data-look="nuovo"] .pal-muscoli { display: grid; grid-template-columns: minmax(150px, 240px) 1fr; gap: 8px 24px; align-items: start; }
+[data-look="nuovo"] .pal-muscoli > .pal-titolo { grid-column: 1 / -1; }
+[data-look="nuovo"] .mappa-muscoli { width: 100%; height: auto; }
+[data-look="nuovo"] .mm-etichetta { font-size: 10px; fill: var(--text-dim); }
+@media (max-width: 640px) { [data-look="nuovo"] .pal-muscoli { grid-template-columns: 1fr; } [data-look="nuovo"] .mappa-muscoli { max-width: 240px; } }
+
+/* Livello di esperienza (XP) e blocco del punteggio in Palestra */
+[data-look="nuovo"] .pal-punteggio-blocco { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+[data-look="nuovo"] .pal-xp { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+[data-look="nuovo"] .pal-xp-livello { padding: 3px 12px; border-radius: 99px; background: var(--accent); color: var(--ink); font-size: 12.5px; font-weight: 700; }
+[data-look="nuovo"] .pal-xp-barra { flex: 1 1 120px; height: 8px; border-radius: 99px; background: var(--border); overflow: hidden; }
+[data-look="nuovo"] .pal-xp-barra i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+[data-look="nuovo"] .pal-xp-testo { font-size: 12.5px; }
+
+/* Il popup dell'allenamento (13 nov 2026), come su Lyfta: per ogni esercizio tutte le serie con peso e ripetizioni. Su telefono sale dal basso. */
+[data-look="nuovo"] .pal-voce { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; overflow-wrap: anywhere; }
+[data-look="nuovo"] .pal-vedi { margin-top: 10px; min-height: 40px; padding: 8px 14px; border-radius: 12px; border: 0; background: var(--bg-sunken); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; }
+[data-look="nuovo"] .pal-popup-sfondo { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, 0.55); display: flex; align-items: flex-end; justify-content: center; }
+[data-look="nuovo"] .pal-popup { width: min(520px, 100%); max-height: min(82dvh, 720px); display: flex; flex-direction: column; background: var(--bg-elev, var(--bg)); border-radius: 22px 22px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.4); }
+@media (min-width: 768px) { [data-look="nuovo"] .pal-popup-sfondo { align-items: center; } [data-look="nuovo"] .pal-popup { border-radius: 22px; padding-bottom: 18px; } }
+[data-look="nuovo"] .pal-popup-testa { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+[data-look="nuovo"] .pal-popup-testa h3 { margin: 0 0 2px; font-size: 17px; }
+[data-look="nuovo"] .pal-popup-testa .dim { font-size: 12.5px; }
+[data-look="nuovo"] .pal-popup-chiudi { width: 40px; height: 40px; flex: none; border-radius: 99px; border: 0; background: var(--bg-sunken); color: var(--text); font-size: 22px; line-height: 1; cursor: pointer; }
+[data-look="nuovo"] .pal-popup-corpo { overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-bottom: 4px; }
+[data-look="nuovo"] .pal-popup-es h4 { margin: 0 0 6px; font-size: 14.5px; overflow-wrap: anywhere; }
+[data-look="nuovo"] .pal-popup-es ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+[data-look="nuovo"] .pal-popup-es li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: var(--bg-sunken); font-size: 14px; font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .pal-popup-n { color: var(--text-dim); font-size: 12.5px; }
+[data-look="nuovo"] .pal-popup-x { color: var(--text-dim); }
+[data-look="nuovo"] .pal-popup-riga { margin: 0; font-size: 14px; color: var(--text-dim); }
+
+/* Allenamenti: una riga di nomi invece dell'elenco con le foto (telefono più pulito) */
+.pal2-es-riassunto { display: block; margin-top: 6px; font-size: 13px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

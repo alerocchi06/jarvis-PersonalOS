@@ -1,0 +1,825 @@
+/* ---------- Top bar ---------- */
+#topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 28px;
+  /* Niente più backdrop-filter: su un elemento sticky, il browser deve
+     ricalcolare la sfocatura del contenuto sotto ad ogni fotogramma di
+     scroll — con la Home che ora è quasi tutta scroll, era un costo
+     continuo. Il fondo (già all'85% opaco) resta comunque leggibile senza. */
+  background: var(--bg-translucent);
+  border-bottom: 1px solid var(--border);
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+/* Sulla Home la barra resta lì (serve ancora per passare a Task/Finanze/
+   Review) ma si fa quasi trasparente — solo il marchio resta a piena
+   vista, il resto si accende passandoci sopra o usandolo. Niente di
+   nascosto dal DOM: tutto resta raggiungibile da tastiera, solo meno
+   invadente alla vista finché non serve davvero. */
+#topbar.topbar-minimal {
+  background: transparent;
+  border-bottom-color: transparent;
+}
+#topbar.topbar-minimal nav,
+#topbar.topbar-minimal .search-box,
+#topbar.topbar-minimal .user {
+  opacity: 0.5;
+  transition: opacity 0.2s ease;
+}
+#topbar.topbar-minimal:hover nav,
+#topbar.topbar-minimal:hover .search-box,
+#topbar.topbar-minimal:hover .user,
+#topbar.topbar-minimal:focus-within nav,
+#topbar.topbar-minimal:focus-within .search-box,
+#topbar.topbar-minimal:focus-within .user {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  #topbar, #topbar.topbar-minimal nav, #topbar.topbar-minimal .search-box, #topbar.topbar-minimal .user {
+    transition: none;
+  }
+}
+
+#topbar .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-size: 15px;
+}
+
+#topbar .brand svg { width: 20px; height: 20px; color: var(--accent); }
+
+#topbar nav {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px;
+}
+
+#topbar nav button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  padding: 7px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+#topbar nav button.active {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+#topbar .search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 7px 14px;
+  flex: 1;
+  max-width: 320px;
+  margin: 0 16px;
+  transition: border-color 0.15s;
+}
+/* L'input dentro toglie il proprio outline (sotto) perché il bordo della
+   pillola fa già da indicatore — ma solo se qualcuno lo accende davvero. */
+#topbar .search-box:focus-within { border-color: var(--accent); }
+#topbar .search-icon { width: 15px; height: 15px; color: var(--text-faint); flex-shrink: 0; }
+#topbar .search-box input {
+  appearance: none; border: none; background: transparent; outline: none;
+  color: var(--text); font-family: inherit; font-size: var(--fs-md); width: 100%;
+}
+#topbar .search-box input::placeholder { color: var(--text-faint); }
+#topbar .search-results {
+  position: absolute; top: calc(100% + 8px); left: 0; right: 0;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+  max-height: 360px; overflow-y: auto; box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+  z-index: 30;
+}
+#topbar .search-empty { padding: 12px 14px; font-size: 12.5px; color: var(--text-faint); }
+#topbar .search-result {
+  display: flex; align-items: center; gap: 10px; padding: 9px 14px;
+  cursor: pointer; border-bottom: 1px solid var(--border);
+}
+#topbar .search-result:last-child { border-bottom: none; }
+#topbar .search-result:hover { background: var(--bg-card-hover); }
+#topbar .search-result-icon { flex-shrink: 0; font-size: var(--fs-md); width: 18px; text-align: center; }
+#topbar .search-result-text { display: flex; flex-direction: column; overflow: hidden; }
+#topbar .search-result-title {
+  font-size: 12.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#topbar .search-result-sub { font-size: var(--fs-xs); color: var(--text-faint); }
+
+#topbar .user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-dim);
+  font-size: var(--fs-md);
+}
+
+/* Un'icona meteo sola, sempre in vista (item 65) — non un widget, solo
+   un dettaglio ambientale accanto al nome, ovunque nell'app. */
+#topbar .topbar-weather {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: var(--fs-sm); color: var(--text-dim); white-space: nowrap; flex-shrink: 0;
+}
+
+#topbar .user .avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-dim);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+/* ---------- Grid container ---------- */
+#grid-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px 32px 48px;
+}
+.screen { display: none; }
+/* Niente animazione qui: farla partire nello stesso istante in cui
+   l'elemento passa da display:none a block è inaffidabile (WebKit in
+   particolare) — a volte il primo repaint non arriva e la schermata
+   resta congelata a metà opacità finché un click o uno scroll non forza
+   un ridisegno (segnalato dall'utente: capitava sia al cambio scheda
+   veloce sia al primo caricamento). */
+.screen.active { display: block; }
+@keyframes screen-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.view-fade-in { animation: screen-enter 0.22s ease; }
+/* Cambio di sezione nella Home su telefono: la sezione nuova entra dal
+   lato verso cui si è andati (ScreenHome, changeSection), non solo in
+   dissolvenza — l'occhio capisce "sono andato a destra" senza pensarci. */
+@keyframes slide-from-right { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes slide-from-left { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+.home-section[hidden] { display: none; }
+/* Le schede della sezione entrano una dopo l'altra (50ms di scarto),
+   non tutte in blocco: la stessa scivolata del contenitore, ripetuta
+   sulle singole schede con un ritardo crescente. */
+@media (prefers-reduced-motion: reduce) {
+  .view-fade-in, .view-slide-left, .view-slide-right,
+  .view-slide-left > .card, .view-slide-right > .card { animation: none; }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 20px;
+}
+
+/* Intestazione editoriale in cima a Task/Finanze/Review/Impostazioni —
+   stesso linguaggio tipografico dei "capitoli" della Home (eyebrow +
+   titolo enorme), qui in scala ridotta perché è un'intestazione fissa
+   di pagina, non una scena a piena altezza. Le altre schermate erano
+   solo un elenco di card senza nessun punto d'ingresso simile. */
+.screen-header { margin-bottom: 8px; }
+.screen-header-eyebrow {
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  margin-bottom: 6px;
+}
+.screen-header h2 {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--text);
+}
+
+/* ---------- Home PC: sesto tentativo. Tre colonne fisse (v1), flusso a
+   colonna unica (v2), mosaico a griglia (v3), colonna unica con schede
+   pesanti (v4) e colonna unica calda ma ancora "un elenco" (v5) sono
+   stati tutti scartati. Il riferimento concreto stavolta è rolex.com:
+   non uno strumento con tante caselle, ma una scena sola alla volta — un
+   primo schermo che è quasi solo il saluto e l'anello, grande e calmo,
+   poi il resto che segue con un ritmo più ampio, non tutto appiccicato.
+   Non è una copia letterale (Jarvis resta un cruscotto che si consulta
+   più volte al giorno, non un sito da sfogliare una volta), ma la stessa
+   idea: una sola cosa alla volta, più spazio tra un capitolo e l'altro,
+   un'etichetta piccola sopra un titolo grande invece di tante etichette
+   uguali. Le coppie di schede semplici (Nutrizione+Abitudini,
+   Finanze+Spese) restano affiancate come stanze — quello aveva già
+   risolto lo scroll troppo lungo, il problema era la messa in scena. */
+/* La luce calda vive su body.bg-home (sotto, vicino a html/body), non più
+   qui: una colonna di 960px lasciava neri e freddi i margini di uno
+   schermo largo, l'esatto opposto di una scena unica che riempie la
+   finestra. */
+.home-orbit {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+.home-orbit-hero {
+  display: flex; flex-direction: column; gap: 14px;
+  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* Il saluto è già visibile al primo sguardo (nessun "pending-reveal" che
+   lo nasconderebbe all'avvio) — sparisce solo quando si scorre oltre
+   verso il primo capitolo (ScreenHome.js), la stessa idea di "una scena
+   alla volta" applicata anche all'uscita, non solo all'ingresso. */
+.home-orbit-hero.hero-faded { opacity: 0; transform: translateY(-32px); }
+@media (prefers-reduced-motion: reduce) {
+  .home-orbit-hero { transition: none; }
+  .home-orbit-hero.hero-faded { opacity: 1; transform: none; }
+}
+/* Dove il browser lo sa fare, lo stesso svanire segue lo scroll fotogramma
+   per fotogramma invece di scattare a una soglia fissa (ispirato a un
+   riferimento di scrollytelling mandato dall'utente, non copiato: qui
+   niente illustrazione, solo il saluto che segue la mano invece di uno
+   scatto) — animation-timeline lega l'animazione alla posizione di scroll
+   al posto del tempo. ScreenHome.js non attacca nemmeno l'observer quando
+   questo è supportato, per non far litigare due meccanismi sulle stesse
+   proprietà. */
+@supports (animation-timeline: view()) {
+  @keyframes home-hero-scrub {
+    0% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translateY(-32px); }
+  }
+  .home-orbit-hero {
+    animation: home-hero-scrub linear both;
+    animation-timeline: view(block);
+    /* Proprietà separate, non lo shorthand animation-range: con due
+       coppie "cover N%" lo shorthand ha smesso di riconoscere la
+       seconda, facendo collassare il range su un solo punto. */
+    animation-range-start: cover 45%;
+    animation-range-end: cover 100%;
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-orbit-hero { animation: none !important; }
+}
+/* Il saluto non è più un riquadro a parte sopra l'anello — niente bordo,
+   niente sfondo proprio: le due cose condividono lo stesso spazio caldo,
+   un solo punto d'ingresso invece di "widget più orb". La riga data/ruolo
+   diventa la piccola etichetta sopra un saluto molto più grande — lo
+   stesso rapporto "eyebrow piccolo, titolo grande" di una copertina,
+   non più una riga di sottotitolo qualunque. */
+.home-orbit-hero #card-welcome {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 4px 6px 0;
+}
+.home-orbit-hero #card-welcome:hover {
+  transform: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.home-orbit-hero #card-welcome::after { content: none; }
+.home-orbit-hero #card-welcome .op-role {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 11px;
+}
+.home-orbit-hero #card-welcome .op-name {
+  /* 72px, peso 700, interlinea ~0.95 — proporzioni misurate sul titolo
+     principale di rolex.com (solo i numeri, non il loro codice o i loro
+     contenuti): il nostro saluto era a 38px, meno della metà, e non
+     reggeva il confronto come "titolo enorme". */
+  font-size: 72px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+  margin-top: 6px;
+}
+/* Non più uno schermo che parte già pieno di caselle: il primo sguardo è
+   quasi solo questo, come l'immagine sola che apre rolex.com — il resto
+   arriva scorrendo, con calma, non tutto insieme. clamp() invece di un
+   vh fisso: su una finestra bassa non deve mai superare 680px, altrimenti
+   il saluto scomparirebbe fuori schermo verso il basso. */
+.home-orbit-center {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  min-height: clamp(440px, 66vh, 640px);
+  padding: 20px 0 40px;
+  overflow: visible;
+}
+/* Il bagliore di Jarvis non si ferma al suo riquadro: si diffonde piano
+   dietro tutta la Home, così le schede intorno sembrano immerse nella
+   stessa luce invece di stare a sé — Jarvis come sorgente della scena,
+   non un oggetto isolato in mezzo a rettangoli grigi. */
+.home-orbit-center::before {
+  content: "";
+  position: absolute;
+  inset: -560px;
+  background: radial-gradient(circle, rgba(245,158,46,0.20), rgba(245,158,46,0.07) 45%, transparent 74%);
+  z-index: -1;
+  pointer-events: none;
+}
+/* L'invito a continuare, come la piccola freccia in fondo alla scena
+   d'apertura di rolex.com — dice "c'è dell'altro" senza bisogno di
+   scriverlo, e sposta il peso del primo sguardo tutto sul saluto sopra. */
+.home-scroll-hint {
+  display: flex;
+  justify-content: center;
+  margin-top: -18px;
+  color: var(--text-faint);
+  opacity: 0.55;
+  animation: home-scroll-hint-bob 2.4s ease-in-out infinite;
+}
+@keyframes home-scroll-hint-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-scroll-hint { animation: none; }
+}
+
+/* Una coppia di schede semplici affiancate come una stanza — non una
+   griglia di celle uguali, solo due che stanno bene vicine perché
+   raccontano la stessa cosa (il corpo, i soldi). Sotto i 640px tornano
+   una sopra l'altra, come il resto della colonna. */
+
+/* Ogni capitolo sotto il saluto occupa quasi tutto lo schermo (non serve
+   scorrere tanto per capire che ce n'è un altro) e compare con un
+   passaggio morbido invece di essere già visibile al caricamento —
+   ScreenHome.js aggiunge "in-view" quando il capitolo entra a schermo
+   (IntersectionObserver). calc() invece di 100vh puro: sottrae la topbar
+   (sticky, resta comunque in cima), altrimenti ogni capitolo sarebbe un
+   po' più alto della parte di finestra davvero visibile. */
+.home-chapter {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: calc(100vh - 70px);
+  justify-content: center;
+  padding: 48px 0;
+}
+/* Nascosto solo se lo script è riuscito a partire (vedi ScreenHome.js) —
+   di default un capitolo è visibile e basta, la comparsa è un extra.
+   cubic-bezier(0.16, 1, 0.3, 1) è una curva di decelerazione pubblica e
+   standard del settore (non di un sito in particolare): parte veloce e
+   rallenta dolcemente, più elegante di un "ease" lineare. Titolo e
+   contenuto non si muovono all'unisono: il titolo arriva per primo, il
+   contenuto lo segue con un lieve ritardo (transition-delay sotto) — un
+   piccolo scarto che fa sembrare la comparsa orchestrata, non un unico
+   blocco che scatta insieme. */
+.home-chapter.pending-reveal .home-chapter-title,
+.home-chapter.pending-reveal > .home-orbit-row,
+.home-chapter.pending-reveal > .card {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.home-chapter.pending-reveal > .home-orbit-row,
+.home-chapter.pending-reveal > .card {
+  transition-delay: 0.12s;
+}
+.home-chapter.pending-reveal.in-view .home-chapter-title,
+.home-chapter.pending-reveal.in-view > .home-orbit-row,
+.home-chapter.pending-reveal.in-view > .card {
+  opacity: 1;
+  transform: translateY(0);
+}
+.home-chapter-title { margin-bottom: 6px; }
+.home-chapter-eyebrow {
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  margin-bottom: 8px;
+}
+.home-chapter-title h2 {
+  /* Stessa proporzione del saluto sopra (72px/700/interlinea stretta) —
+     un capitolo che introduce "Corpo" o "Soldi" merita lo stesso peso
+     tipografico del primo saluto, non una via di mezzo. */
+  font-size: 64px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 0.98;
+  color: var(--text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-chapter.pending-reveal .home-chapter-title,
+  .home-chapter.pending-reveal > .home-orbit-row,
+  .home-chapter.pending-reveal > .card {
+    opacity: 1; transform: none; transition: none;
+  }
+}
+
+/* Stessa idea di scrubbing dello svanire del saluto sopra, qui per ogni
+   capitolo: appare, resta leggibile mentre lo attraversi, sparisce di
+   nuovo salendo verso l'alto — tutto legato allo scroll, non a una soglia
+   che scatta. Il piccolo ritardo tra titolo e contenuto (transition-delay
+   nella versione con IntersectionObserver) qui si perde: in cambio di uno
+   scarto che non serve più (l'ingresso è già graduale da solo), niente
+   secondo timeline da coordinare con il primo. Le classi pending-reveal/
+   in-view restano nel markup ma ScreenHome.js non le tocca più quando
+   questo è supportato — evita che due meccanismi si contendano le stesse
+   proprietà sullo stesso elemento. */
+@supports (animation-timeline: view()) {
+  @keyframes home-chapter-scrub {
+    0% { opacity: 0; transform: translateY(40px); }
+    20% { opacity: 1; transform: translateY(0); }
+    80% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(40px); }
+  }
+  .home-chapter-title,
+  .home-chapter > .home-orbit-row,
+  .home-chapter > .card {
+    animation: home-chapter-scrub linear both;
+    animation-timeline: view(block);
+    animation-range-start: cover 0%;
+    animation-range-end: cover 100%;
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-chapter-title,
+  .home-chapter > .home-orbit-row,
+  .home-chapter > .card {
+    animation: none !important;
+  }
+}
+
+/* Schede più morbide e leggermente sfalsate: una griglia perfettamente
+   allineata accanto a una sfera organica sembra due mondi diversi — un
+   piccolo sfalsamento alternato rompe la rigidità senza disordinare
+   niente (l'allineamento reale resta quello del flex, cambia solo dove
+   cade otticamente). Il raggio più ampio (20px, contro i 14px del resto
+   del programma) è la sua parte nel sembrare una casa e non uno
+   strumento — angoli più morbidi solo qui, dove conta di più. */
+.home-orbit .card { border-radius: 20px; position: relative; }
+/* Le schede intorno a Jarvis respirano con lui, stesso ritmo dell'alone
+   intorno all'anello (jarvis-breathe, 6s) — un bagliore indipendente su
+   uno pseudo-elemento, non sul box-shadow della scheda stessa, così non
+   litiga con quello del passaggio del mouse qui sopra. */
+.home-orbit .card::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 0 40px -12px rgba(245,158,46,0.35);
+  opacity: 0.6;
+  pointer-events: none;
+  animation: card-breathe 6s ease-in-out infinite;
+}
+@keyframes card-breathe {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-orbit .card::after { animation: none; }
+}
+/* Lo sfalsamento finto (--stagger-x per nth-child) che c'era qui non
+   serve più: un unico flusso centrale non ha due colonne da sfalsare. */
+
+.jarvis-orb {
+  position: relative;
+  width: clamp(560px, 50vw, 900px);
+  aspect-ratio: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+.jarvis-orb-halo {
+  position: absolute; inset: -60px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(245,158,46,0.32), rgba(245,158,46,0.1) 45%, transparent 72%);
+  filter: blur(36px);
+  animation: jarvis-breathe 6s ease-in-out infinite;
+}
+/* Il canvas di Three.js è quadrato per forza (un rettangolo), il groviglio
+   dentro è rotondo — gli angoli restano pieni dello sfondo del renderer
+   (nero, opaco: bloomPass ignora il canale alpha, verificato, quindi il
+   renderer trasparente non basterebbe). Un ritaglio netto (border-radius/
+   clip-path) sposta il problema invece di risolverlo: si passa da un bordo
+   quadrato a uno circolare, ma resta comunque un bordo duro contro il
+   bagliore morbido della pagina. Una maschera radiale invece dissolve il
+   canvas gradualmente PRIMA del suo bordo — niente più bordo di alcuna
+   forma, il nero del renderer si confonde nel nero quasi identico dello
+   sfondo. Stessa maschera ovunque, non solo su telefono. */
+/* Le percentuali di un radial-gradient "circle" senza misura esplicita
+   si calcolano sulla distanza dal centro all'angolo più lontano (regola
+   CSS, "farthest-corner"), non al bordo più vicino — un riquadro non è
+   quadrato quanto un cerchio: il bordo più vicino (in alto/basso/lati)
+   sta a metà di quella distanza. Con 58%/86% la dissolvenza non era
+   ancora finita quando arrivava al bordo vero del riquadro lungo quei
+   lati: restava un bordo dritto parzialmente opaco — lo "stacco" ancora
+   visto. Numeri più bassi (30%/55%) finiscono di sparire ben prima di
+   quel bordo, in ogni direzione: nessun taglio netto residuo. */
+.jarvis-orb-canvas {
+  position: absolute; inset: 0;
+  mask-image: radial-gradient(circle, #000 40%, transparent 62%);
+  -webkit-mask-image: radial-gradient(circle, #000 40%, transparent 62%);
+}
+.jarvis-orb-canvas canvas { display: block; }
+/* Righe di scansione sopra il canvas, con un tremolio raro: è quello che
+   fa leggere l'orb come un ologramma proiettato, non un disegno. */
+.jarvis-orb-scan {
+  position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0.07) 0 1px, transparent 1px 3px);
+  mask-image: radial-gradient(circle, #000 30%, transparent 60%);
+  -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 60%);
+  animation: jarvis-holo-flicker 7s steps(1) infinite;
+}
+@keyframes jarvis-holo-flicker {
+  0%, 100% { opacity: 1; }
+  47% { opacity: 0.55; }
+  48% { opacity: 1; }
+  83% { opacity: 0.8; }
+  84% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .jarvis-orb-scan { animation: none; } }
+
+@keyframes jarvis-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.04); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jarvis-orb-halo { animation: none; }
+}
+
+/* ---------- Circuiti decorativi ai margini, solo schermi molto larghi ----------
+   Opacità abbassata (era 0.5): linee blu nitide ai lati leggevano come uno
+   schema tecnico proprio dove la Home vuole sembrare una scena calda, non
+   uno strumento — restano come una texture di sfondo appena percettibile,
+   non più un elemento che compete con la luce dell'anello. */
+.jarvis-circuit {
+  position: fixed; top: 80px; width: 220px; height: 900px;
+  pointer-events: none; z-index: 0; opacity: 0.22;
+}
+.jarvis-circuit-left { left: 0; }
+.jarvis-circuit-right { right: 0; }
+@media (max-width: 1500px) {
+  .jarvis-circuit { display: none; }
+}
+
+/* ---------- Home: sezioni sotto Operatore/Sessione, solo mobile ---------- */
+#screen-home > .grid { margin-bottom: 16px; }
+.jarvis-orb-mobile-wrap { position: relative; display: flex; justify-content: center; margin: -8px 0 16px; }
+.jarvis-orb-mobile-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -160px;
+  background: radial-gradient(circle, rgba(245,158,46,0.16), rgba(245,158,46,0.05) 45%, transparent 72%);
+  z-index: -1;
+  pointer-events: none;
+}
+.app-tabbar { display: none; }
+
+/* A riposo la scheda è calma — bordo neutro, ombra solo per il distacco
+   dal fondo, non un bagliore blu acceso su tutte le schede tutto il
+   tempo (era così prima: bello isolato, ripetuto ovunque diventava
+   rumore). Il colore resta, ma si accende al passaggio (sotto) — le
+   schede rispondono alla presenza dell'utente invece di gridare sempre. */
+.card {
+  --stagger-x: 0px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 12px 32px -20px rgba(0,0,0,0.5);
+  transform: translateX(var(--stagger-x));
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+@media (hover: hover) {
+  .card:hover {
+    transform: translateX(var(--stagger-x)) translateY(-3px);
+    border-color: rgba(91,143,255,0.55);
+    box-shadow: 0 18px 50px -16px rgba(91,143,255,0.75);
+  }
+}
+.card:active {
+  transform: translateX(var(--stagger-x)) translateY(-1px) scale(0.996);
+}
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+  .card:hover, .card:active { transform: translateX(var(--stagger-x)); }
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-title {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* L'icona diventa un piccolo distintivo colorato invece di un tratto
+   nudo accanto al testo — stesso blu di Jarvis ovunque tranne Obiettivi
+   (sotto), che prende l'oro/ambra per distinguersi come nel riferimento. */
+.card-title svg {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  padding: 5px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: rgba(91,143,255,0.14);
+  color: var(--accent);
+}
+
+.card-sub { font-size: var(--fs-sm); color: var(--text-faint); }
+
+/* ---------- Riga a barra colorata (pattern riutilizzabile) ----------
+   Un impegno/task/riga di timeline con una barra verticale colorata a
+   sinistra invece del solito bordo neutro uguale per tutti — il colore
+   distingue la categoria (o lo stato) a colpo d'occhio, come nel
+   riferimento visivo del Daily Planner. Chi lo usa imposta solo
+   --bar-color (una delle sei --green/--red/--orange/--teal/--purple/--pink
+   sopra, o un colore suo) e aggiunge .done quando è completata: lo sfondo
+   si scurisce, il testo si sbarra, il colore resta com'è (non sparisce). */
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bar-color, var(--accent)) 14%, var(--bg-sunken));
+  border: 1px solid color-mix(in srgb, var(--bar-color, var(--accent)) 28%, var(--border));
+  position: relative;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+.bar-row::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 10px; bottom: 10px;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--bar-color, var(--accent));
+}
+/* Fatta: resta colorata come le altre (come nel riferimento visivo del
+   Daily Planner — non sparisce nel grigio), solo il testo si sbarra e il
+   cerchio si riempie. */
+.bar-row.done .bar-row-title { text-decoration: line-through; color: var(--text-faint); }
+.bar-row-time {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--text-faint);
+  flex-shrink: 0;
+  min-width: 44px;
+}
+.bar-row-title { flex: 1; min-width: 0; font-size: var(--fs-lg); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Il cerchio di stato: vuoto e col bordo del colore della riga quando è
+   da fare, pieno con la spunta quando è fatta — lo stesso linguaggio del
+   riferimento invece della solita ✓ testuale isolata. Più grande di
+   prima (26px, non 22px) per pesare quanto nel riferimento. */
+.bar-row-check {
+  appearance: none; flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+  border: 2px solid var(--bar-color, var(--accent)); background: transparent; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  color: var(--bar-color, var(--accent)); font-size: 13px; font-weight: 700; line-height: 1;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+.bar-row-check:hover { transform: scale(1.08); }
+.bar-row.done .bar-row-check { background: var(--bar-color, var(--accent)); color: var(--ink); }
+
+/* ---------- La tua giornata (components/CardDailyPlanner.js) ---------- */
+/* Niente tratteggi da nessuna parte: i tratti liberi sono solo testo
+   attenuato, senza bordo né riquadro. "Aggiungi" è un overlay centrato
+   e non un pannello ancorato sotto al "+" (.card ha sempre un transform,
+   anche solo translateX(0px), per l'animazione al passaggio del mouse —
+   un antenato con transform crea un nuovo contesto di stacking, quindi
+   un elemento ancorato lì dentro finiva SOTTO la card successiva della
+   pagina, tagliato via a metà: stesso bug corretto in Università, stessa
+   soluzione, il popover vive fuori da ogni .card). */
+.daily-planner-popover-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 50;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.daily-planner-head { position: relative; }
+.daily-planner-add-btn {
+  appearance: none; width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%;
+  border: 1px solid var(--border-strong); background: var(--bg-sunken); color: var(--text-dim);
+  font-size: 15px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.daily-planner-add-btn:hover { background: var(--bg-card-hover); color: var(--text); border-color: var(--text-dim); }
+.daily-planner-gap {
+  appearance: none; width: 100%; display: flex; align-items: center; justify-content: center;
+  padding: 6px 4px; margin: 0; border: none; background: none; cursor: pointer; color: var(--text-faint);
+  opacity: 0.6; transition: opacity 0.15s ease, color 0.15s ease;
+}
+.daily-planner-gap:hover { opacity: 1; color: var(--text-dim); }
+.daily-planner-gap-label { font-size: var(--fs-xs); font-family: var(--font-mono); white-space: nowrap; }
+.bar-row-recurrence { color: var(--text-faint); }
+.daily-planner-list { display: flex; flex-direction: column; gap: 2px; }
+.daily-planner-add-popover {
+  width: 320px; max-width: 100%;
+  display: flex; flex-direction: column; gap: 8px; padding: 16px;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+.daily-planner-add-kind-row { display: flex; gap: 6px; }
+.daily-planner-add-popover .daily-planner-add-kind-row button {
+  flex: 1; appearance: none; background: var(--bg-sunken); border: 1px solid var(--border); color: var(--text-dim);
+  font-family: inherit; font-size: var(--fs-sm); font-weight: 600; padding: 6px 8px; border-radius: 8px; cursor: pointer;
+}
+.daily-planner-add-popover .daily-planner-add-kind-row button.active {
+  background: var(--accent); border-color: var(--accent); color: var(--ink);
+}
+.daily-planner-add-popover input[type="text"] {
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text); font-family: inherit; font-size: var(--fs-md); padding: 8px 10px; width: 100%;
+}
+.daily-planner-add-row2 { display: flex; gap: 6px; }
+.daily-planner-add-popover input[type="time"] {
+  flex-shrink: 0; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text); font-family: var(--font-mono); font-size: var(--fs-sm); padding: 6px 8px;
+}
+.daily-planner-add-popover select {
+  flex: 1; min-width: 0; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text); font-family: inherit; font-size: var(--fs-sm); padding: 6px 8px;
+}
+.daily-planner-add-topics { display: flex; flex-direction: column; gap: 4px; max-height: 140px; overflow-y: auto; }
+.daily-planner-add-topics-label { font-size: var(--fs-2xs); color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.03em; }
+.daily-planner-add-topic { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text); padding: 2px 0; cursor: pointer; }
+.daily-planner-add-outdoor { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text-dim); cursor: pointer; }
+.daily-planner-add-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.daily-planner-add-actions button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  font-family: inherit; font-size: var(--fs-sm); font-weight: 700; padding: 7px 14px; border-radius: 8px; cursor: pointer;
+}
+.daily-planner-add-actions button.ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); font-weight: 600; }
+.daily-planner-add-actions button:disabled { opacity: 0.5; cursor: default; }
+/* La riga "adesso" — stesso segno del Calendario, per segnare dove sei
+   nella giornata in mezzo agli impegni. */
+.daily-planner-now { display: flex; align-items: center; gap: 8px; padding: 0 2px; }
+.daily-planner-now-label { font-size: var(--fs-2xs); font-family: var(--font-mono); color: var(--accent); flex-shrink: 0; }
+.daily-planner-now-line { flex: 1; height: 1px; background: var(--accent); }
+/* Il tempo di un task è modificabile con un tocco (dai un orario) — un
+   filo tratteggiato sotto lo dice senza bisogno di un'icona a parte. */
+.bar-row-time.editable { cursor: pointer; border-bottom: 1px dashed var(--text-faint); }
+.bar-row-time.editable:hover { color: var(--text); border-bottom-color: var(--text-dim); }
+.bar-row-time-input {
+  font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text); flex-shrink: 0; min-width: 44px;
+  background: var(--bg-sunken-2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 2px;
+}
+/* Un'icona per tipo di riga — leggibile anche senza distinguere bene i
+   colori della barra a sinistra. */
+.bar-row-icon { flex-shrink: 0; font-size: var(--fs-sm); line-height: 1; opacity: 0.85; }
+.bar-row-habit-value { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-faint); }
+.bar-row-location {
+  flex-shrink: 0; font-size: var(--fs-sm); text-decoration: none; opacity: 0.6; line-height: 1;
+}
+.bar-row-location:hover { opacity: 1; }
+.bar-row-remove {
+  appearance: none; border: none; background: none; flex-shrink: 0; cursor: pointer;
+  color: var(--text-faint); font-size: var(--fs-xs); opacity: 0; padding: 2px 4px; transition: opacity 0.15s ease;
+  min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center;
+}
+.bar-row:hover .bar-row-remove { opacity: 0.6; }
+.bar-row-remove:hover { opacity: 1 !important; color: var(--red); }
+/* Su touch non c'è hover: senza questo, il pulsante restava invisibile
+   per sempre (opacity:0 di base, mai rivelato) — non solo sbiadito come
+   gli altri "elimina" dell'app, proprio introvabile. */
+@media (hover: none) {
+  .bar-row-remove { opacity: 0.55; }
+}
+
+/* spans */
+.c3 { grid-column: span 3; }
+.c4 { grid-column: span 4; }
+.c5 { grid-column: span 5; }
+.c6 { grid-column: span 6; }
+.c7 { grid-column: span 7; }
+.c9 { grid-column: span 9; }
+.c12 { grid-column: span 12; }
+
+@media (max-width: 900px) {
+  .grid > * { grid-column: span 12 !important; }
+}
+

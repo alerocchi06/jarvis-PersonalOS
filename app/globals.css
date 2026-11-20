@@ -1,0 +1,13 @@
+/* Gli stili dell'app, in un ordine che NON va cambiato (la cascata dipende
+   da quello): ogni parte è un pezzo contiguo del vecchio file unico. Prima
+   cosa sempre :root e le variabili (01-base). Sopra questi, look-nuovo.css. */
+@import "./css/01-base.css";
+@import "./css/02-home.css";
+@import "./css/03-mobile-e-saluto.css";
+@import "./css/04-schede-abitudini-sport.css";
+@import "./css/05-dieta-spese-mercati.css";
+@import "./css/06-crm.css";
+@import "./css/07-schermate-cattura-login.css";
+@import "./css/08-impostazioni.css";
+@import "./css/09-universita-viaggi-voce.css";
+@import "./css/10-modalita-jarvis.css";

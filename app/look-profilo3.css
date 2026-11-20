@@ -1,0 +1,50 @@
+/* I colori di Profilo3 dentro il progetto unico (nov 2026): fondo blu notte e accento azzurro. Valgono solo con <html data-app="profilo3"> (lib/app.js).
+   Gli stessi valori che Profilo3 aveva in look-nuovo.css. Va caricato DOPO look-calma.css. */
+:root[data-app="profilo3"][data-look="nuovo"] {
+  --bg: #0a1018;
+  --bg-card: #121a26;
+  --bg-card-hover: #182233;
+  --bg-sunken: #0e1520;
+  --bg-sunken-2: #080d16;
+  --bg-translucent: rgba(10, 16, 24, 0.88);
+  --bg-translucent-strong: rgba(10, 16, 24, 0.95);
+  --border: #202c3d;
+  --border-strong: #354256;
+  --text: #eaf0f6;
+  --text-dim: #99a8bb;
+  --text-faint: #8494a8;
+  --accent: #3fa9f5;
+  --accent-dim: #16283c;
+  --accent-text: #bfe0ff;
+  --ink: #04101c;
+  --green: #5cc98c;
+  --red: #f07163;
+  --orange: #f2a93b;
+  --teal: #4ec5b8;
+  --purple: #b595f2;
+  --pink: #e880c8;
+}
+:root[data-app="profilo3"][data-look="nuovo"][data-theme="light"] {
+  --bg: #eef1f6;
+  --bg-card: #ffffff;
+  --bg-card-hover: #e5eaf2;
+  --bg-sunken: #f3f6fa;
+  --bg-sunken-2: #e2e7ee;
+  --bg-translucent: rgba(238, 241, 246, 0.9);
+  --bg-translucent-strong: rgba(238, 241, 246, 0.96);
+  --border: #dbe1ea;
+  --border-strong: #c1c9d6;
+  --text: #141a24;
+  --text-dim: #4d5b6e;
+  --text-faint: #5c6a7d;
+  --accent: #1c6fd1;
+  --accent-dim: #dbe9fb;
+  --accent-text: #164f96;
+  --ink: #ffffff;
+  --green: #11743f;
+  --red: #b83226;
+  --orange: #9a5504;
+  --teal: #0a7168;
+  --purple: #7a3fd1;
+  --pink: #a82a86;
+}

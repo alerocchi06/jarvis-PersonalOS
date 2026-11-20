@@ -1,0 +1,103 @@
+{
+  "pkg": "jarvis-ui",
+  "globalName": "JarvisUI",
+  "shape": "package",
+  "cssEntry": "styles.css",
+  "runtimeFontPrefixes": [
+    "IBM Plex"
+  ],
+  "dtsPropsFor": {
+    "Card": "title?: React.ReactNode; icon?: React.ReactNode; sub?: React.ReactNode; action?: React.ReactNode; span?: 12 | 6 | 5 | 4; className?: string; children?: React.ReactNode;",
+    "ScreenHeader": "eyebrow?: string; title: string;",
+    "Badge": "tone?: 'late' | 'today' | 'accent' | 'green' | 'record'; children?: React.ReactNode;",
+    "Button": "variant?: 'primary' | 'success' | 'danger' | 'ghost' | 'pill' | 'outline' | 'big'; type?: 'button' | 'submit'; disabled?: boolean; onClick?: () => void; children?: React.ReactNode;",
+    "Chip": "onClick?: () => void; children?: React.ReactNode;",
+    "ChipRow": "children?: React.ReactNode;",
+    "Input": "label?: string; type?: string; placeholder?: string; value?: string; onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;",
+    "Toggle": "label: string; body?: string; checked?: boolean; onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;",
+    "Segmented": "options: { id: string; label: string }[]; value: string; onChange?: (id: string) => void;",
+    "ViewSwitch": "options: { id: string; label: string }[]; value: string; onChange?: (id: string) => void;",
+    "Ring": "pct?: number; color?: string; label?: React.ReactNode; big?: React.ReactNode; unit?: string;",
+    "TaskRow": "title: string; person?: string; fascia?: 'oggi' | 'in-ritardo'; onComplete?: () => void; onClick?: () => void;",
+    "HabitRow": "name: string; done?: boolean; counter?: string; history?: boolean[]; onClick?: () => void;",
+    "Stat": "value: React.ReactNode; label: string; delta?: number | null; deltaLabel?: string;",
+    "StatGrid": "children?: React.ReactNode;",
+    "CaptureBar": "placeholder?: string; value?: string; onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void; onSend?: () => void; status?: 'idle' | 'busy' | 'listening';",
+    "TabBar": "items: { id: string; label: string; icon?: React.ReactNode; badge?: number | string }[]; value: string; onChange?: (id: string) => void;",
+    "UndoToast": "children?: React.ReactNode; onUndo?: () => void; undoLabel?: string;",
+    "Avatar": "initials: string;",
+    "Screen": "theme?: 'dark' | 'light'; padded?: boolean; children?: React.ReactNode;"
+  },
+  "componentSrcMap": {
+    "Card": "src/Card.jsx",
+    "ScreenHeader": "src/ScreenHeader.jsx",
+    "Badge": "src/Badge.jsx",
+    "Button": "src/Button.jsx",
+    "Chip": "src/Chip.jsx",
+    "ChipRow": "src/Chip.jsx",
+    "Input": "src/Input.jsx",
+    "Toggle": "src/Toggle.jsx",
+    "Segmented": "src/Segmented.jsx",
+    "ViewSwitch": "src/Segmented.jsx",
+    "Ring": "src/Ring.jsx",
+    "TaskRow": "src/TaskRow.jsx",
+    "HabitRow": "src/HabitRow.jsx",
+    "Stat": "src/Stat.jsx",
+    "StatGrid": "src/Stat.jsx",
+    "CaptureBar": "src/CaptureBar.jsx",
+    "TabBar": "src/TabBar.jsx",
+    "UndoToast": "src/UndoToast.jsx",
+    "Avatar": "src/Avatar.jsx",
+    "Screen": "src/Screen.jsx"
+  },
+  "overrides": {
+    "CaptureBar": {
+      "cardMode": "column"
+    },
+    "Segmented": {
+      "cardMode": "column"
+    },
+    "TabBar": {
+      "cardMode": "column"
+    },
+    "UndoToast": {
+      "cardMode": "column"
+    },
+    "TaskRow": {
+      "cardMode": "column"
+    },
+    "HabitRow": {
+      "cardMode": "column"
+    },
+    "Stat": {
+      "cardMode": "column"
+    },
+    "Toggle": {
+      "cardMode": "column"
+    },
+    "Input": {
+      "cardMode": "column"
+    },
+    "Card": {
+      "cardMode": "column"
+    },
+    "Button": {
+      "cardMode": "column"
+    },
+    "Ring": {
+      "cardMode": "column"
+    },
+    "ScreenHeader": {
+      "cardMode": "column"
+    },
+    "Screen": {
+      "cardMode": "column"
+    }
+  },
+  "provider": {
+    "component": "Screen",
+    "props": {}
+  },
+  "readmeHeader": ".design-sync/conventions.md",
+  "projectId": ""
+}

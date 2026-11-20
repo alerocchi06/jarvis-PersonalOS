@@ -1,0 +1,15 @@
+/* Entrate di denaro e contanti in cassa (solo dove sono attive: lib/app.js, funzione "entrate"; oggi Profilo3). Portato da Profilo3. */
+[data-look="nuovo"] #card-spese .expense-kind-toggle { display: flex; gap: 6px; flex: 1 1 100%; }
+[data-look="nuovo"] #card-spese .expense-kind-toggle button {
+  appearance: none; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text-dim);
+  font: inherit; font-size: 12.5px; padding: 6px 12px; border-radius: 10px; cursor: pointer;
+}
+[data-look="nuovo"] #card-spese .expense-kind-toggle button.active { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+[data-look="nuovo"] #card-spese .expense-amount.entrata { color: var(--green); }
+[data-look="nuovo"] #card-spese .expense-cash-balance {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; font-size: 13.5px; margin-top: 4px;
+}
+[data-look="nuovo"] #card-spese .expense-cash-balance-label { color: var(--text-dim); }
+[data-look="nuovo"] #card-spese .expense-cash-balance-amount { font-weight: 700; color: var(--green); }
+[data-look="nuovo"] #card-spese .expense-cash-balance-amount.negative { color: var(--red); }

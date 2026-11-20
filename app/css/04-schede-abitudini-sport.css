@@ -1,0 +1,531 @@
+/* ---------- Abitudini ---------- */
+#card-abitudini .habit-add-form { display: flex; gap: 6px; }
+#card-abitudini .habit-add-form input, #card-abitudini .habit-add-form select {
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+  font-family: inherit; font-size: var(--fs-sm); padding: 7px 9px; min-width: 0;
+}
+#card-abitudini .habit-add-form input[type="text"] { flex: 1.6; }
+#card-abitudini .habit-add-form select { flex: 1; }
+#card-abitudini .habit-add-form .habit-add-goal { width: 64px; flex: none; }
+#card-abitudini .habit-add-form .habit-add-time { width: 84px; flex: none; }
+#card-abitudini .habit-add-form button[type="submit"] {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  border-radius: 8px; padding: 7px 12px; font-weight: 700; font-size: var(--fs-sm); cursor: pointer; flex-shrink: 0;
+}
+#card-abitudini .habit-add-form button[type="submit"]:disabled { opacity: 0.5; cursor: default; }
+#card-abitudini .ring-row { display: flex; align-items: center; gap: 16px; }
+/* Anello a percentuale non scoperto solo per Abitudini — lo stesso
+   disegno lo usa anche l'anello delle calorie in Nutrizione, il colore
+   cambia con lo style inline in ogni scheda. */
+.ring {
+  width: 56px; height: 56px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.ring span {
+  width: 42px; height: 42px; border-radius: 50%; background: var(--bg-card);
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--fs-sm); font-weight: 700; font-family: var(--font-mono);
+}
+/* Stesso abbinamento anello + numero grande di Nutrizione (kcal-num) —
+   quante abitudini sono già a posto oggi, a colpo d'occhio, non solo la
+   percentuale dentro l'anello. */
+#card-abitudini .habit-count-summary {
+  font-size: 26px; font-weight: 700; font-family: var(--font-mono); letter-spacing: -0.02em;
+  color: var(--accent-text); margin-bottom: 8px;
+}
+#card-abitudini .habit-count-summary small { font-size: var(--fs-md); color: var(--text-dim); font-weight: 500; margin-left: 4px; }
+#card-abitudini .habit-list { display: flex; flex-direction: column; gap: 6px; }
+/* Il bordo sinistro racconta lo stato — verde pieno a fatto, accent
+   attenuato a "iniziato ma non finito" (un contatore a metà), grigio
+   sottile a "non ancora toccato oggi" — invece di una spunta grande a
+   sé e una barra di progresso separata sotto il nome. */
+#card-abitudini .habit-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--bg-sunken); border-left: 3px solid var(--border);
+  transition: background 0.15s, border-color 0.15s, transform 0.08s ease;
+  /* È un interruttore, non testo da leggere — tenendo premuto per
+     spuntare più righe di fila (il modo naturale di scorrerle) il mouse
+     selezionava il testo invece di limitarsi a spuntare. */
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Stesso riscontro istantaneo dei bottoni (sopra) — non è un <button>,
+   quindi non lo eredita da lì. */
+#card-abitudini .habit-row:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) {
+  #card-abitudini .habit-row:active { transform: none; }
+}
+#card-abitudini .habit-row.done { background: rgba(74,222,128,0.08); border-left-color: var(--green); }
+#card-abitudini .habit-row.started { border-left-color: var(--accent); }
+#card-abitudini .habit-marker { width: 15px; height: 15px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--text-faint); }
+#card-abitudini .habit-marker svg { width: 15px; height: 15px; }
+/* Un piccolo rimbalzo quando la riga diventa "fatta" — riparte da solo
+   ogni volta che la classe "done" viene aggiunta (mai su un re-render a
+   parità di stato, la spunta è già lì), un riscontro più soddisfacente
+   di un colore che cambia e basta. */
+#card-abitudini .habit-row.done .habit-marker {
+  color: var(--green);
+  animation: habit-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes habit-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #card-abitudini .habit-row.done .habit-marker { animation: none; }
+}
+#card-abitudini .habit-row.started .habit-marker { color: var(--accent); }
+/* overflow/text-overflow/white-space: senza, un nome lungo su schermo
+   stretto non andava a capo — restava su una riga e ne "sforava" il
+   contenitore, disegnandosi SOPRA i pallini della storia o il contatore
+   accanto (segnalato dall'utente: righe storte, testo sovrapposto).
+   flex:1/min-width:0 fa restringere il contenitore, ma senza questi tre
+   il testo dentro continuava comunque a occupare la sua larghezza
+   intera. */
+#card-abitudini .habit-text {
+  font-size: var(--fs-md); color: var(--text-dim); flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#card-abitudini .habit-row.done .habit-text, #card-abitudini .habit-row.started .habit-text { color: var(--text); }
+/* Ora è un <button> (era uno <span onClick>, irraggiungibile da tastiera)
+   — questo reset toglie l'aspetto nativo, min-width/height allarga
+   l'area di tocco a 24px senza ingrandire il simbolo "✕" visibile. */
+#card-abitudini .habit-remove {
+  appearance: none; border: none; background: none; font-family: inherit;
+  opacity: 0.45; cursor: pointer; color: var(--text-faint); font-size: var(--fs-xs);
+  margin-left: 6px; flex-shrink: 0;
+  min-width: 24px; min-height: 24px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+#card-abitudini .habit-row:hover .habit-remove { opacity: 1; }
+#card-abitudini .habit-remove:hover { color: var(--red); }
+#card-abitudini .counter { font-size: 11.5px; font-family: var(--font-mono); color: var(--text-dim); flex-shrink: 0; }
+/* Dalla palestra della settimana in Salute — un promemoria di cosa hai
+   già pianificato, non un obbligo: l'abitudine si spunta comunque a mano. */
+#card-abitudini .habit-gym-hint {
+  font-size: 11px; color: var(--accent); background: var(--accent-dim);
+  padding: 1px 6px; border-radius: 6px; flex-shrink: 0; margin-right: 6px;
+}
+#card-abitudini .habit-bottle-input {
+  width: 44px; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text); font-family: var(--font-mono); font-size: var(--fs-xs); padding: 2px 4px; flex-shrink: 0;
+}
+#card-abitudini .habit-duration-edit { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+#card-abitudini .habit-duration-edit .dim { font-size: var(--fs-2xs); }
+#card-abitudini .habit-history { display: flex; align-items: center; gap: 2px; flex-shrink: 0; margin-left: 8px; }
+#card-abitudini .hdot { width: 4px; height: 4px; border-radius: 50%; background: var(--border); }
+#card-abitudini .hdot.on { background: var(--green); }
+
+/* ---------- Calendario ---------- */
+#card-calendario .cal-view-row { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; }
+#card-calendario .cal-view-switch { padding: 2px; }
+#card-calendario .cal-view-switch button { padding: 4px 10px; font-size: var(--fs-xs); }
+#card-calendario .month-label { font-size: var(--fs-sm); color: var(--text-dim); font-weight: 600; }
+#card-calendario .month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+#card-calendario .month-grid-label { text-align: center; font-size: var(--fs-2xs); color: var(--text-faint); text-transform: uppercase; padding-bottom: 2px; }
+#card-calendario .month-cell {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  aspect-ratio: 1; border-radius: var(--radius-sm); cursor: pointer; background: var(--bg-sunken);
+  border: 1px solid transparent; transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+#card-calendario .month-cell:hover { background: var(--bg-card-hover); }
+#card-calendario .month-cell.today { border-color: var(--accent); background: var(--accent-dim); }
+#card-calendario .month-cell.outside { opacity: 0.35; }
+/* Calendario a colori per la giornata intera (item 66): un impegno
+   "tutto il giorno" tinge l'intera cella, non solo un puntino — si vede
+   la forma del mese a colpo d'occhio, non solo il giorno per giorno. */
+#card-calendario .month-cell.all-day {
+  background: color-mix(in srgb, var(--purple) 22%, var(--bg-sunken));
+  border-color: color-mix(in srgb, var(--purple) 45%, transparent);
+}
+#card-calendario .month-cell.all-day:hover { background: color-mix(in srgb, var(--purple) 30%, var(--bg-sunken)); }
+#card-calendario .month-cell.today.all-day { border-color: var(--accent); }
+#card-calendario .month-cell-num { font-size: var(--fs-sm); }
+#card-calendario .month-cell-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+#card-calendario .week-nav { display: flex; align-items: center; gap: 4px; }
+#card-calendario .week-nav button {
+  appearance: none; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text-dim);
+  border-radius: 999px; cursor: pointer; font-family: inherit;
+}
+#card-calendario .week-nav button:hover { background: var(--bg-card-hover); color: var(--text); }
+#card-calendario .week-nav button:not(.week-nav-today) { width: 24px; height: 24px; font-size: var(--fs-lg); line-height: 1; }
+#card-calendario .week-nav-today { font-size: 11px; padding: 0 10px; height: 24px; }
+#card-calendario .week-strip { display: flex; gap: 6px; }
+#card-calendario .day {
+  flex: 1; text-align: center; padding: 8px 4px; border-radius: var(--radius-sm);
+  background: var(--bg-sunken); cursor: pointer; border: 1px solid transparent;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+#card-calendario .day.today { border-color: var(--accent); background: var(--accent-dim); }
+#card-calendario .day.active { border-color: var(--border-strong); background: var(--bg-card-hover); }
+#card-calendario .day .dname { font-size: var(--fs-2xs); color: var(--text-faint); text-transform: uppercase; }
+#card-calendario .day .dnum { font-size: 15px; font-weight: 600; margin-top: 2px; }
+/* Puntino sotto il numero nei giorni con impegni (sempre presente ma
+   trasparente quando non serve, così l'altezza dei giorni non cambia). */
+#card-calendario .day .day-dot { display: block; width: 4px; height: 4px; border-radius: 50%; margin: 3px auto 0; background: transparent; }
+#card-calendario .day .day-dot.on { background: var(--accent); }
+#card-calendario .day.today .day-dot.on { background: var(--accent); }
+#card-calendario .events { display: flex; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto; }
+#card-calendario .week-strip.week-anim-fwd,
+#card-calendario .events.week-anim-fwd { animation: week-slide-fwd 0.22s ease; }
+#card-calendario .week-strip.week-anim-back,
+#card-calendario .events.week-anim-back { animation: week-slide-back 0.22s ease; }
+/* Niente opacity: 0 nel fotogramma iniziale — con le frecce premute in
+   rapida sequenza (esattamente il modo in cui si saltano più settimane
+   di fila) ogni clic interrompeva l'animazione precedente e la faceva
+   ripartire da trasparente, e il contenuto sembrava sparire e
+   incepparsi invece di scorrere. Resta sempre visibile, scorre solo. */
+@keyframes week-slide-fwd {
+  from { transform: translateX(10px); }
+  to { transform: translateX(0); }
+}
+@keyframes week-slide-back {
+  from { transform: translateX(-10px); }
+  to { transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #card-calendario .week-strip, #card-calendario .events { animation: none !important; }
+}
+/* Stesso linguaggio di .bar-row (vedi sopra): una barra colorata a
+   sinistra invece del solito bordo inferiore neutro — viola per gli
+   impegni veri, verde acqua per le abitudini (.habit-block sotto). */
+#card-calendario .event {
+  display: flex; gap: 10px; align-items: baseline; font-size: 12.5px;
+  padding: 9px 10px; border-radius: var(--radius-sm); margin-bottom: 4px;
+  background: color-mix(in srgb, var(--purple) 8%, var(--bg-sunken));
+  border-left: 3px solid var(--purple);
+  transition: background 0.15s ease;
+}
+#card-calendario .event .etime { font-family: var(--font-mono); color: var(--text-dim); width: 42px; flex-shrink: 0; }
+/* "giorno" al posto dell'ora per gli eventi tutto-il-giorno: stessa
+   colonna, solo più spento, così l'elenco resta allineato. */
+#card-calendario .event .etime.allday { color: var(--text-faint); font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.04em; }
+#card-calendario .event .ecal { display: flex; align-items: center; gap: 8px; overflow: hidden; }
+#card-calendario .event .ecal-source {
+  font-size: var(--fs-2xs); color: var(--text-faint); background: var(--bg-sunken); border: 1px solid var(--border);
+  border-radius: 999px; padding: 1px 8px; flex-shrink: 0; white-space: nowrap;
+}
+#card-calendario .econflict { color: var(--orange); font-size: var(--fs-xs); flex-shrink: 0; }
+#card-calendario .eumbrella { font-size: var(--fs-xs); margin-left: 4px; }
+#card-calendario .habit-block {
+  border-left: 3px solid var(--teal);
+  background: color-mix(in srgb, var(--teal) 8%, var(--bg-sunken));
+}
+#card-calendario .day-overload {
+  font-size: var(--fs-xs); color: var(--orange); background: rgba(251,191,36,0.08);
+  border: 1px solid rgba(251,191,36,0.25); border-radius: 8px; padding: 6px 9px; margin-bottom: 6px;
+}
+#card-calendario .event-attach {
+  opacity: 0.45; cursor: pointer; color: var(--text-faint); font-size: var(--fs-sm);
+  padding: 2px 4px; flex-shrink: 0; margin-left: auto;
+}
+#card-calendario .event-attach:hover { opacity: 1; color: var(--accent); }
+#card-calendario .event-attach.has-doc { opacity: 0.9; color: var(--accent); }
+/* Le "✕" per eliminare una riga sono <button>, non <span>, per essere
+   raggiungibili da tastiera — questo reset toglie l'aspetto nativo del
+   browser (sfondo, bordo) lasciando lo stile testuale sottostante.
+   min-width/height 24px: l'area cliccabile reale prima era ~15x15px
+   (glifo minuscolo + 2-4px di padding), sotto il minimo WCAG per i
+   target di tocco — qui si allarga solo l'area di tocco, il simbolo
+   visibile resta piccolo com'era. */
+#card-calendario .event-remove,
+#card-nutrizione .meal-remove,
+#card-obiettivi .goal-remove,
+#card-spese .expense-remove,
+#card-mercati .market-remove {
+  appearance: none; border: none; background: none; font-family: inherit;
+  min-width: 24px; min-height: 24px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+#card-calendario .event-remove {
+  opacity: 0.45; cursor: pointer; color: var(--text-faint); font-size: var(--fs-xs);
+  padding: 2px 4px; flex-shrink: 0;
+}
+#card-calendario .event-remove:hover { opacity: 1; color: var(--red); }
+#card-calendario .todo-view { display: flex; flex-direction: column; gap: 12px; max-height: 260px; overflow-y: auto; }
+#card-calendario .todo-tasks { display: flex; flex-direction: column; gap: 4px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+#card-calendario .todo-task {
+  display: flex; align-items: center; gap: 8px; font-size: 12.5px; padding: 6px 10px;
+  border-radius: var(--radius-sm); border-left: 3px solid var(--orange);
+  background: color-mix(in srgb, var(--orange) 8%, var(--bg-sunken));
+}
+#card-calendario .todo-task-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--orange); flex-shrink: 0; }
+#card-calendario .todo-task.late {
+  border-left-color: var(--red); background: color-mix(in srgb, var(--red) 8%, var(--bg-sunken)); color: var(--red);
+}
+#card-calendario .todo-task.late .todo-task-dot { background: var(--red); }
+#card-calendario .todo-day-label {
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-faint);
+  margin-bottom: 4px;
+}
+#card-calendario .todo-day-group .event { border-bottom: none; padding: 4px 2px; }
+#card-calendario .cal-add-btn {
+  margin-left: auto; margin-right: 8px; width: 26px; height: 26px; border-radius: 50%;
+  appearance: none; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text-dim);
+  font-size: var(--fs-xl); line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+#card-calendario .cal-add-btn:hover { color: var(--accent); border-color: var(--accent); }
+/* Evento da una foto di un invito (item 42). */
+#card-calendario .cal-scan-btn {
+  margin-right: 8px; width: 26px; height: 26px; border-radius: 50%;
+  border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text-dim);
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+#card-calendario .cal-scan-btn svg { width: 14px; height: 14px; }
+#card-calendario .cal-scan-btn:hover { color: var(--accent); border-color: var(--accent); }
+#card-calendario .cal-scan-btn.disabled { opacity: 0.5; pointer-events: none; }
+#card-calendario .invite-draft {
+  display: flex; flex-direction: column; gap: 8px; background: var(--accent-dim);
+  border: 1px solid rgba(91,143,255,0.3); border-radius: var(--radius-sm); padding: 10px 12px;
+}
+#card-calendario .invite-draft-row { display: flex; gap: 8px; }
+#card-calendario .invite-draft-row input {
+  flex: 1; min-width: 0; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text); font-family: inherit; font-size: 12.5px; padding: 7px 10px;
+}
+#card-calendario .invite-draft-actions { display: flex; gap: 6px; }
+#card-calendario .invite-draft-actions button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer;
+}
+#card-calendario .invite-draft-actions button.ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); font-weight: 600; }
+#card-calendario .invite-draft-actions button:disabled { opacity: 0.5; cursor: default; }
+#card-calendario .now-marker { display: flex; align-items: center; gap: 8px; padding: 2px; }
+#card-calendario .now-marker .now-label { font-size: var(--fs-2xs); font-family: var(--font-mono); color: var(--accent); flex-shrink: 0; }
+#card-calendario .now-marker .now-line { flex: 1; height: 1px; background: var(--accent); }
+#card-calendario .now-marker .now-next {
+  font-size: var(--fs-2xs); font-family: var(--font-mono); color: var(--accent); flex-shrink: 1;
+  min-width: 0; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+
+/* ---------- Finanze: polso finanziario + debiti e crediti in una scheda ---------- */
+#card-finanze .worth { font-size: 42px; font-weight: 700; font-family: var(--font-mono); letter-spacing: -0.03em; color: var(--accent-text); }
+#card-finanze .delta { font-size: 12.5px; }
+#card-finanze .updated { font-size: var(--fs-xs); color: var(--text-faint); }
+.refresh-btn {
+  appearance: none; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text-dim);
+  font-size: var(--fs-xs); padding: 5px 10px; border-radius: 999px; cursor: pointer;
+}
+.refresh-btn:disabled { opacity: 0.6; cursor: default; }
+
+/* Un piccolo andamento, non un grafico vero — dà il verso (su o giù)
+   a colpo d'occhio senza dover leggere i numeri delle istantanee passate. */
+.sparkline polyline { stroke: var(--accent); }
+.sparkline { flex-shrink: 0; opacity: 0.9; }
+
+/* ---------- Nutrizione ---------- */
+#card-nutrizione .vacation-banner {
+  font-size: 11.5px; color: var(--teal); background: rgba(45,212,191,0.1); border: 1px solid rgba(45,212,191,0.3);
+  border-radius: var(--radius-sm); padding: 7px 10px; margin-bottom: 10px;
+}
+#card-nutrizione .ring.vacation-ring { background: var(--bg-sunken); border: 1px solid var(--border); }
+#card-nutrizione .ring.vacation-ring span { font-size: var(--fs-2xl); }
+#card-nutrizione .kcal-row { display: flex; align-items: center; gap: 14px; }
+#card-nutrizione .kcal-text { display: flex; align-items: baseline; gap: 6px; }
+#card-nutrizione .kcal-num { font-size: 38px; font-weight: 700; font-family: var(--font-mono); letter-spacing: -0.02em; color: var(--accent-text); }
+#card-nutrizione .kcal-goal { font-size: var(--fs-sm); color: var(--text-dim); cursor: pointer; border-bottom: 1px dashed var(--text-faint); }
+#card-nutrizione .kcal-goal:hover { color: var(--text); }
+#card-nutrizione .kcal-goal-input {
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-family: var(--font-mono); font-size: var(--fs-sm); padding: 3px 6px; width: 70px;
+}
+/* Una riga sola invece di tre barre impilate (vedi CardNutrizione.js) —
+   i grammi contano più della barra, a colpo d'occhio come il resto della
+   scheda. */
+#card-nutrizione .macros-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; font-size: 12.5px; color: var(--text-dim); }
+#card-nutrizione .macro-item { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+#card-nutrizione .macro-item strong { font-size: var(--fs-lg); }
+#card-nutrizione .macro-item-head { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#card-nutrizione .macro-bar { display: block; height: 4px; border-radius: 999px; background: var(--bg-sunken-2); overflow: hidden; }
+#card-nutrizione .macro-bar-fill { display: block; height: 100%; border-radius: 999px; transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+#card-nutrizione .macros-summary strong { color: var(--text); font-family: var(--font-mono); font-weight: 600; }
+#card-nutrizione .macro-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 2px; }
+#card-nutrizione .nutrition-form { display: flex; gap: 6px; }
+#card-nutrizione .nutrition-form input {
+  flex: 1; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+  font-family: inherit; font-size: 12.5px; padding: 7px 10px; min-width: 0;
+}
+#card-nutrizione .nutrition-form button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  border-radius: 8px; padding: 7px 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+}
+#card-nutrizione .nutrition-form button:disabled { opacity: 0.5; cursor: default; }
+#card-nutrizione .suggest-btn {
+  appearance: none; border: 1px dashed rgba(91,143,255,0.4); background: transparent; color: var(--accent);
+  font-family: inherit; font-size: var(--fs-sm); font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  transition: background 0.15s;
+}
+#card-nutrizione .suggest-btn:hover { background: var(--accent-dim); }
+#card-nutrizione .recent-btn { border-color: var(--border-strong); color: var(--text-dim); margin-top: -6px; }
+#card-nutrizione .recent-meals { display: flex; flex-direction: column; gap: 6px; }
+#card-nutrizione .recent-meal {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left;
+  appearance: none; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text);
+  font-family: inherit; font-size: var(--fs-md); padding: 9px 12px; border-radius: var(--radius-sm); cursor: pointer;
+}
+#card-nutrizione .recent-meal:hover { border-color: var(--accent); }
+#card-nutrizione .recent-meal-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#card-nutrizione .recent-meal-kcal { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-faint); flex-shrink: 0; }
+#card-nutrizione .suggest-btn:disabled { opacity: 0.5; cursor: default; }
+#card-nutrizione .suggestion-card {
+  background: var(--accent-dim); border: 1px solid rgba(91,143,255,0.3); border-radius: var(--radius-sm);
+  padding: 10px 12px; display: flex; flex-direction: column; gap: 4px;
+}
+#card-nutrizione .suggestion-name { font-size: var(--fs-md); font-weight: 600; color: var(--accent-text); }
+#card-nutrizione .suggestion-reason { font-size: 11.5px; color: var(--text-dim); }
+#card-nutrizione .suggestion-macros { font-size: var(--fs-xs); font-family: var(--font-mono); color: var(--text-dim); }
+#card-nutrizione .suggestion-actions { display: flex; gap: 6px; margin-top: 4px; }
+#card-nutrizione .suggestion-actions button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer;
+}
+#card-nutrizione .suggestion-actions button.ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); font-weight: 600; }
+#card-nutrizione .suggestion-actions button:disabled { opacity: 0.5; cursor: default; }
+#card-nutrizione .fridge-recipe-card { gap: 8px; }
+#card-nutrizione .fridge-recipe-label { font-size: var(--fs-2xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-faint); display: block; margin-bottom: 2px; }
+#card-nutrizione .fridge-recipe-ingredients ul, #card-nutrizione .fridge-recipe-steps ol { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text); display: flex; flex-direction: column; gap: 2px; }
+#card-nutrizione .fridge-recipe-missing { font-size: 12px; color: var(--orange); }
+#card-nutrizione .meal-list { display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow-y: auto; }
+#card-nutrizione .meal-row {
+  display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 10px; border-radius: var(--radius-sm);
+  background: var(--bg-sunken); cursor: pointer; font-size: var(--fs-sm);
+  border-left: 3px solid var(--meal-color, var(--border));
+}
+#card-nutrizione .meal-row:hover { background: var(--bg-card-hover); }
+/* Colore per fascia del pasto (item: coerenza visiva con le altre
+   schede) — dedotto dall'orario in mealBand(), non salvato. */
+#card-nutrizione .meal-row-colazione { --meal-color: var(--teal); }
+#card-nutrizione .meal-row-pranzo { --meal-color: var(--orange); }
+#card-nutrizione .meal-row-spuntino { --meal-color: var(--purple); }
+#card-nutrizione .meal-row-cena { --meal-color: var(--pink); }
+#card-nutrizione .meal-time { font-family: var(--font-mono); color: var(--text-faint); flex-shrink: 0; }
+#card-nutrizione .meal-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#card-nutrizione .meal-estimated {
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--orange);
+  background: rgba(251,191,36,0.15); padding: 2px 5px; border-radius: 4px; flex-shrink: 0;
+}
+#card-nutrizione .meal-kcal { font-family: var(--font-mono); color: var(--text-dim); flex-shrink: 0; }
+#card-nutrizione .meal-remove {
+  opacity: 0.45; cursor: pointer; color: var(--text-faint); font-size: var(--fs-xs);
+  padding: 2px 4px; flex-shrink: 0;
+}
+#card-nutrizione .meal-remove:hover { opacity: 1; color: var(--red); }
+/* Ricette preferite salvate (item 29): stellina su ogni pasto già
+   registrato per salvarlo, elenco a parte per ritrovarli al volo. */
+#card-nutrizione .meal-favorite {
+  appearance: none; border: none; background: none; font-family: inherit;
+  min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center;
+  opacity: 0.5; cursor: pointer; color: var(--text-faint); font-size: var(--fs-md); flex-shrink: 0;
+}
+#card-nutrizione .meal-favorite:hover { opacity: 1; }
+#card-nutrizione .meal-favorite.active { opacity: 1; color: var(--orange); }
+#card-nutrizione .favorite-meal { display: flex; align-items: center; gap: 6px; }
+#card-nutrizione .favorite-meal-add {
+  flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left;
+  appearance: none; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text);
+  font-family: inherit; font-size: var(--fs-md); padding: 9px 12px; border-radius: var(--radius-sm); cursor: pointer;
+}
+#card-nutrizione .favorite-meal-add:hover { border-color: var(--accent); }
+#card-nutrizione .favorite-meal-remove {
+  appearance: none; border: none; background: none; font-family: inherit;
+  min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center;
+  opacity: 0.45; cursor: pointer; color: var(--text-faint); font-size: var(--fs-xs); flex-shrink: 0;
+}
+#card-nutrizione .favorite-meal-remove:hover { opacity: 1; color: var(--red); }
+#card-nutrizione .meal-edit {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px; margin-top: 4px;
+  background: var(--bg-sunken-2); border-radius: var(--radius-sm); border: 1px solid var(--border);
+}
+#card-nutrizione .meal-edit label { display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-2xs); color: var(--text-faint); }
+#card-nutrizione .meal-edit input {
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-family: var(--font-mono); font-size: var(--fs-sm); padding: 5px 6px; width: 100%;
+}
+#card-nutrizione .scan-btn {
+  appearance: none; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text-dim);
+  border-radius: 999px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0;
+}
+#card-nutrizione .scan-btn:hover { background: var(--bg-card-hover); color: var(--text); }
+#card-nutrizione .scan-btn:disabled { opacity: 0.5; cursor: default; }
+#card-nutrizione .scan-review {
+  background: var(--accent-dim); border: 1px solid rgba(91,143,255,0.3); border-radius: var(--radius-sm);
+  padding: 10px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px;
+}
+#card-nutrizione .scan-review-label { font-size: var(--fs-xs); color: var(--accent-text); }
+#card-nutrizione .scan-review-row input[type="text"] {
+  width: 100%; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-family: inherit; font-size: var(--fs-sm); padding: 6px 8px;
+}
+#card-nutrizione .scan-review-actions { display: flex; gap: 6px; margin-top: 2px; }
+#card-nutrizione .scan-review-actions button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  font-family: inherit; font-size: var(--fs-sm); font-weight: 700; padding: 7px 12px; border-radius: 6px; cursor: pointer;
+}
+#card-nutrizione .scan-review-actions button.ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); font-weight: 600; }
+#card-nutrizione .scan-review-actions button:disabled { opacity: 0.5; cursor: default; }
+
+/* ---------- Salute (andamento) ---------- */
+/* Una riga per metrica — icona colorata, etichetta e ultimo valore,
+   l'andamento a destra — invece dei numeri medi di calorie/macro (quelli
+   restano a Nutrizione, che li possiede davvero). */
+#card-salute .health-metrics { display: flex; flex-direction: column; gap: 8px; }
+#card-salute .health-metric {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+#card-salute .health-metric-icon {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 34px; height: 34px; border-radius: 50%;
+}
+#card-salute .health-metric-icon svg { width: 17px; height: 17px; }
+#card-salute .health-metric-text { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+#card-salute .health-metric-label { font-size: 11px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
+#card-salute .health-metric-val { font-size: 22px; font-weight: 700; font-family: var(--font-mono); letter-spacing: -0.01em; }
+#card-salute .health-metric .sparkline { margin-left: auto; flex-shrink: 0; }
+#card-salute .health-metric-teal .health-metric-icon { background: rgba(45,212,191,0.16); color: var(--teal); }
+#card-salute .health-metric-teal .sparkline polyline { stroke: var(--teal); }
+#card-salute .health-metric-purple .health-metric-icon { background: rgba(192,132,252,0.16); color: var(--purple); }
+#card-salute .health-metric-purple .sparkline polyline { stroke: var(--purple); }
+#card-salute .health-metric-orange .health-metric-icon { background: rgba(251,191,36,0.16); color: var(--orange); }
+#card-salute .health-metric-orange .sparkline polyline { stroke: var(--orange); }
+#card-salute .whatsapp-peso { display: flex; align-items: center; gap: 8px; }
+#card-salute .whatsapp-peso input {
+  flex: 1; min-width: 0;
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text); font-family: inherit; font-size: var(--fs-md); padding: 8px 10px;
+}
+#card-salute .whatsapp-peso button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink);
+  font-family: inherit; font-size: 12.5px; font-weight: 700; padding: 8px 14px;
+  border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap; flex-shrink: 0;
+}
+#card-salute .whatsapp-peso button:disabled { opacity: 0.6; cursor: default; }
+:is(#card-salute, .dieta-spesa) .whatsapp-error { font-size: var(--fs-xs); color: var(--red); }
+
+/* Da testo nudo con "▾"/"▴" a una piccola pillola con una vera freccia
+   SVG che ruota — stesso posto, stessa dimensione, solo più curata (era
+   segnalata come poco curata, non da ingrandire). */
+#card-salute .health-history-toggle {
+  appearance: none; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--bg-sunken); border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-dim); font-family: inherit; font-size: 11.5px; font-weight: 600;
+  padding: 5px 12px; align-self: flex-start;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+#card-salute .health-history-toggle:hover { color: var(--text); border-color: var(--border-strong); }
+#card-salute .health-history-toggle svg {
+  width: 12px; height: 12px; flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+#card-salute .health-history-toggle.open svg { transform: rotate(180deg); }
+#card-salute .health-table-wrap { max-height: 220px; overflow-y: auto; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+#card-salute .health-table-wrap table { min-width: 560px; }
+#card-salute .health-meal-row td { color: var(--text-faint); font-size: 11.5px; background: var(--bg-sunken); }
+

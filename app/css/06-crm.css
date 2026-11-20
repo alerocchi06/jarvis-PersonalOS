@@ -1,0 +1,364 @@
+/* ---------- CRM ---------- */
+.crm-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; gap: 12px; }
+.view-switch {
+  display: flex; gap: 4px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px; padding: 4px;
+  overflow-x: auto; scrollbar-width: none; max-width: 100%;
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 18px), transparent);
+  mask-image: linear-gradient(to right, black calc(100% - 18px), transparent);
+}
+.view-switch::-webkit-scrollbar { display: none; }
+.view-switch button {
+  flex-shrink: 0;
+  appearance: none; border: none; background: transparent; color: var(--text-dim);
+  font-family: inherit; font-size: 12.5px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+}
+.view-switch button.active { background: var(--accent); color: var(--ink); }
+
+/* Segmented control in stile iOS/macOS vero: non pillole che cambiano
+   colore, un cursore solo che scorre dietro a quella scelta — la stessa
+   UISegmentedControl di sempre. Solo per gruppi piccoli a larghezza
+   fissa (qui: le tre sezioni di Home); .view-switch resta per gruppi
+   più lunghi o scorrevoli. */
+.ios-segmented {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--count), 1fr);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 2px;
+}
+.ios-segmented-thumb {
+  position: absolute;
+  top: 2px; bottom: 2px; left: 2px;
+  width: calc((100% - 4px) / var(--count));
+  border-radius: 8px;
+  background: var(--bg-card);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.18), 0 1px 1px rgba(0,0,0,0.1);
+  transform: translateX(calc(var(--index) * 100%));
+  transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ios-segmented-thumb { transition: none; }
+}
+.ios-segmented button {
+  position: relative;
+  z-index: 1;
+  appearance: none; border: none; background: transparent; cursor: pointer;
+  font-family: inherit; font-size: var(--fs-md); font-weight: 590;
+  color: var(--text-dim);
+  padding: 7px 4px;
+  transition: color 0.2s;
+}
+.ios-segmented button.active { color: var(--text); }
+
+.crm-toolbar-right { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; justify-content: flex-end; }
+.crm-total-count { font-size: var(--fs-sm); color: var(--text-faint); font-family: var(--font-mono); white-space: nowrap; flex-shrink: 0; }
+.crm-search {
+  flex: 1; max-width: 360px;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px;
+  padding: 8px 16px; font-size: var(--fs-md); color: var(--text);
+}
+.crm-search::placeholder { color: var(--text-faint); }
+
+.kanban { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.kanban-col { display: flex; flex-direction: column; gap: 10px; }
+.kanban-col-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+.kanban-col-title { font-size: var(--fs-sm); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); }
+.crm-person-highlight { animation: crm-person-flash 2.5s ease-out; border-radius: var(--radius-sm); }
+@keyframes crm-person-flash {
+  0% { background: var(--accent-dim); }
+  100% { background: transparent; }
+}
+.crm-person-chip {
+  margin-left: 8px; font-weight: 400; font-size: var(--fs-xs); text-transform: none;
+  color: var(--text-dim); cursor: pointer;
+}
+.crm-person-chip:hover { color: var(--text); }
+.crm-person-chip-add {
+  margin-left: 8px; font-weight: 400; font-size: var(--fs-xs); text-transform: none;
+  color: var(--text-faint); cursor: pointer; opacity: 0; transition: opacity 0.15s ease;
+}
+.kanban-col-title:hover .crm-person-chip-add { opacity: 1; }
+.crm-person-chip-add:hover { color: var(--text-dim); }
+/* Su touch non c'è hover sul titolo della colonna: senza questo,
+   "+ compleanno"/"+ telefono" restavano invisibili per sempre. */
+@media (hover: none) {
+  .crm-person-chip-add { opacity: 0.7; }
+}
+.crm-person-chip-edit { margin-left: 8px; display: inline-flex; align-items: center; gap: 4px; text-transform: none; }
+/* Non ancorata a input[type="date"]: la stessa riga veste il telefono e
+   qualunque campo si aggiunga qui in futuro. Finché diceva "date", il
+   telefono restava un riquadro bianco di sistema in mezzo allo scuro. */
+.crm-person-chip-edit input {
+  font-size: var(--fs-xs); font-family: inherit; background: var(--bg-sunken); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 2px 4px;
+}
+.crm-person-chip-edit button {
+  appearance: none; border: none; background: transparent; color: var(--text-dim);
+  cursor: pointer; font-size: var(--fs-sm); padding: 0 2px;
+}
+.crm-person-chip-edit button:hover { color: var(--text); }
+.crm-birthday-wa {
+  margin-left: 8px; font-weight: 600; font-size: var(--fs-xs); text-transform: none;
+  color: var(--green); text-decoration: none; cursor: pointer;
+}
+.crm-birthday-wa:hover { text-decoration: underline; }
+.kanban-col-count { font-size: var(--fs-xs); color: var(--text-faint); font-family: var(--font-mono); }
+.kanban-cards { display: flex; flex-direction: column; gap: 10px; min-height: 40px; }
+.kanban-empty {
+  font-size: 11.5px; color: var(--text-faint); text-align: center; padding: 14px 0;
+  border: 1px dashed var(--border); border-radius: var(--radius-sm);
+}
+/* Su telefono le colonne sono impilate: una casella tratteggiata alta per
+   ogni fascia vuota spingeva in basso i task veri. Una riga sottile basta
+   a dire "qui niente". */
+@media (max-width: 640px) {
+  .kanban-empty { padding: 6px 0; border-style: none; text-align: left; }
+  .kanban-cards:has(> .kanban-empty) { min-height: 0; }
+}
+
+/* La "temperatura" del task porta il colore sul bordo sinistro della
+   card, come le righe di Abitudini — un solo segnale invece del
+   pallino colorato più il cerchio con le iniziali della persona. */
+.crm-card .ctitle-row { display: flex; align-items: flex-start; gap: 10px; }
+.crm-card .ctitle-row .ctitle { flex: 1; min-width: 0; }
+.crm-card-done {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; margin-top: 1px;
+  appearance: none; border: 1.5px solid var(--border-strong); background: transparent; color: transparent;
+  font-size: var(--fs-xs); font-weight: 700; cursor: pointer; line-height: 1; touch-action: manipulation;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.crm-card-done:hover, .crm-card-done:active { background: var(--green); border-color: var(--green); color: var(--ink); }
+.crm-card {
+  background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--text-faint);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 16px 18px; cursor: grab; display: flex; flex-direction: column; gap: 8px;
+  /* Il gesto di trascinamento lo gestisce il nostro JS (Pointer Events),
+     non lo scroll nativo della pagina — altrimenti su telefono il primo
+     movimento del dito verrebbe interpretato come uno scorrimento e il
+     trascinamento non partirebbe mai (il problema originale su touch). */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  /* Senza questo iOS può ancora mostrare il menu "Copia/Cerca" o il
+     cursore di selezione testo su una pressione un po' prolungata, prima
+     che il nostro trascinamento riesca a partire — è la causa più
+     probabile di "seleziona invece di trascinare" su telefono. */
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.crm-card:hover { background: var(--bg-card-hover); }
+/* Stesso linguaggio di .bar-row: non solo la barra, anche un filo dello
+   stesso colore nello sfondo — caldo (rosso), tiepido (arancio), freddo
+   (verde acqua, non più il grigio neutro di prima). */
+.crm-card.temp-hot { border-left-color: var(--red); background: color-mix(in srgb, var(--red) 6%, var(--bg-card)); }
+.crm-card.temp-warm { border-left-color: var(--orange); background: color-mix(in srgb, var(--orange) 6%, var(--bg-card)); }
+.crm-card.temp-cold { border-left-color: var(--teal); background: color-mix(in srgb, var(--teal) 6%, var(--bg-card)); }
+.crm-card.temp-hot:hover { background: color-mix(in srgb, var(--red) 10%, var(--bg-card-hover)); }
+.crm-card.temp-warm:hover { background: color-mix(in srgb, var(--orange) 10%, var(--bg-card-hover)); }
+.crm-card.temp-cold:hover { background: color-mix(in srgb, var(--teal) 10%, var(--bg-card-hover)); }
+.crm-card .ctitle { font-size: 15px; font-weight: 500; line-height: 1.35; }
+/* Persona e fascia restano testo semplice — solo il progetto diventa un
+   chip: è il campo che raggruppa più task tra loro, merita di saltare
+   all'occhio più degli altri invece di sparire nella stessa riga grigia. */
+.crm-card .ctags { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.crm-card .cperson, .crm-card .cfascia { font-size: 12.5px; color: var(--text-dim); }
+.crm-card .cproject {
+  font-size: 11.5px; font-weight: 600; color: var(--accent-text);
+  background: var(--accent-dim); padding: 2px 8px; border-radius: 999px;
+}
+
+/* ---------- Trascinamento kanban (Pointer Events) ---------- */
+.crm-card-dragging-source { opacity: 0.35; }
+.crm-card-ghost {
+  pointer-events: none; z-index: 999; cursor: grabbing;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+  transform: rotate(-1.5deg) scale(1.03);
+  opacity: 0.96;
+}
+.kanban-cards.drag-over { background: var(--accent-dim); border-radius: var(--radius-sm); }
+.crm-card.drag-over-before { border-top: 2px solid var(--accent); }
+
+/* ---------- Pannello di modifica CRM ---------- */
+.crm-panel-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 40; animation: backdrop-fade-in 0.2s ease; }
+.crm-panel {
+  position: fixed; top: 0; right: 0; height: 100vh; width: 380px; max-width: 90vw;
+  background: var(--bg-card); border-left: 1px solid var(--border); z-index: 41;
+  padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px;
+  animation: panel-materialize 0.32s cubic-bezier(0.2, 0.7, 0.3, 1);
+  transform-origin: right center;
+}
+@keyframes backdrop-fade-in { from { opacity: 0; } to { opacity: 1; } }
+/* Non scorre da un bordo — si materializza, come se si condensasse
+   dall'energia di Jarvis invece di essere un pannello indipendente:
+   parte piccola e sfocata con un bagliore ambra, si assesta a fuoco. */
+@keyframes panel-materialize {
+  0% { opacity: 0; transform: scale(0.82) translateX(50px); filter: blur(9px); box-shadow: 0 0 0 0 rgba(245,158,46,0); }
+  55% { opacity: 1; filter: blur(0); box-shadow: 0 0 46px 6px rgba(245,158,46,0.35); }
+  100% { opacity: 1; transform: scale(1) translateX(0); filter: blur(0); box-shadow: 0 0 0 0 rgba(245,158,46,0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crm-panel-backdrop, .crm-panel { animation: none; }
+}
+/* Su schermo stretto il pannello smette di essere un riquadro agganciato
+   a destra (troppo stretto, con una fetta di sfondo visibile a sinistra
+   senza motivo) e diventa un vero foglio — dal basso, a tutta larghezza,
+   angoli superiori arrotondati, con la maniglietta che ogni foglio di
+   iOS ha in cima. Stesso pannello, stessi campi: cambia solo dove e
+   come compare. */
+@keyframes sheet-slide-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@media (max-width: 900px) {
+  .crm-panel {
+    top: auto; left: 0; right: 0; bottom: 0;
+    width: 100%; max-width: 100%; height: auto; max-height: 88vh;
+    border-left: none; border-top: 1px solid var(--border);
+    border-radius: 20px 20px 0 0;
+    padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
+    animation: sheet-slide-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .crm-panel::before {
+    content: "";
+    width: 36px; height: 5px; border-radius: 3px;
+    background: var(--border);
+    margin: 0 auto 10px;
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+  .crm-panel { animation: none; }
+}
+.crm-panel-head { display: flex; align-items: center; justify-content: space-between; }
+.crm-panel-close { appearance: none; background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: var(--fs-xl); }
+/* Lista raggruppata in stile Impostazioni iOS: un'unica scheda arrotondata,
+   righe separate da un filo invece che ogni campo con il suo riquadro. */
+.crm-field-group {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+  overflow: hidden; display: flex; flex-direction: column;
+  /* "overflow: hidden" fa risolvere a 0 l'altezza minima automatica di un
+     figlio flex: senza questo la colonna lo schiaccia sotto la sua altezza
+     naturale invece di far scorrere il pannello. */
+  flex-shrink: 0;
+}
+.crm-field {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 14px; border-bottom: 1px solid var(--border);
+}
+.crm-field-group .crm-field:last-child { border-bottom: none; }
+.crm-field label { font-size: var(--fs-md); color: var(--text); flex-shrink: 0; }
+.crm-field input, .crm-field select, .crm-field textarea {
+  background: transparent; border: none; color: var(--text-dim);
+  font-family: inherit; font-size: var(--fs-md); padding: 0; text-align: right; outline: none;
+  min-width: 0;
+}
+.crm-field select { cursor: pointer; }
+.crm-time-row { display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.crm-time-estimate { flex: 0 0 70px; text-align: right !important; }
+.crm-time-btn {
+  appearance: none; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-sunken);
+  color: var(--text); font-family: var(--font-mono); font-size: var(--fs-sm); padding: 4px 10px; cursor: pointer; flex-shrink: 0;
+}
+.crm-time-stop { border-color: var(--accent); color: var(--accent); }
+.crm-time-actual { font-size: var(--fs-xs); color: var(--text-faint); flex-basis: 100%; text-align: right; }
+/* Titolo, Nota e Tag restano un riquadro a sé: testo libero e lungo, serve
+   spazio pieno e allineamento a sinistra, non una riga "etichetta-valore". */
+.crm-field.crm-field-stack {
+  flex-direction: column; align-items: stretch; gap: 6px;
+}
+.crm-field.crm-field-stack label {
+  font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-faint);
+}
+.crm-field.crm-field-stack input, .crm-field.crm-field-stack textarea {
+  text-align: left; background: var(--bg-sunken); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; color: var(--text);
+}
+.crm-field.crm-field-stack textarea { resize: vertical; min-height: 60px; }
+.focus-timer {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin-bottom: 4px;
+}
+.focus-timer-num { font-family: var(--font-mono); font-size: 20px; font-weight: 700; color: var(--text); letter-spacing: 0.02em; }
+.focus-timer-actions { display: flex; gap: 6px; }
+.focus-timer-actions button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink); font-family: inherit;
+  font-size: var(--fs-sm); font-weight: 700; padding: 6px 12px; border-radius: 7px; cursor: pointer;
+}
+.focus-timer-actions button.ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); padding: 6px 10px; }
+.focus-timer-actions button:disabled { opacity: 0.5; cursor: default; }
+.focus-timer-minutes { display: flex; align-items: center; gap: 5px; }
+.focus-timer-minutes input {
+  width: 40px; text-align: center; font-family: var(--font-mono); font-size: var(--fs-md);
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; color: var(--text); padding: 4px 2px;
+}
+.focus-timer-minutes button {
+  appearance: none; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border);
+  background: transparent; color: var(--text-dim); cursor: pointer; font-size: var(--fs-md); line-height: 1;
+}
+.focus-timer-minutes button:hover { color: var(--text); border-color: var(--border-strong); }
+
+/* ---------- Modalità concentrazione a schermo intero — solo il
+   countdown, niente altro, per lavorare senza distrazioni intorno. ---------- */
+.focus-immersive {
+  position: fixed; inset: 0; z-index: 100;
+  background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  animation: backdrop-fade-in 0.25s ease;
+}
+.focus-immersive-close {
+  position: absolute; top: 24px; right: 24px; appearance: none; border: 1px solid var(--border);
+  background: var(--bg-sunken); color: var(--text-dim); width: 36px; height: 36px; border-radius: 999px;
+  cursor: pointer; font-size: var(--fs-xl);
+}
+.focus-immersive-close:hover { color: var(--text); }
+.focus-immersive-task { font-size: 15px; color: var(--text-dim); text-align: center; max-width: 80vw; }
+.focus-immersive-num {
+  font-family: var(--font-mono); font-size: clamp(64px, 18vw, 140px); font-weight: 700;
+  color: var(--text); letter-spacing: 0.02em; line-height: 1;
+}
+.focus-immersive-done { font-size: var(--fs-2xl); color: var(--accent); }
+.focus-immersive-minutes { display: flex; align-items: center; gap: 8px; }
+.focus-immersive-minutes input {
+  width: 56px; text-align: center; font-family: var(--font-mono); font-size: var(--fs-xl);
+  background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 6px 4px;
+}
+.focus-immersive-minutes button {
+  appearance: none; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg-sunken); color: var(--text-dim); cursor: pointer; font-size: var(--fs-xl);
+}
+.focus-immersive-minutes button:hover { color: var(--text); border-color: var(--border-strong); }
+.focus-immersive-actions { display: flex; gap: 10px; margin-top: 8px; }
+.focus-immersive-actions button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink); font-family: inherit;
+  font-size: var(--fs-lg); font-weight: 700; padding: 10px 22px; border-radius: 10px; cursor: pointer;
+}
+.focus-immersive-actions button.ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); }
+.focus-immersive-actions button:disabled { opacity: 0.5; cursor: default; }
+.tag-suggestions {
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 10; margin-top: 4px;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+  display: flex; flex-wrap: wrap; gap: 5px; padding: 7px; box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+}
+.tag-suggestion {
+  appearance: none; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text-dim);
+  font-family: inherit; font-size: 11.5px; padding: 4px 9px; border-radius: 999px; cursor: pointer;
+}
+.tag-suggestion:hover { border-color: var(--accent); color: var(--accent); }
+.crm-schedule-toggle { font-size: 12.5px; color: var(--text-dim); cursor: pointer; }
+.crm-schedule-toggle:hover { color: var(--text); }
+.crm-appointment-form { display: flex; gap: 6px; margin-top: 6px; }
+.crm-appointment-form input {
+  flex: 1; min-width: 0; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text); font-family: inherit; font-size: var(--fs-sm); padding: 6px 8px;
+}
+.crm-appointment-form button {
+  appearance: none; border: none; background: var(--accent); color: var(--ink); font-family: inherit;
+  font-size: var(--fs-sm); font-weight: 600; padding: 6px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap;
+}
+.crm-appointment-form button:disabled { opacity: 0.6; cursor: default; }
+.crm-panel-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
+.crm-panel-actions button { flex: 1; padding: 9px; border-radius: 8px; border: none; cursor: pointer; font-size: 12.5px; font-weight: 600; }
+.btn-complete { background: var(--green); color: var(--ink); }
+.btn-delete { background: rgba(248, 113, 113, 0.15); color: var(--red); }
+

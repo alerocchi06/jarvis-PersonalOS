@@ -1,0 +1,43 @@
+/* Home in movimento: aloni di colore che respirano, riquadri che si sollevano e brillano, bagliore che attraversa il riquadro grande,
+   barre e linee che si riempiono. Tutto spento con "riduci animazioni". */
+[data-look="nuovo"] .home-fase, [data-look="nuovo"] .home { position: relative; }
+[data-look="nuovo"] body:has(.rq-largo)::before {
+  content: ""; position: fixed; inset: -20% -10% auto -10%; height: 70vh; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(40% 50% at 20% 30%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
+    radial-gradient(35% 45% at 80% 20%, color-mix(in srgb, var(--accent) 16%, #7c5cff 12%), transparent 70%);
+  filter: blur(30px); animation: moto-aloni 18s ease-in-out infinite alternate;
+}
+@keyframes moto-aloni { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(4%, 6%, 0) scale(1.12); } }
+
+[data-look="nuovo"] .rq { will-change: transform; }
+@media (hover: hover) {
+  [data-look="nuovo"] .rq:hover { transform: translateY(-6px) scale(1.012); box-shadow: 0 2px 4px rgba(20, 18, 10, 0.05), 0 30px 50px -20px color-mix(in srgb, var(--accent) 45%, rgba(20, 18, 10, 0.3)); }
+}
+[data-look="nuovo"] .rq:active { transform: scale(0.985); }
+
+/* il riquadro grande: un bagliore lo attraversa ogni tanto */
+[data-look="nuovo"] .rq-largo { overflow: hidden; isolation: isolate; }
+[data-look="nuovo"] .rq-largo::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%);
+  transform: translateX(-120%); animation: moto-bagliore 7s 1.5s ease-in-out infinite;
+}
+@keyframes moto-bagliore { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+
+/* il segno dell'ora sulla linea della giornata pulsa; le barre si riempiono entrando */
+[data-look="nuovo"] .rq-ora { animation: moto-polso 2.2s ease-in-out infinite; }
+@keyframes moto-polso { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 50% { box-shadow: 0 0 0 7px transparent; } }
+[data-look="nuovo"] .rq-segno { transform-origin: left center; animation: moto-cresce 0.9s 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes moto-cresce { from { transform: scaleX(0); opacity: 0; } to { transform: none; opacity: 1; } }
+[data-look="nuovo"] .cb-barra > span { transform-origin: left center; animation: moto-cresce 1.1s 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* il numero grande entra con un leggero scatto */
+[data-look="nuovo"] .rq-grande { animation: moto-numero 0.8s 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes moto-numero { from { opacity: 0; transform: translateY(10px) scale(0.92); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-look="nuovo"] body:has(.rq-largo)::before, [data-look="nuovo"] .rq-largo::after, [data-look="nuovo"] .rq-ora,
+  [data-look="nuovo"] .rq-segno, [data-look="nuovo"] .cb-barra > span, [data-look="nuovo"] .rq-grande { animation: none; }
+  [data-look="nuovo"] .rq:hover { transform: none; }
+}

@@ -1,0 +1,54 @@
+/* Incarichi (6 nov 2026): la frase in cima; tre colonne con titolo in grande, una riga di spiegazione, un campo e l'elenco
+   come righe morbide (niente bordi colorati a sinistra, niente emoji nei pulsanti). */
+[data-look="nuovo"] #screen-incarichi .incarichi-grid { align-items: start; gap: 18px; }
+[data-look="nuovo"] #screen-incarichi .incarichi-card { padding: 22px 22px 24px; }
+[data-look="nuovo"] #screen-incarichi .incarichi-group-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+[data-look="nuovo"] #screen-incarichi .settings-note { margin-bottom: 4px; }
+[data-look="nuovo"] #screen-incarichi .settings-note-body { font-size: 13px; line-height: 1.5; color: var(--text-dim); }
+[data-look="nuovo"] #screen-incarichi .settings-watchlist-form, [data-look="nuovo"] #screen-incarichi .settings-action-form { margin-top: 14px; gap: 8px; }
+[data-look="nuovo"] #screen-incarichi .settings-watchlist-form input, [data-look="nuovo"] #screen-incarichi .settings-action-form input { height: 40px; padding: 0 12px; border-radius: 12px; font-size: 14px; background: var(--bg-sunken); border: 1px solid var(--border); color: var(--text); }
+[data-look="nuovo"] #screen-incarichi .settings-watchlist-form button, [data-look="nuovo"] #screen-incarichi .settings-action-form button { height: 40px; padding: 0 16px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent, #fff); font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer; }
+[data-look="nuovo"] #screen-incarichi .settings-watchlist-form button:disabled, [data-look="nuovo"] #screen-incarichi .settings-action-form button:disabled { opacity: 0.4; }
+[data-look="nuovo"] #screen-incarichi .settings-watchlist-items { margin-top: 16px; gap: 8px; }
+[data-look="nuovo"] #screen-incarichi .settings-watchlist-items > li, [data-look="nuovo"] #screen-incarichi .settings-watchlist-items:not(.settings-research-items) > li, [data-look="nuovo"] #screen-incarichi .settings-action-item { border: 0; border-left: 0; border-radius: 16px; background: var(--bg-sunken); padding: 14px 16px; }
+[data-look="nuovo"] #screen-incarichi .settings-action-items { margin-top: 16px; gap: 10px; }
+[data-look="nuovo"] #screen-incarichi .settings-action-item-waiting_approval { background: color-mix(in srgb, var(--accent) 9%, var(--bg-sunken)); }
+[data-look="nuovo"] #screen-incarichi .settings-action-item-done, [data-look="nuovo"] #screen-incarichi .settings-action-item-failed { background: var(--bg-sunken); }
+[data-look="nuovo"] #screen-incarichi .settings-watchlist-item-summary { font-size: 12.5px; color: var(--text-dim); }
+[data-look="nuovo"] #screen-incarichi .settings-action-badge { border-radius: 99px; padding: 3px 10px; font-size: 11.5px; font-weight: 650; }
+[data-look="nuovo"] #screen-incarichi .settings-action-approve { height: 36px; padding: 0 16px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent, #fff); font: inherit; font-weight: 650; cursor: pointer; }
+
+/* nella colonna stretta il campo non si taglia: il pulsante va sotto se manca spazio */
+[data-look="nuovo"] #screen-incarichi .settings-watchlist-form { flex-wrap: wrap; }
+[data-look="nuovo"] #screen-incarichi .settings-watchlist-form input { flex: 1 1 160px; min-width: 0; }
+
+/* Ricerca approfondita: il piano a passi, il rapporto e i contatti pronti */
+[data-look="nuovo"] #screen-incarichi #card-ricerche { grid-column: 1 / -1; }
+[data-look="nuovo"] .ric-form { display: flex; gap: 10px; flex-wrap: wrap; max-width: 860px; margin: 6px 0 4px; }
+[data-look="nuovo"] .ric-form input { flex: 1 1 320px; height: 42px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-sunken); color: var(--text); font: inherit; font-size: 14px; }
+[data-look="nuovo"] .ric-form button, [data-look="nuovo"] .ric-continua { height: 42px; padding: 0 18px; border-radius: 12px; border: 0; background: var(--accent); color: var(--ink); font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+[data-look="nuovo"] .ric-form button:disabled { opacity: 0.4; cursor: default; }
+[data-look="nuovo"] .ric-continua { align-self: flex-start; height: 36px; font-size: 13px; background: transparent; border: 1px solid var(--border-strong); color: var(--text); }
+[data-look="nuovo"] .ric-errore { font-size: 13px; color: var(--red); }
+[data-look="nuovo"] .ric-lista { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+[data-look="nuovo"] .ric-lista > li { background: var(--bg-sunken); border-radius: 20px; padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; }
+[data-look="nuovo"] .ric-testa { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+[data-look="nuovo"] .ric-testa b { font-size: 15.5px; flex: 1 1 280px; }
+[data-look="nuovo"] .ric-stato { font-size: 12.5px; color: var(--text-dim); }
+[data-look="nuovo"] .ric-x { border: 0; background: transparent; color: var(--text-dim); font-size: 14px; cursor: pointer; width: 34px; height: 34px; border-radius: 10px; }
+[data-look="nuovo"] .ric-barra { height: 8px; border-radius: 99px; background: var(--bg-sunken-2); overflow: hidden; }
+[data-look="nuovo"] .ric-barra i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+[data-look="nuovo"] .ric-passi { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+[data-look="nuovo"] .ric-passi > li { display: flex; gap: 12px; font-size: 14px; line-height: 1.5; }
+[data-look="nuovo"] .ric-passi > li > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+[data-look="nuovo"] .ric-passi em { font-style: normal; color: var(--text-dim); font-size: 13px; }
+[data-look="nuovo"] .ric-passi ul { margin: 2px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-dim); display: flex; flex-direction: column; gap: 2px; }
+[data-look="nuovo"] .ric-simbolo { flex: none; width: 20px; text-align: center; color: var(--text-dim); }
+[data-look="nuovo"] .ric-passi li.fatto .ric-simbolo { color: var(--green); }
+[data-look="nuovo"] .ric-passi li.non-riuscito .ric-simbolo { color: var(--red); }
+[data-look="nuovo"] .ric-rapporto { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.55; }
+[data-look="nuovo"] .ric-rapporto p, [data-look="nuovo"] .ric-rapporto ul { margin: 0; }
+[data-look="nuovo"] .ric-rapporto ul { padding-left: 18px; }
+[data-look="nuovo"] .ric-azioni { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+[data-look="nuovo"] .ric-azioni a { display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: 12px; background: var(--accent); color: var(--ink); font-size: 13.5px; font-weight: 650; text-decoration: none; }
+[data-look="nuovo"] .ric-azioni .dim { font-size: 12px; }

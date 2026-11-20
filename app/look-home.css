@@ -1,0 +1,192 @@
+/* La Home rifatta (6 nov 2026): una frase grande, quattro riquadri con forme diverse, la casa pixel come scena,
+   poi le schede del giorno — vedi components/ScreenHome.js e HomeRiquadri.js. Sopra look-calma.css. */
+
+/* ---------- Testa: la frase del giorno ---------- */
+[data-look="nuovo"] .home-testa { margin: 4px 0 30px; max-width: 980px; }
+[data-look="nuovo"] .home-frase {
+  margin: 0; font-family: var(--font-display); font-weight: 700; color: var(--text);
+  font-size: clamp(30px, 4.6vw, 58px); line-height: 1.06; letter-spacing: -0.04em; text-wrap: balance; min-height: 1.1em;
+}
+[data-look="nuovo"] .home-sub { margin: 14px 0 0; font-size: 15px; color: var(--text-dim); }
+[data-look="nuovo"] .home-sub::first-letter { text-transform: uppercase; }
+
+/* ---------- Riquadri ---------- */
+[data-look="nuovo"] #screen-home .rq-griglia { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin: 0 0 36px; }
+[data-look="nuovo"] .rq {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left;
+  min-height: 210px; padding: 22px; border-radius: 28px; font: inherit; color: var(--text);
+  background: var(--bg-card); border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(20, 18, 10, 0.04), 0 16px 36px -18px rgba(20, 18, 10, 0.18);
+  transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.28s;
+  animation: rq-sale 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+[data-look="nuovo"] .rq:nth-child(2) { animation-delay: 0.07s; }
+[data-look="nuovo"] .rq:nth-child(3) { animation-delay: 0.14s; }
+[data-look="nuovo"] .rq:nth-child(4) { animation-delay: 0.21s; }
+@keyframes rq-sale { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+[data-look="nuovo"] button.rq { cursor: pointer; }
+@media (hover: hover) { [data-look="nuovo"] button.rq:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(20, 18, 10, 0.05), 0 26px 44px -18px rgba(20, 18, 10, 0.26); } }
+
+/* il riquadro grande: pieno vermiglio, la firma */
+[data-look="nuovo"] .rq-largo { grid-column: span 5; background: var(--accent); color: var(--ink); border-color: transparent; }
+[data-look="nuovo"] .rq-task { grid-column: span 3; }
+[data-look="nuovo"] .rq-studio { grid-column: span 2; }
+[data-look="nuovo"] .rq-corpo { grid-column: span 2; }
+
+[data-look="nuovo"] .rq-et { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; color: var(--text-dim); }
+[data-look="nuovo"] .rq-et svg { width: 16px; height: 16px; }
+[data-look="nuovo"] .rq-largo .rq-et, [data-look="nuovo"] .rq-largo .rq-nota { color: inherit; opacity: 0.92; }
+[data-look="nuovo"] .rq-grande { margin-top: auto; font-family: var(--font-display); font-size: clamp(44px, 5.2vw, 72px); font-weight: 700; letter-spacing: -0.045em; line-height: 0.95; font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .rq-testo { font-size: 17px; font-weight: 500; line-height: 1.3; letter-spacing: -0.012em; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+[data-look="nuovo"] .rq-nota { font-size: 13.5px; color: var(--text-dim); }
+[data-look="nuovo"] .rq-attesa { opacity: 0.3; }
+[data-look="nuovo"] .rq-sfocato { filter: blur(8px); }
+
+/* la linea del giorno (dalle 7 a mezzanotte): un segno per impegno e dov'è adesso */
+[data-look="nuovo"] .rq-linea { position: relative; align-self: stretch; height: 10px; margin-top: 6px; border-radius: 99px; background: color-mix(in srgb, currentColor 22%, transparent); }
+[data-look="nuovo"] .rq-segno { position: absolute; top: -3px; width: 6px; height: 16px; margin-left: -3px; border-radius: 3px; background: currentColor; }
+[data-look="nuovo"] .rq-ora { position: absolute; top: -6px; width: 2px; height: 22px; margin-left: -1px; background: currentColor; opacity: 0.55; }
+
+/* i task che si spuntano lì */
+[data-look="nuovo"] .rq-lista { list-style: none; margin: auto 0 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
+[data-look="nuovo"] .rq-lista li { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; min-height: 38px; }
+[data-look="nuovo"] .rq-lista li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-look="nuovo"] .rq-spunta { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--border-strong); background: transparent; color: transparent; cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+[data-look="nuovo"] .rq-spunta svg { width: 15px; height: 15px; }
+[data-look="nuovo"] .rq-spunta:hover { border-color: var(--accent); color: var(--accent); }
+[data-look="nuovo"] .rq-spunta:active { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+[data-look="nuovo"] .rq-ritardo { color: var(--red); }
+[data-look="nuovo"] .rq-altri { margin-top: 2px; font: inherit; font-size: 13.5px; color: var(--text-dim); background: none; border: 0; padding: 4px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+[data-look="nuovo"] .rq-vuoto { margin-top: auto; }
+
+/* lo studio a pezzi colorati; il corpo a pallini */
+[data-look="nuovo"] .rq-pezzi { margin-top: auto; display: flex; flex-direction: column; gap: 6px; width: 100%; }
+[data-look="nuovo"] .rq-pezzo { font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 12px; color: var(--text); background: color-mix(in srgb, var(--c) 16%, transparent); border: 1px solid color-mix(in srgb, var(--c) 42%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-look="nuovo"] .rq-pallini { margin-top: auto; display: flex; flex-wrap: wrap; gap: 7px; }
+[data-look="nuovo"] .rq-pallini i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border-strong); }
+[data-look="nuovo"] .rq-pallini i.fatto { background: var(--accent); border-color: var(--accent); }
+
+/* ---------- La casa, la scena ---------- */
+[data-look="nuovo"] .home-casa { margin: 0 auto 40px; text-align: center; animation: rq-sale 0.9s 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+[data-look="nuovo"] .home-casa .jm-stage.casa { width: min(100%, 980px); margin: 0 auto; }
+[data-look="nuovo"] .home-casa .casa-canvas { border-radius: 28px; box-shadow: 0 0 0 1px var(--border-strong), 0 34px 80px -34px rgba(20, 18, 10, 0.55); }
+[data-look="nuovo"] .home-casa .casa-room.pick:hover { background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7); }
+[data-look="nuovo"] .home-casa-nota { margin: 16px 0 0; font-size: 14px; color: var(--text-dim); }
+/* il numero che conta, appeso a una stanza */
+[data-look="nuovo"] .casa-badge { position: absolute; right: 4%; top: 5%; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0; background: var(--accent); color: var(--ink); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); pointer-events: none; }
+@media (min-width: 900px) { [data-look="nuovo"] .casa-badge { font-size: 12.5px; padding: 4px 11px; } }
+[data-look="nuovo"] .home-sotto { margin-top: 8px; }
+
+/* ---------- Schermi più stretti ---------- */
+@media (max-width: 1100px) {
+  [data-look="nuovo"] .rq-largo { grid-column: span 12; min-height: 190px; }
+  [data-look="nuovo"] .rq-task { grid-column: span 12; min-height: 0; }
+  [data-look="nuovo"] .rq-studio, [data-look="nuovo"] .rq-corpo { grid-column: span 6; }
+}
+@media (max-width: 640px) {
+  [data-look="nuovo"] #screen-home .rq-griglia { gap: 12px; margin-bottom: 28px; }
+  [data-look="nuovo"] .rq { min-height: 170px; padding: 18px; border-radius: 24px; }
+  [data-look="nuovo"] .home-testa { margin-bottom: 22px; }
+  [data-look="nuovo"] .home-frase { font-size: 27px; letter-spacing: -0.03em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-look="nuovo"] .rq, [data-look="nuovo"] .home-casa { animation: none; }
+  [data-look="nuovo"] button.rq:hover { transform: none; }
+}
+
+/* ---------- Quello che stava nella vecchia scheda di saluto, ora in cima ---------- */
+[data-look="nuovo"] .home-pioggia { color: var(--accent); font-weight: 600; }
+[data-look="nuovo"] .home-pioggia svg { width: 15px; height: 15px; vertical-align: -2px; }
+[data-look="nuovo"] .home-riga { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 18px; }
+[data-look="nuovo"] .home-focus { display: inline-flex; align-items: center; gap: 9px; max-width: 100%; padding: 9px 16px; border-radius: 999px; font: inherit; font-size: 15px; color: var(--text-dim); background: var(--bg-card); border: 1px dashed var(--border-strong); cursor: pointer; }
+[data-look="nuovo"] .home-focus.pieno { color: var(--text); font-weight: 600; border-style: solid; }
+[data-look="nuovo"] .home-focus svg { width: 17px; height: 17px; color: var(--accent); flex: none; }
+[data-look="nuovo"] .home-focus input { font: inherit; font-size: 15px; min-width: min(60vw, 340px); border: 0; outline: 0; background: transparent; color: var(--text); }
+[data-look="nuovo"] .home-striscia { display: inline-flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 600; color: var(--accent); }
+[data-look="nuovo"] .home-striscia svg { width: 17px; height: 17px; }
+[data-look="nuovo"] .home-record { color: var(--text-dim); font-weight: 400; }
+[data-look="nuovo"] .rq-et-link { background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
+[data-look="nuovo"] .rq-acqua { margin-top: 4px; display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text); background: color-mix(in srgb, var(--teal) 14%, transparent); border: 1px solid color-mix(in srgb, var(--teal) 40%, transparent); cursor: pointer; }
+[data-look="nuovo"] .rq-acqua svg { width: 16px; height: 16px; color: var(--teal); }
+[data-look="nuovo"] .rq-acqua b { color: var(--teal); }
+[data-look="nuovo"] .rq-acqua:disabled { opacity: 0.55; cursor: default; }
+[data-look="nuovo"] .rq-esame { font-weight: 600; color: var(--text); }
+
+/* ---------- Le schede del giorno, sotto la casa: riempiono la riga, niente buchi ---------- */
+/* Prima: calendario 5 + abitudini 4 (3 vuote), poi sport 4 + F1 4 (4 vuote). Ora: 12 + 7/5 + 6/6, sempre righe piene. */
+[data-look="nuovo"] #screen-home .home-sotto > #card-daily-planner { grid-column: span 12; }
+[data-look="nuovo"] #screen-home .home-sotto > #card-calendario { grid-column: span 7; }
+[data-look="nuovo"] #screen-home .home-sotto > #card-abitudini { grid-column: span 5; }
+[data-look="nuovo"] #screen-home .home-sotto > #card-sport, [data-look="nuovo"] #screen-home .home-sotto > #card-f1 { grid-column: span 12; }
+@media (max-width: 1100px) {
+  [data-look="nuovo"] #screen-home .home-sotto > #card-calendario, [data-look="nuovo"] #screen-home .home-sotto > #card-abitudini { grid-column: span 12; }
+}
+@media (max-width: 700px) {
+  [data-look="nuovo"] #screen-home .home-sotto > #card-sport, [data-look="nuovo"] #screen-home .home-sotto > #card-f1 { grid-column: span 12; }
+}
+
+/* ---------- Testa rifatta: la frase a sinistra, il meteo come un piccolo riquadro a destra ---------- */
+[data-look="nuovo"] .home-testa { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 40px; align-items: start; max-width: none; }
+[data-look="nuovo"] .home-testa-testo { min-width: 0; max-width: 940px; }
+[data-look="nuovo"] .home-frase { font-size: clamp(30px, 3.7vw, 50px); line-height: 1.08; }
+[data-look="nuovo"] .home-sub { margin-top: 12px; }
+[data-look="nuovo"] .home-meteo { display: grid; grid-template-columns: auto auto; grid-template-areas: "icona temp" "icona label" "range range"; align-items: center; column-gap: 12px; row-gap: 2px; padding: 16px 20px; min-width: 190px; border-radius: 24px; background: var(--bg-card); border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(20, 18, 10, 0.04), 0 14px 30px -18px rgba(20, 18, 10, 0.2); animation: rq-sale 0.7s 0.1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+[data-look="nuovo"] .home-meteo-icona { grid-area: icona; font-size: 40px; line-height: 1; }
+[data-look="nuovo"] .home-meteo b { grid-area: temp; font-family: var(--font-display); font-size: 38px; line-height: 1; letter-spacing: -0.04em; }
+[data-look="nuovo"] .home-meteo-label { grid-area: label; font-size: 14px; color: var(--text-dim); text-transform: capitalize; }
+[data-look="nuovo"] .home-meteo-range { grid-area: range; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 13.5px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) {
+  [data-look="nuovo"] .home-testa { grid-template-columns: 1fr; }
+  [data-look="nuovo"] .home-meteo { grid-template-columns: auto auto 1fr auto; grid-template-areas: "icona temp label range"; padding: 12px 18px; min-width: 0; justify-self: start; column-gap: 12px; }
+  [data-look="nuovo"] .home-meteo-range { margin: 0; padding: 0; border: 0; }
+  [data-look="nuovo"] .home-meteo b { font-size: 30px; }
+  [data-look="nuovo"] .home-meteo-icona { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) { [data-look="nuovo"] .home-meteo { animation: none; } }
+
+/* Sport: a tutta larghezza, in due colonne — a sinistra la partita e la forma, a destra calendario/classifica. Niente vuoti. */
+@media (min-width: 900px) {
+  [data-look="nuovo"] #card-sport:has(.sport-matchup) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; row-gap: 16px; align-content: start; }
+  [data-look="nuovo"] #card-sport:has(.sport-matchup) > .card-head { grid-column: 1 / -1; }
+  [data-look="nuovo"] #card-sport:has(.sport-matchup) > .sport-matchup, [data-look="nuovo"] #card-sport:has(.sport-matchup) > .sport-last-row, [data-look="nuovo"] #card-sport:has(.sport-matchup) > .sport-form { grid-column: 1; }
+  [data-look="nuovo"] #card-sport:has(.sport-matchup) > .sport-tabs-wrap { grid-column: 2; grid-row: 2 / span 3; }
+  [data-look="nuovo"] #card-sport:has(.sport-matchup) > .sport-remove-link { grid-column: 1 / -1; justify-self: start; }
+}
+
+/* La tua giornata: "Pianifica" e la proposta di orari (da confermare) */
+[data-look="nuovo"] .daily-planner-pianifica { margin-left: auto; margin-right: 8px; height: 32px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+[data-look="nuovo"] .daily-planner-pianifica:hover { border-color: var(--accent); color: var(--accent-text); }
+[data-look="nuovo"] .daily-planner-proposta { background: var(--bg-sunken); border-radius: 18px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+[data-look="nuovo"] .daily-planner-proposta p { margin: 0; font-size: 14px; line-height: 1.5; }
+[data-look="nuovo"] .daily-planner-proposta ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+[data-look="nuovo"] .daily-planner-proposta li span { display: inline-block; min-width: 108px; font-variant-numeric: tabular-nums; color: var(--accent-text); font-weight: 650; }
+[data-look="nuovo"] .daily-planner-proposta-azioni { display: flex; gap: 10px; }
+[data-look="nuovo"] .daily-planner-proposta-azioni button { height: 36px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+[data-look="nuovo"] .daily-planner-proposta-azioni button.primario { border-color: transparent; background: var(--accent); color: var(--ink); }
+
+/* Studio di oggi spuntabile dalla Home: stesso gesto dei task, una riga per passo */
+.rq-studio-lista li.fatta span { text-decoration: line-through; opacity: .55; }
+.rq-studio-lista li { align-items: flex-start; }
+.rq-studio-lista li.fatta .rq-spunta { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Il giro di stamattina: una scheda sola, una riga per cosa, si chiude con un tocco */
+.giro { margin: 0 0 18px; padding: 16px 18px; border-radius: 22px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--bg-card)); }
+.giro-titolo { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); font-weight: 700; }
+.giro-lista { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.giro-lista li { display: flex; gap: 10px; align-items: baseline; font-size: 16px; line-height: 1.35; }
+.giro-lista li > span:first-child { width: 22px; flex: none; text-align: center; }
+.giro-ok { min-height: 44px; width: 100%; border-radius: 14px; border: 0; background: var(--accent); color: var(--ink, #14110d); font: inherit; font-weight: 700; font-size: 15px; }
+@media (min-width: 900px) { .giro { max-width: 520px; } .giro-ok { width: auto; padding: 0 22px; } }
+/* i passi di studio vanno a capo (al massimo due righe) invece di troncarsi: nel riquadro stretto del computer si leggeva solo "Analisi…" */
+[data-look="nuovo"] .rq-studio-lista li > span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; font-size: 14.5px; line-height: 1.25; }
+[data-look="nuovo"] .rq-studio-lista li { align-items: center; }
+
+/* Mercati in Home (Profilo3): una fascia con oro, argento e dollaro */
+.hm { margin: 0 0 28px; padding: 16px 18px; border-radius: 22px; background: var(--bg-card); border: 1px solid var(--border); }
+.hm-titolo { display: inline-flex; gap: 6px; align-items: center; border: 0; background: none; padding: 0; margin: 0 0 10px; font: inherit; font-weight: 700; color: var(--text); cursor: pointer; min-height: 32px; }
+.hm-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.hm-voce { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+.hm-nome { font-size: .82rem; opacity: .7; }
+.hm-prezzo { font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.hm-var { font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hm-var.su { color: #2fbf71; } .hm-var.giu { color: #ff5d6c; }

@@ -1,0 +1,156 @@
+/* Soldi (6 nov 2026, terza versione, "da banca"): una riga, poi i grafici — andamento del patrimonio e ciambella della
+   ripartizione; spese del mese per categoria e conti con le persone. Sotto, le schede complete. */
+[data-look="nuovo"] .soldi-banca { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-bottom: 36px; }
+[data-look="nuovo"] .soldi-banca .rq { min-height: 0; gap: 10px; }
+[data-look="nuovo"] .soldi-b-patrimonio { grid-column: span 8; }
+[data-look="nuovo"] .soldi-b-ripartizione { grid-column: span 4; }
+[data-look="nuovo"] .soldi-b-patrimonio.tutta { grid-column: 1 / -1; }
+[data-look="nuovo"] .soldi-b-spese { grid-column: span 7; }
+[data-look="nuovo"] .soldi-b-persone { grid-column: span 5; }
+[data-look="nuovo"] .soldi-b-patrimonio .rq-grande { font-size: clamp(40px, 5vw, 68px); white-space: nowrap; margin-top: 4px; }
+[data-look="nuovo"] .soldi-b-patrimonio .area-chart { flex: 1; align-self: stretch; width: 100%; margin-top: 10px; }
+[data-look="nuovo"] .soldi-b-tot { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+[data-look="nuovo"] .soldi-b-tot b { font-family: var(--font-display); font-size: clamp(28px, 3vw, 40px); font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+[data-look="nuovo"] .ciambella { position: relative; width: min(180px, 70%); aspect-ratio: 1; margin: 4px auto 6px; }
+[data-look="nuovo"] .ciambella svg { width: 100%; height: 100%; display: block; }
+[data-look="nuovo"] .ciambella-centro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+[data-look="nuovo"] .ciambella-centro b { font-family: var(--font-display); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+[data-look="nuovo"] .ciambella-centro span { font-size: 12px; color: var(--text-dim); }
+[data-look="nuovo"] .soldi-leg, [data-look="nuovo"] .soldi-barre, [data-look="nuovo"] .soldi-persone { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+[data-look="nuovo"] .soldi-leg li { display: flex; align-items: center; font-size: 13px; color: var(--text-dim); }
+[data-look="nuovo"] .soldi-leg li i { width: 8px; height: 8px; border-radius: 99px; margin-right: 8px; flex: none; }
+[data-look="nuovo"] .soldi-leg li b { margin-left: auto; color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .soldi-barre li { display: grid; grid-template-columns: minmax(80px, 28%) 1fr auto; align-items: center; gap: 12px; font-size: 13px; }
+[data-look="nuovo"] .soldi-barre li > span:first-child { color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-look="nuovo"] .soldi-barra { display: block; height: 10px; border-radius: 99px; background: var(--bg-sunken-2); overflow: hidden; }
+[data-look="nuovo"] .soldi-barra i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+[data-look="nuovo"] .soldi-barre li b, [data-look="nuovo"] .soldi-persone li b { font-weight: 650; font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .soldi-persone li { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+[data-look="nuovo"] .soldi-persone li:last-child { border-bottom: 0; }
+[data-look="nuovo"] .soldi-persone .red { color: var(--red); }
+[data-look="nuovo"] .soldi-persone .green { color: var(--green); }
+@media (max-width: 900px) {
+  [data-look="nuovo"] .soldi-banca { grid-template-columns: minmax(0, 1fr); margin-bottom: 28px; }
+  [data-look="nuovo"] .soldi-banca > * { grid-column: auto !important; }
+  [data-look="nuovo"] .soldi-b-patrimonio .rq-grande { font-size: clamp(34px, 10vw, 48px); }
+}
+
+@media (min-width: 901px) {
+  [data-look="nuovo"] #screen-finanze .soldi-grid { align-items: start; }
+  /* ordine: dove sono i soldi, poi Spese e Mercati affiancati (le due più lunghe), poi il resto a tutta larghezza */
+  [data-look="nuovo"] #screen-finanze #card-finanze-categorie { grid-column: 1 / -1; order: -1; }
+  [data-look="nuovo"] #screen-finanze #card-spese { grid-column: 1 / -1; order: 1; }
+  [data-look="nuovo"] #screen-finanze #card-mercati { grid-column: 1 / -1; order: 1; }
+  [data-look="nuovo"] #screen-finanze #card-obiettivi { grid-column: 1 / -1; order: 2; }
+  [data-look="nuovo"] #screen-finanze #card-banca { order: 3; }
+}
+[data-look="nuovo"] .soldi-banca .rq > ul, [data-look="nuovo"] .soldi-banca .rq > .soldi-b-tot { align-self: stretch; width: 100%; }
+[data-look="nuovo"] .cat-block-title { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+[data-look="nuovo"] .cat-block-tot { font-weight: 650; color: var(--text); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; }
+
+/* Mercati: righe neutre (niente bordo colorato a sinistra); il verde e il rosso restano sul numero */
+[data-look="nuovo"] #card-mercati .market-row, [data-look="nuovo"] #card-mercati .market-row.up, [data-look="nuovo"] #card-mercati .market-row.down { border-left: 1px solid var(--border); background: var(--bg-sunken); border-radius: 14px; }
+
+/* Budget per categoria: la barra piena è il tetto; ambra vicino al tetto, rosso se sforato */
+[data-look="nuovo"] .soldi-barre li.bud { row-gap: 3px; }
+[data-look="nuovo"] .soldi-barre li.bud b small { font-weight: 500; color: var(--text-dim); }
+[data-look="nuovo"] .soldi-barre li.bud .bud-resta { grid-column: 2 / 4; font-style: normal; font-size: 12px; color: var(--text-dim); margin-top: -2px; }
+[data-look="nuovo"] .soldi-barre li.bud.attenzione .soldi-barra i { background: var(--orange); }
+[data-look="nuovo"] .soldi-barre li.bud.attenzione .bud-resta { color: var(--orange); }
+[data-look="nuovo"] .soldi-barre li.bud.sforato .soldi-barra i { background: var(--red); }
+[data-look="nuovo"] .soldi-barre li.bud.sforato .bud-resta, [data-look="nuovo"] .soldi-barre li.bud.sforato b { color: var(--red); }
+/* quando ci sono dei tetti, le categorie senza tetto restano neutre: così si capisce quali barre sono "contro un tetto" */
+[data-look="nuovo"] .soldi-barre:has(.bud) li:not(.bud) .soldi-barra i { background: var(--text-faint); opacity: 0.55; }
+
+/* La categoria di ogni spesa, correggibile: piccola e discreta accanto alla descrizione */
+[data-look="nuovo"] .expense-cat-chip { max-width: 130px; height: 24px; padding: 0 6px; border: 1px solid var(--border); border-radius: 99px; background: var(--bg-sunken); color: var(--text-dim); font: inherit; font-size: 11.5px; cursor: pointer; }
+[data-look="nuovo"] .expense-cat-chip:hover { border-color: var(--accent); color: var(--text); }
+
+/* Spese, Mercati e Banca rivisti (nov 2026): niente scheda esterna (la linguetta dice già dove sei), ogni blocco ha la sua superficie e il numero
+   che conta viene per primo: il totale del mese (Spese), il saldo (Banca). Mercati: il prezzo resta neutro e la variazione è una pastiglia colorata. */
+[data-look="nuovo"] #screen-finanze #card-spese, [data-look="nuovo"] #screen-finanze #card-mercati, [data-look="nuovo"] #screen-finanze #card-banca { background: transparent; border: 0; box-shadow: none; padding: 0; gap: 14px; }
+[data-look="nuovo"] #screen-finanze #card-spese > .card-head:first-child .card-title, [data-look="nuovo"] #screen-finanze #card-mercati > .card-head .card-title, [data-look="nuovo"] #screen-finanze #card-banca > .card-head .card-title { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+[data-look="nuovo"] #screen-finanze #card-spese > .card-head:first-child { order: -3; }
+
+/* Spese: il totale del mese in grande per primo, poi la proiezione */
+[data-look="nuovo"] #card-spese .expense-payment-methods { order: -2; display: flex; flex-direction: column; gap: 6px; padding: 18px 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; }
+[data-look="nuovo"] #card-spese .expense-payment-method { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] #card-spese .expense-payment-method .expense-cat-vs { font-size: 13.5px; font-weight: 650; letter-spacing: 0; }
+[data-look="nuovo"] #card-spese .expense-notes { order: -1; padding: 0 4px; font-size: 14px; color: var(--text-dim); }
+
+/* Banca: il saldo in grande, entrate e uscite in due riquadri, i movimenti subito visibili */
+[data-look="nuovo"] .bank-hero { display: flex; flex-direction: column; gap: 2px; padding: 18px 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; }
+[data-look="nuovo"] .bank-hero span { font-size: 13.5px; color: var(--text-dim); }
+[data-look="nuovo"] .bank-hero b { font-size: 44px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] .bank-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+[data-look="nuovo"] .bank-tile { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 14px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; }
+[data-look="nuovo"] .bank-tile span { font-size: 12.5px; color: var(--text-dim); }
+[data-look="nuovo"] .bank-tile b { font-size: 20px; font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+[data-look="nuovo"] .bank-movimenti-h { margin: 8px 0 -4px; font-size: 20px; font-weight: 750; letter-spacing: -0.01em; }
+[data-look="nuovo"] #card-banca .bank-recent { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 4px 14px; }
+[data-look="nuovo"] #card-banca .bank-tx { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--border); font-size: 14px; }
+[data-look="nuovo"] #card-banca .bank-tx:first-child { border-top: 0; }
+[data-look="nuovo"] #card-banca .bank-tx-date { font-size: 12.5px; color: var(--text-dim); }
+[data-look="nuovo"] #card-banca .bank-tx-name { overflow-wrap: anywhere; }
+[data-look="nuovo"] #card-banca .bank-tx-amount { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-look="nuovo"] #card-banca .bank-meta { font-size: 12.5px; line-height: 1.45; color: var(--text-dim); margin: 4px 2px; }
+
+/* Mercati: prezzo neutro, variazione in una pastiglia colorata; niente striscia sul bordo; tasti da 40 px */
+[data-look="nuovo"] #card-mercati .market-list { gap: 10px; margin-top: 0; }
+[data-look="nuovo"] #card-mercati .market-row { gap: 10px; padding: 14px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; }
+[data-look="nuovo"] #card-mercati .market-row.up, [data-look="nuovo"] #card-mercati .market-row.down { background: var(--bg-card); border-left: 1px solid var(--border); }
+[data-look="nuovo"] #card-mercati .market-info { flex: 1; width: auto; min-width: 0; }
+[data-look="nuovo"] #card-mercati .market-symbol { font-size: 15px; font-weight: 750; }
+[data-look="nuovo"] #card-mercati .market-label { font-size: 12.5px; }
+[data-look="nuovo"] #card-mercati .market-change { width: auto; gap: 4px; font-size: 16px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] #card-mercati .market-change.green, [data-look="nuovo"] #card-mercati .market-change.red { color: var(--text); }
+[data-look="nuovo"] #card-mercati .market-pct { font-size: 12.5px; font-weight: 650; padding: 3px 8px; border-radius: 99px; }
+[data-look="nuovo"] #card-mercati .market-change.green .market-pct { color: var(--green); background: color-mix(in srgb, var(--green) 16%, transparent); }
+[data-look="nuovo"] #card-mercati .market-change.red .market-pct { color: var(--red); background: color-mix(in srgb, var(--red) 16%, transparent); }
+[data-look="nuovo"] #card-mercati .market-position-btn, [data-look="nuovo"] #card-mercati .market-remove { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; opacity: 0.7; }
+
+/* Le righe delle spese: il nome in evidenza, la categoria come pastiglia piccola (prima era un menu grande con il bordo), l'importo a destra con la quota sul patrimonio sotto, la × da 40 px. */
+[data-look="nuovo"] #card-spese .expense-list { display: flex; flex-direction: column; gap: 10px; }
+[data-look="nuovo"] #card-spese .expense-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 40px; gap: 2px 10px; align-items: start; padding: 14px 6px 14px 14px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; }
+[data-look="nuovo"] #card-spese .expense-info { grid-column: 1; grid-row: 1 / span 2; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+[data-look="nuovo"] #card-spese .expense-desc { flex: 1 1 100%; font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
+[data-look="nuovo"] #card-spese .expense-cat-chip { width: auto; height: 30px; padding: 0 10px; border: 0; border-radius: 99px; background: var(--bg-card-hover); color: var(--text-dim); font-size: 12.5px; font-weight: 600; }
+[data-look="nuovo"] #card-spese .expense-report-only-tag { display: inline-block; width: auto; padding: 4px 9px; border-radius: 99px; background: var(--bg-card-hover); color: var(--text-dim); font-size: 11px; font-weight: 650; letter-spacing: 0.03em; }
+[data-look="nuovo"] #card-spese .expense-when { flex: 1 1 100%; font-size: 12.5px; color: var(--text-dim); }
+[data-look="nuovo"] #card-spese .expense-amount { grid-column: 2; grid-row: 1; justify-self: end; font-size: 16px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-look="nuovo"] #card-spese .expense-networth-pct { grid-column: 2; grid-row: 2; justify-self: end; font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+[data-look="nuovo"] #card-spese .expense-remove { grid-column: 3; grid-row: 1 / span 2; align-self: center; justify-self: center; min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; opacity: 0.6; }
+
+/* Spese: le righe delle categorie — nome e importo in alto, barra a tutta larghezza, poi confronto e budget (prima il blocco a destra andava su tre righe strette) */
+[data-look="nuovo"] #card-spese .expense-cat { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; column-gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+[data-look="nuovo"] #card-spese .expense-cat:last-child { border-bottom: 0; }
+[data-look="nuovo"] #card-spese .expense-cat-total-wrap { display: contents; }
+[data-look="nuovo"] #card-spese .expense-cat-name { grid-column: 1; grid-row: 1; color: var(--text); font-weight: 600; }
+[data-look="nuovo"] #card-spese .expense-cat-total { grid-column: 2; grid-row: 1; color: var(--text); font-weight: 650; text-align: right; }
+[data-look="nuovo"] #card-spese .expense-cat-bar { grid-column: 1 / -1; grid-row: 2; }
+[data-look="nuovo"] #card-spese .expense-cat-vs { grid-column: 1; grid-row: 3; }
+[data-look="nuovo"] #card-spese .expense-cat-budget, [data-look="nuovo"] #card-spese .expense-budget-input { grid-column: 2; grid-row: 3; justify-self: end; min-height: 32px; display: inline-flex; align-items: center; }
+[data-look="nuovo"] #card-spese .expense-bars-et { display: block; margin-top: 14px; font-size: 12.5px; color: var(--text-dim); }
+
+/* Spese: ogni riga — la descrizione da sola in alto, sotto categoria e data allineate; la pastiglia «resoconto» più discreta */
+[data-look="nuovo"] #card-spese .expense-desc, [data-look="nuovo"] #card-spese .expense-desc-input { flex: 1 0 100%; font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-look="nuovo"] #card-spese .expense-report-only-tag { font-size: 10.5px; opacity: 0.7; }
+[data-look="nuovo"] #card-spese .expense-when { margin-left: auto; font-size: 12.5px; color: var(--text-dim); }
+/* Spese: l'elenco si vede tutto, senza una finestra a scorrimento dentro la pagina (prima tagliata a 190 px) */
+[data-look="nuovo"] #card-spese .expense-list { max-height: none; overflow: visible; gap: 22px; }
+[data-look="nuovo"] #card-spese .exp-gruppo-t { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 10px; font-size: 15px; font-weight: 700; color: var(--text); }
+[data-look="nuovo"] #card-spese .exp-gruppo-n { font-size: 12.5px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+[data-look="nuovo"] #card-spese .exp-gruppo-righe { display: flex; flex-direction: column; gap: 8px; }
+@media (min-width: 700px) { [data-look="nuovo"] #card-spese .exp-gruppo-righe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { [data-look="nuovo"] #card-spese .exp-gruppo-righe { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* dentro un gruppo la categoria è già nel titolo: la pastiglia in ogni riga resta solo per cambiarla, quindi discreta */
+
+/* Mercati: la lista di prima, una riga orizzontale a tutta pagina per strumento (PC e telefono) */
+[data-look="nuovo"] #card-mercati .market-list { display: flex; flex-direction: column; gap: 10px; }
+@media (min-width: 700px) {
+  [data-look="nuovo"] #card-mercati .market-row { display: flex; align-items: center; gap: 18px; padding: 14px 18px; }
+  [data-look="nuovo"] #card-mercati .market-row > .market-info { flex: 0 0 220px; width: auto; }
+  [data-look="nuovo"] #card-mercati .market-row > .market-ranges { display: flex; flex-direction: row; flex-wrap: wrap; gap: 4px 22px; flex: 1; font-size: 12.5px; color: var(--text-dim); font-family: inherit; }
+  [data-look="nuovo"] #card-mercati .market-row > .market-change { flex: 0 0 auto; align-items: flex-end; margin-left: auto; }
+}
+[data-look="nuovo"] #card-mercati .market-remove.conferma { width: auto; padding: 0 12px; color: #e5655a; }
