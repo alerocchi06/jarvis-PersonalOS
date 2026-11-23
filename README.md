@@ -1,5 +1,9 @@
 # Jarvis — a personal "life dashboard" with an assistant that knows your data
 
+![Home di Jarvis (mockup con dati finti)](docs/immagini/home.png)
+
+*Immagine: il disegno della Home, con dati di esempio inventati (non sono dati reali).*
+
 > **Status: early, personal-project quality, shared for feedback.** It works and I use it every day, but it is opinionated, Italian-language, and not packaged as a product. **Feedback is the whole point of publishing it** — please open an Issue or a Discussion.
 
 Jarvis is a self-hosted web app (Next.js + Supabase) where you capture things by **typing or talking** — "ho pagato 40 euro di benzina", "peso 82", "dentista giovedì alle 15" — and they land in the right place on their own: tasks, people, money, debts, nutrition, health, goals, memory, calendar. On top of that there are screens that show it all, and an assistant you can **ask questions** ("quanto ho speso questo mese?", "cosa ho in agenda domani?") or **tell to do things** ("completa il task X") — it only proposes actions; nothing happens without your tap.
@@ -14,7 +18,7 @@ Jarvis is a self-hosted web app (Next.js + Supabase) where you capture things by
 - **Health/body**: habits, water, weight, sleep, workouts, medicines, optional integrations.
 - **Mail & tickets**: finds tickets/bookings in your mail and puts them in the calendar.
 - **Sport**: your favourite football team and F1 team (you pick them in Settings), news feeds, optional ticket-sale alerts.
-- **Study** (optional): study plan, spaced-repetition cards, exam countdown; an **adapter** for one university timetable  is included as an *example* of how to plug in your own.
+- **Study** (optional): study plan, spaced-repetition cards, exam countdown; an **adapter** for one university timetable is included as an *example* of how to plug in your own.
 - **Multiple apps from one codebase**: `lib/app.js` defines *profiles* (Jarvis, Profilo2, Profilo3). Each deploy picks one with `NEXT_PUBLIC_APP`, turning features on/off per person. Fix a bug once, every profile gets it.
 
 ## Design rules (the interesting part, tell me if they're wrong)
@@ -28,7 +32,7 @@ Jarvis is a self-hosted web app (Next.js + Supabase) where you capture things by
 ## Quick start
 
 ```bash
-git clone <this repo> && cd jarvis
+git clone https://github.com/alerocchi06/jarvis-PersonalOS.git && cd jarvis-PersonalOS
 npm install
 cp .env.example .env.local     # fill in the "Required" block
 ```
@@ -46,7 +50,7 @@ Nothing about the author is hard-coded: your name, city, favourite team, F1 team
 
 ## Layout
 
-`app/` Next.js routes and `app/api/*` · `components/` UI · `lib/` pure logic and the store · `supabase/` schema + migrations · `tests/` · `mac-companion/` (small Mac helper) · `raycast-extension/` · 
+`app/` Next.js routes and `app/api/*` · `components/` UI · `lib/` pure logic and the store · `supabase/` schema + migrations · `tests/` · `mac-companion/` (small Mac helper) · `raycast-extension/` · `design/` (static mockup) · `docs/` (images)
 
 ## Feedback welcome
 
