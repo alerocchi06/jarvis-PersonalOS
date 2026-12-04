@@ -9,6 +9,7 @@ import CardAbitudini from "./CardAbitudini";
 import CardF1 from "./CardF1";
 import dynamic from "next/dynamic";
 import HomeRiquadri from "./HomeRiquadri";
+import CardNotizieHome from "./CardNotizieHome";
 import MiniTask from "./MiniTask";
 import HomeMercati from "./HomeMercati";
 import { useHomeDati } from "@/lib/useHomeDati";
@@ -16,6 +17,9 @@ import { getCurrentHour, getTodayKey } from "@/lib/date";
 import { faseDelGiorno, prossimoPastoDaFare } from "@/lib/homeFase";
 import { weekdayKeyFromDateKey } from "@/lib/dietPlan";
 import { vaiAlCibo } from "@/lib/vaiAlCibo";
+import { vitaCasa } from "@/lib/casaVita";
+import { creaMusica } from "@/lib/casaMusica";
+import { cachedFetch } from "@/lib/fetchCache";
 
 // La casa si scarica a parte (disegno e movimento pesano): intanto un segnaposto della stessa misura, senza salti di pagina.
 const CasaPixel = dynamic(() => import("./CasaPixel"), { ssr: false, loading: () => <div className="casa casa-attesa" aria-hidden="true" /> });
@@ -73,6 +77,47 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
   // toccare la cucina apre il Cibo
   const apriCibo = () => vaiAlCibo(onChangeScreen);
 
+  // La casa vive dei tuoi dati (dic 2026, lib/casaVita.js): sport e persone si leggono dalla cache condivisa (la scheda Sport
+  // legge già /api/sport), una volta all'apertura della Home e poi ogni 30 minuti; il resto viene da useHomeDati.
+  const [extraCasa, setExtraCasa] = useState({ sport: null, persone: [] });
+  useEffect(() => {
+    if (!active) return undefined;
+    const leggi = () => Promise.all([cachedFetch("/api/sport", { ttlMs: 10 * 60000 }).catch(() => null), cachedFetch("/api/people", { ttlMs: 30 * 60000 }).catch(() => [])])
+      .then(([sport, people]) => setExtraCasa({ sport, persone: (Array.isArray(people) ? people : people?.people || []).map((p) => p?.name).filter(Boolean) }));
+    leggi();
+    const id = setInterval(leggi, 30 * 60000);
+    return () => clearInterval(id);
+  }, [active]);
+  const vita = dati.ok ? vitaCasa({ tasks: dati.task, esami: dati.uni?.exams || [], eventi: dati.eventi, persone: extraCasa.persone, sport: extraCasa.sport, oggi: getTodayKey() }) : null;
+
+  // la foto della casa (idea 151): l'immagine della tela, da condividere o salvare
+  const casaCanvas = useRef(null);
+  async function fotoCasa() {
+    const tela = casaCanvas.current;
+    if (!tela) return;
+    const blob = await new Promise((r) => tela.toBlob(r, "image/png"));
+    if (!blob) return;
+    const file = new File([blob], "casa-jarvis.png", { type: "image/png" });
+    try {
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: "La mia casa" }); return; }
+    } catch (e) { if (e?.name === "AbortError") return; }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "casa-jarvis.png";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  // la musica a 8 bit (idea 153): spenta di serie, si accende con un tocco; si ferma lasciando la Home
+  const musica = useRef(null);
+  const [suona, setSuona] = useState(false);
+  function musicaSiNo() {
+    musica.current = musica.current || creaMusica();
+    if (musica.current.accesa) { musica.current.spegni(); setSuona(false); } else { musica.current.accendi(); setSuona(true); }
+  }
+  useEffect(() => { if (!active && musica.current?.accesa) { musica.current.spegni(); setSuona(false); } }, [active]);
+  useEffect(() => () => musica.current?.spegni(), []);
+
   // Toccare una stanza apre la Modalità Jarvis già rivolta a quell'agente.
   const apriConAgente = (id) => window.dispatchEvent(new CustomEvent("jarvis:open-mode", { detail: { agente: id || null } }));
 
@@ -81,12 +126,24 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
       {haFunzione("miniTask") && <MiniTask />}
       <HomeRiquadri dati={dati} onChangeScreen={onChangeScreen} />
       {haFunzione("mercatiHome") && <HomeMercati active={active} onChangeScreen={onChangeScreen} />}
+      {/* le notizie più importanti (4 dic 2026, components/CardNotizieHome.js) */}
+      <div className="grid home-notizie-griglia">{haFunzione("news") && <CardNotizieHome active={active} onChangeScreen={onChangeScreen} />}</div>
 
       <div className="home-casa">
         <div className="jm-stage casa home-casa-scena">
-          <CasaPixel paused={!active} agentState={festa} onPick={apriConAgente} badges={badge} azioniLuoghi={{ cucina: { label: "Apri il Cibo", onClick: apriCibo } }} />
+          <CasaPixel paused={!active} agentState={festa} onPick={apriConAgente} badges={badge} azioniLuoghi={{ cucina: { label: "Apri il Cibo", onClick: apriCibo } }} vita={vita} canvasRefEsterno={casaCanvas} />
         </div>
-        <p className="home-casa-nota">La tua casa: tocca una stanza per parlare con chi ci lavora, o la cucina per il Cibo.</p>
+        <div className="home-casa-piede">
+          <p className="home-casa-nota">
+            La tua casa: tocca una stanza per parlare con chi ci lavora, o la cucina per il Cibo.
+            {vita?.raro && <> Oggi in giardino c&apos;è {vita.raro.nome}!</>}
+            {vita?.festa && <> Si festeggia la vittoria!</>}
+          </p>
+          <div className="home-casa-tasti">
+            <button type="button" className="home-casa-tasto" onClick={fotoCasa} aria-label="Foto della casa">📷</button>
+            <button type="button" className={`home-casa-tasto${suona ? " on" : ""}`} onClick={musicaSiNo} aria-pressed={suona} aria-label={suona ? "Spegni la musica" : "Accendi la musica a 8 bit"}>{suona ? "🔊" : "🎵"}</button>
+          </div>
+        </div>
       </div>
 
       <div className="grid home-sotto">

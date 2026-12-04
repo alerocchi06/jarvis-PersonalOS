@@ -15,7 +15,7 @@ test("'organizzami il weekend' chiama agenda e ricerca anche senza nominarle", (
 });
 
 test("una domanda di un solo mondo, con soldi, o vuota non è una squadra", () => {
-  assert.equal(squadraPer("Quando gioca la mia squadra?"), null);
+  assert.equal(squadraPer("Quando gioca la Inter?"), null);
   assert.equal(squadraPer("Cosa ho in agenda domani?"), null);
   assert.equal(squadraPer("Quanto ho speso domani e che tempo farà?"), null);
   assert.equal(squadraPer("Organizza la serata e dimmi quanto costa, ho 50 euro"), null);

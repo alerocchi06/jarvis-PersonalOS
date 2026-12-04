@@ -8,6 +8,8 @@ import { obiettivoDa } from "@/lib/obiettivoSettimana";
 import { allenamentiPerGiorno, settimanaCorrente, topEsercizi, progressoEsercizio, serieDi, serieMigliore, riepilogoSettimana, distribuzioneMuscoli } from "@/lib/palestraVista";
 import AreaChart from "./AreaChart";
 import PopupAllenamento from "./PopupAllenamento";
+import { salvaCampoProfilo } from "@/lib/profiloSalva";
+import { avvisaNonSalvato } from "@/lib/avviso";
 
 // La Palestra rifatta sul modello di Lyfta (14 nov 2026): in alto la settimana a pallini e il prossimo allenamento, poi gli allenamenti come
 // schede (titolo, data, durata, volume, esercizi: un tocco apre tutte le serie), poi i progressi di un esercizio con record e massimale
@@ -79,12 +81,11 @@ export default function PalestraLyfta({ active }) {
     const nuovo = Math.min(7, Math.max(1, n));
     if (nuovo === obiettivo) return;
     const prima = gymSchedule;
-    const next = { ...gymSchedule, obiettivo: nuovo };
-    setGymSchedule(next);
+    const cambia = (g) => ({ ...(g || {}), obiettivo: nuovo });
+    setGymSchedule(cambia(gymSchedule));
     try {
-      const res = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gymSchedule: next }) });
-      if (!res.ok) throw new Error("no");
-    } catch { setGymSchedule(prima); }
+      setGymSchedule(await salvaCampoProfilo("gymSchedule", cambia));
+    } catch { setGymSchedule(prima); avvisaNonSalvato("l'obiettivo della settimana"); }
   }
 
   async function aggiungi(ev) {
@@ -97,11 +98,13 @@ export default function PalestraLyfta({ active }) {
     try {
       const res = await fetch("/api/health/workout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ exercise: nome.trim(), sets, reps, weight: Number.isFinite(w) ? w : null }) });
       if (res.ok) { setNome(""); setSerie(""); setRip(""); setPeso(""); notifyCapture(); }
-    } finally { setSalvo(false); }
+      else avvisaNonSalvato("l'esercizio");
+    } catch { avvisaNonSalvato("l'esercizio"); } finally { setSalvo(false); }
   }
 
   async function togli(at) {
-    await fetch(`/api/health/workout?at=${encodeURIComponent(at)}`, { method: "DELETE" }).catch(() => {});
+    const res = await fetch(`/api/health/workout?at=${encodeURIComponent(at)}`, { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) avvisaNonSalvato("l'esercizio tolto");
     notifyCapture();
   }
 

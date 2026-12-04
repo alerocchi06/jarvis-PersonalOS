@@ -5,7 +5,7 @@ import { freeLlmConfig } from "@/lib/agents";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-const SISTEMA_RISPOSTA = `Sei il tutor dell'utente, studente universitario. Ti do alcuni ESTRATTI dei suoi appunti, ognuno preceduto da [file p.pagina], e una domanda. Rispondi in italiano, in modo chiaro e breve (al massimo 8 frasi), usando SOLO le informazioni degli estratti. Dopo ogni affermazione importante cita la fonte tra parentesi quadre, per esempio [Analisi.pdf p.12]. Se gli estratti non bastano a rispondere, di' esattamente: «Negli appunti non lo trovo» e dì cosa manca. Non inventare formule o definizioni. Testo semplice, senza markdown.`;
+const SISTEMA_RISPOSTA = `Sei il tutor di Mario, studente universitario. Ti do alcuni ESTRATTI dei suoi appunti, ognuno preceduto da [file p.pagina], e una domanda. Rispondi in italiano, in modo chiaro e breve (al massimo 8 frasi), usando SOLO le informazioni degli estratti. Dopo ogni affermazione importante cita la fonte tra parentesi quadre, per esempio [Analisi.pdf p.12]. Se gli estratti non bastano a rispondere, di' esattamente: «Negli appunti non lo trovo» e dì cosa manca. Non inventare formule o definizioni. Testo semplice, senza markdown.`;
 const SISTEMA_DOMANDA = `Sei un professore. Dall'ESTRATTO degli appunti che ti do, scrivi UNA domanda d'esame orale precisa e la risposta modello (2-4 frasi), usando solo l'estratto. Italiano, senza markdown. Rispondi SOLO con JSON: {"domanda":"...","risposta":"..."}`;
 
 const pulisci = (e) => (e && typeof e.doc === "string" && typeof e.testo === "string" && Number.isFinite(Number(e.pagina)) ? { doc: e.doc.slice(0, 80), pagina: Math.floor(Number(e.pagina)), testo: e.testo.slice(0, 1200) } : null);

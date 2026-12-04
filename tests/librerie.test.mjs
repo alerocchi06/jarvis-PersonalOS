@@ -130,3 +130,25 @@ test("il confronto a tempo costante distingue lunghezza e contenuto", () => {
   assert.equal(timingSafeEqual("abc", "abcd"), false);
   assert.equal(timingSafeEqual("", ""), true);
 });
+
+test("l'impronta della password nel cookie: dopo un cambio di password i cookie vecchi non valgono più", async () => {
+  const { improntaDi } = await import("../lib/sessioneImpronta.js");
+  const { improntaDelCookie } = await import("../lib/auth.js");
+  assert.equal(await improntaDi(null), "", "password mai cambiata dall'app: nessuna impronta");
+  const vecchia = await improntaDi("salt1:hash1");
+  const nuova = await improntaDi("salt2:hash1");
+  assert.equal(vecchia.length, 12);
+  assert.notEqual(vecchia, nuova, "stessa password, sale nuovo: impronta diversa");
+  const cookie = await createSessionCookieValue(vecchia);
+  assert.equal(improntaDelCookie(cookie), vecchia);
+  assert.equal(await verifySessionCookieValue(cookie, vecchia), true);
+  assert.equal(await verifySessionCookieValue(cookie, nuova), false, "dopo il cambio non vale più");
+  assert.equal(await verifySessionCookieValue(cookie, null), true, "impronta non nota (database giù): vale la firma");
+  assert.equal(await verifySessionCookieValue(cookie, ""), false, "un cookie con impronta non vale se l'impronta attuale è vuota");
+  const diPrima = await createSessionCookieValue();
+  assert.equal(improntaDelCookie(diPrima), "");
+  assert.equal(await verifySessionCookieValue(diPrima, ""), true, "i cookie del formato di prima restano validi finché la password non cambia");
+  assert.equal(await verifySessionCookieValue(diPrima, vecchia), false);
+  const [payload, firma] = [cookie.slice(0, cookie.lastIndexOf(".")), cookie.slice(cookie.lastIndexOf(".") + 1)];
+  assert.equal(await verifySessionCookieValue(`${payload.split("~")[0]}~${nuova}.${firma}`, nuova), false, "l'impronta non si può riscrivere: è firmata");
+});

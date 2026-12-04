@@ -1,0 +1,58 @@
+/* ==========================================================================
+   Incarichi — ritocco estetico (restyling a reparti, 26 nov 2026), con i token di look-struttura.css.
+   Vale per Jarvis e Profilo3 (Profilo2 non ha Incarichi). Selettori da #screen-incarichi: vincono su look-incarichi.css,
+   06/07-*.css e look-cibo.css (la scheda "Le mie ricerche") senza !important; la scheda "Le mie ricerche" fuori da
+   Incarichi (in Altro) non si tocca.
+
+   Cosa cambia e perché:
+   - Schede: raggi 22 → 24 (20 sul telefono) e margini interni tutti uguali (erano 22 nelle colonne e 26 sotto).
+   - Titoli: "Tieni d'occhio", "Cercami", "Fallo, ma chiedimi prima", "Ricerca approfondita" erano a 20 px con il
+     carattere dei titoli, "Le mie ricerche" a 17 px con il carattere del testo. Ora tutti uguali, 22 px, come i
+     titoli di sezione di Corpo e Soldi. "Ricerca approfondita" aveva un'icona da 15 px su una riga sua, sopra il
+     titolo (sembrava un errore): tolta, come negli altri titoli. Fra titolo e spiegazione c'erano 30 px: ora 16.
+   - Pulsanti pieni vermigli: tre avevano il testo bianco (poco leggibile sul vermiglio chiaro), due scuro. Ora tutti
+     scuri come il pulsante principale dell'app, e tutti alti 40 con testo da 14 (erano 40/42 e 13,5/14).
+   - Campi alti 40 ovunque (alcuni 42).
+   - La ✕ che toglie una cosa tenuta d'occhio era un quadratino da 24 px: ora 32.
+   - Il riassunto di ciò che Jarvis ha trovato da 12,5 a 13 px.
+   ========================================================================== */
+
+/* ---------- Schede ---------- */
+[data-look="nuovo"] #screen-incarichi .incarichi-grid > .card { padding: var(--sp-6); border-radius: var(--r-xl); }
+@media (max-width: 640px) {
+  [data-look="nuovo"] #screen-incarichi .incarichi-grid > .card { padding: var(--sp-5); border-radius: var(--r-lg); }
+}
+
+/* ---------- Titoli: tutti allo stesso gradino ---------- */
+[data-look="nuovo"] #screen-incarichi .incarichi-group-title,
+[data-look="nuovo"] #screen-incarichi .card-offerte .canale-titolo {
+  font-family: var(--font-display); font-size: var(--fs-3xl); font-weight: var(--fw-titolo);
+  letter-spacing: -0.02em; line-height: var(--lh-stretto);
+}
+/* il titolo vicino alla sua spiegazione: prima 30 px di vuoto (lo spazio della scheda più un margine in più) */
+[data-look="nuovo"] #screen-incarichi .incarichi-card > .settings-incarichi-pane { margin-top: 0; }
+/* "Ricerca approfondita" aveva una piccola icona sopra il titolo, su una riga sua (gli altri titoli non ne hanno) */
+[data-look="nuovo"] #screen-incarichi .incarichi-group-title > svg { display: none; }
+
+/* ---------- Campi e pulsanti ---------- */
+[data-look="nuovo"] #screen-incarichi .settings-watchlist-form input,
+[data-look="nuovo"] #screen-incarichi .settings-action-form input,
+[data-look="nuovo"] #screen-incarichi .ric-form input,
+[data-look="nuovo"] #screen-incarichi .card-offerte input { height: 40px; min-height: 40px; }
+
+[data-look="nuovo"] #screen-incarichi .settings-watchlist-form button,
+[data-look="nuovo"] #screen-incarichi .settings-action-form button,
+[data-look="nuovo"] #screen-incarichi .settings-action-approve,
+[data-look="nuovo"] #screen-incarichi .ric-form button {
+  height: 40px; padding: 0 var(--sp-4); color: var(--ink);
+  font-size: var(--fs-lg); font-weight: var(--fw-forte);
+}
+[data-look="nuovo"] #screen-incarichi .card-offerte form button { width: 40px; height: 40px; min-height: 40px; }
+
+/* la ✕ di una cosa tenuta d'occhio: discreta, ma da 32 px */
+[data-look="nuovo"] #screen-incarichi .settings-watchlist-items > li > button:last-child {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; border-radius: var(--r-xs);
+}
+
+/* ---------- Testo ---------- */
+[data-look="nuovo"] #screen-incarichi .settings-watchlist-item-summary { font-size: var(--fs-md); line-height: var(--lh-testo); }

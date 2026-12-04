@@ -34,6 +34,8 @@ function syncWaterGoal(habits, dietWaterLiters) {
 }
 import { IconRepeat, iconForHabit } from "./icons";
 import Ico from "./Ico";
+import { salvaAbitudini } from "@/lib/abitudiniSalva";
+import { avvisaNonSalvato } from "@/lib/avviso";
 
 // Il clic spunta, incrementa, o azzera un contatore pieno (Parte 5.3). La
 // vista si aggiorna subito; la scrittura passa dalla rotta API dietro.
@@ -162,13 +164,7 @@ export default function CardAbitudini({ active }) {
       setDefinitions(synced || habits);
       setWaterLiters(dietWaterLiters);
       setGymSchedule(profileData.profile?.gymSchedule || {});
-      if (synced) {
-        fetch("/api/profile", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ habits: synced }),
-        }).catch(() => {});
-      }
+      if (synced) salvaAbitudini((hs) => syncWaterGoal(hs, dietWaterLiters) || hs).catch(() => {});
       if (pendingRef.current === 0 && versionRef.current === startVersion) {
         const now = Date.now();
         const merged = { ...(habitsData.habits || {}) };
@@ -253,7 +249,8 @@ export default function CardAbitudini({ active }) {
         notifyCapture();
       } catch {
         // La scrittura è fallita: rileggiamo lo stato vero invece di
-        // lasciare a schermo una spunta mai salvata.
+        // lasciare a schermo una spunta mai salvata, e lo diciamo.
+        avvisaNonSalvato("l'abitudine");
         const fresh = await fetch("/api/habits").then((r) => r.json());
         applyValues(fresh.habits || {});
         if (habit.id === "acqua") notifyWaterChange(fresh.habits?.acqua || 0);
@@ -292,6 +289,22 @@ export default function CardAbitudini({ active }) {
     return () => window.removeEventListener(WATER_CHANGE_EVENT, onWaterChange);
   }, [definitions]);
 
+  // Ogni modifica all'elenco delle abitudini si rifà sopra l'elenco appena riletto dal server (lib/abitudiniSalva.js): si vede
+  // subito, e se il salvataggio non riesce si torna indietro e lo si dice. `cambia` riceve un elenco e restituisce quello nuovo.
+  async function salvaElenco(cambia) {
+    const previous = definitions;
+    setDefinitions(cambia(definitions));
+    try {
+      setDefinitions(await salvaAbitudini(cambia));
+      notifyCapture();
+      return true;
+    } catch {
+      setDefinitions(previous);
+      avvisaNonSalvato("le abitudini");
+      return false;
+    }
+  }
+
   async function handleAddHabit(e) {
     e.preventDefault();
     const name = newName.trim();
@@ -311,14 +324,7 @@ export default function CardAbitudini({ active }) {
 
     setSaving(true);
     try {
-      const res = await fetch("/api/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ habits: [...definitions, habit] }),
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      setDefinitions(data.profile?.habits || []);
+      if (!(await salvaElenco((hs) => [...hs, habit]))) return;
       setNewName("");
       setNewType("check");
       setNewGoal("8");
@@ -338,22 +344,12 @@ export default function CardAbitudini({ active }) {
     const liters = Number(bottleValue.replace(",", "."));
     setEditingBottle(false);
     if (!Number.isFinite(liters) || liters <= 0) return;
-    const next = definitions.map((h) => {
+    const cambia = (hs) => hs.map((h) => {
       if (h.id !== "acqua" || h.type !== "counter") return h;
       const goal = waterLiters ? Math.max(1, Math.round(waterLiters / liters)) : h.goal;
       return { ...h, bottleSizeLiters: liters, goal };
     });
-    const previous = definitions;
-    setDefinitions(next);
-    const res = await fetch("/api/profile", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ habits: next }),
-    });
-    if (!res.ok) { setDefinitions(previous); return; }
-    const data = await res.json();
-    setDefinitions(data.profile?.habits || next);
-    notifyCapture();
+    await salvaElenco(cambia);
   }
 
   // Obiettivo di un contatore semplice — non serve più togliere e
@@ -364,18 +360,8 @@ export default function CardAbitudini({ active }) {
     const goal = parseInt(goalDraft, 10);
     setEditingGoalId(null);
     if (!Number.isFinite(goal) || goal <= 0) return;
-    const next = definitions.map((h) => (h.id === habitId ? { ...h, goal } : h));
-    const previous = definitions;
-    setDefinitions(next);
-    const res = await fetch("/api/profile", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ habits: next }),
-    });
-    if (!res.ok) { setDefinitions(previous); return; }
-    const data = await res.json();
-    setDefinitions(data.profile?.habits || next);
-    notifyCapture();
+    const cambia = (hs) => hs.map((h) => (h.id === habitId ? { ...h, goal } : h));
+    await salvaElenco(cambia);
   }
 
   // Un'abitudine a tempo ha due numeri da poter cambiare insieme:
@@ -385,37 +371,16 @@ export default function CardAbitudini({ active }) {
     const increment = parseInt(incrementDraft, 10);
     setEditingGoalId(null);
     if (!Number.isFinite(goal) || goal <= 0) return;
-    const next = definitions.map((h) =>
+    const cambia = (hs) => hs.map((h) =>
       h.id === habitId
         ? { ...h, goal, ...(Number.isFinite(increment) && increment > 0 ? { incrementMinutes: increment } : {}) }
         : h
     );
-    const previous = definitions;
-    setDefinitions(next);
-    const res = await fetch("/api/profile", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ habits: next }),
-    });
-    if (!res.ok) { setDefinitions(previous); return; }
-    const data = await res.json();
-    setDefinitions(data.profile?.habits || next);
-    notifyCapture();
+    await salvaElenco(cambia);
   }
 
   async function handleRemoveHabit(habitId) {
-    const next = definitions.filter((h) => h.id !== habitId);
-    const previous = definitions;
-    setDefinitions(next); // risposta subito, come il resto della scheda
-    const res = await fetch("/api/profile", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ habits: next }),
-    });
-    if (!res.ok) { setDefinitions(previous); return; }
-    const data = await res.json();
-    setDefinitions(data.profile?.habits || next);
-    notifyCapture();
+    await salvaElenco((hs) => hs.filter((h) => h.id !== habitId));
   }
 
   const todayGymSlot = gymSchedule[weekdayKeyFromDateKey(getTodayKey())];

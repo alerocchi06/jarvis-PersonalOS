@@ -1,7 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { pianoStudio, studioDelGiorno, frasiPerTask, fattiDopoToggle, esamiPerMateria } from "@/lib/pianoStudio";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { pianoDaUniversita, studioDelGiorno, frasiPerTask, fattiDopoToggle, esamiPerMateria } from "@/lib/pianoStudio";
+import { applicaOperazioni, descriviOperazione } from "@/lib/pianoStudioModifica";
+import { useTrascina } from "@/lib/useTrascina";
+import { useBozzaPiano } from "@/lib/useBozzaPiano";
+import { DAY_SHORT, DAY_NAMES, wd, shortDate, giornoPiu, giornoCorto } from "./pianoStudio/date";
+import { Voce, Tracce } from "./pianoStudio/Voce";
+import SchedaVoce from "./pianoStudio/SchedaVoce";
+import CalendarioSettimana from "./pianoStudio/CalendarioSettimana";
+import NuovaVoce from "./pianoStudio/NuovaVoce";
+import IncollaPiano from "./pianoStudio/IncollaPiano";
+import Avanzamento from "./pianoStudio/Avanzamento";
 import { getTodayKey } from "@/lib/date";
 import { notifyCapture } from "@/lib/useAutoRefresh";
 import { useTelefono } from "@/lib/useTelefono";
@@ -11,71 +22,9 @@ import { useTelefono } from "@/lib/useTelefono";
 // simulazioni e il tema d'esame completo negli ultimi giorni. Lo calcola lib/pianoStudio.js
 // (nessuna AI, nessuna rete). Le impostazioni stanno in university.studyPlan (lo stesso
 // jsonb del profilo: nessuna migrazione).
-const DAY_SHORT = ["L", "M", "M", "G", "V", "S", "D"];
-const DAY_NAMES = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
 const todayKey = () => getTodayKey();
-const wd = (key) => (new Date(`${key}T12:00:00Z`).getUTCDay() + 6) % 7;
-const shortDate = (key) => new Date(`${key}T12:00:00`).toLocaleDateString("it-IT", { day: "numeric", month: "short" });
 
 const EMPTY = { da: "", a: "", giorniRipasso: 10, materie: [] };
-
-// Sul telefono il piano è una settimana per volta, come il calendario della Home: sette giorni con dei pallini (uno per passo, spenti quelli
-// fatti), le frecce per passare da una settimana all'altra, e sotto i passi del giorno toccato da spuntare.
-const giornoPiu = (key, n) => { const d = new Date(`${key}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-const lunedi = (key) => giornoPiu(key, -wd(key));
-
-function CalendarioSettimana({ piano, oggi, colorOf, toggleVoce, toggleLibero }) {
-  const chiavi = Object.keys(piano.giorni).sort();
-  const primaSett = lunedi(chiavi[0] || oggi), ultimaSett = lunedi(chiavi[chiavi.length - 1] || oggi);
-  const inizio = oggi < primaSett ? primaSett : oggi > giornoPiu(ultimaSett, 6) ? ultimaSett : lunedi(oggi);
-  const [sett, setSett] = useState(inizio);
-  const [sel, setSel] = useState(oggi >= sett && oggi <= giornoPiu(sett, 6) ? oggi : sett);
-  const giorni = Array.from({ length: 7 }, (_, i) => giornoPiu(sett, i));
-  const vai = (n) => { const nuova = giornoPiu(sett, 7 * n); setSett(nuova); setSel(oggi >= nuova && oggi <= giornoPiu(nuova, 6) ? oggi : nuova); };
-  const torna = () => { setSett(lunedi(oggi)); setSel(oggi); };
-  const voci = (k) => ((piano.giorni[k] || []).filter((v) => v.tipo !== "lezione"));
-  const voceSel = voci(sel);
-  const libero = piano.liberi.includes(sel);
-  const titolo = `${shortDate(giorni[0])} – ${shortDate(giorni[6])}`;
-  return (
-    <div className="ps-mese">
-      <div className="ps-mese-testa">
-        <b>{titolo}</b>
-        <span className="ps-mese-nav">
-          <button type="button" onClick={() => vai(-1)} disabled={sett <= primaSett} aria-label="Settimana prima">‹</button>
-          <button type="button" className="ps-mese-oggi" onClick={torna} disabled={sett === lunedi(oggi)}>oggi</button>
-          <button type="button" onClick={() => vai(1)} disabled={sett >= ultimaSett} aria-label="Settimana dopo">›</button>
-        </span>
-      </div>
-      <div className="ps-sett-giorni" role="tablist" aria-label="Giorni della settimana">
-        {giorni.map((k) => {
-          const vs = voci(k);
-          const esame = (piano.esami[k] || []).length > 0;
-          return (
-            <button type="button" key={k} role="tab" aria-selected={k === sel} className={`ps-sg${k === oggi ? " oggi" : ""}${k === sel ? " sel" : ""}${!piano.giorni[k] ? " fuori" : ""}${piano.liberi.includes(k) ? " libero" : ""}`} aria-label={`${DAY_NAMES[wd(k)]} ${Number(k.slice(8))}: ${vs.length} passi${esame ? ", esame" : ""}`} onClick={() => setSel(k)}>
-              <span className="ps-sg-g">{DAY_NAMES[wd(k)].toUpperCase()}</span>
-              <span className="ps-sg-n">{Number(k.slice(8))}</span>
-              <span className="ps-mc-p">{esame ? <i className="esame" /> : null}{vs.slice(0, 4).map((v, j) => <i key={j} className={v.stato === "fatto" ? "fatto" : ""} style={{ background: `var(${colorOf(v.materia)})` }} />)}</span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="ps-mese-giorno">
-        <div className="ps-mese-gtesta">
-          <b>{new Date(`${sel}T12:00:00Z`).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}</b>
-          {piano.giorni[sel] && <button type="button" className="ps-ghost" onClick={() => toggleLibero(sel)}>{libero ? "Rimetti normale" : "Giorno libero"}</button>}
-        </div>
-        {(piano.esami[sel] || []).map((e) => <span key={e} className="ps-esame" style={{ "--bar-color": `var(${colorOf(e)})` }}>Esame {e}</span>)}
-        {voceSel.length === 0 && <p className="dim">{libero ? "Giorno libero." : piano.giorni[sel] ? "Niente da studiare." : "Fuori dal piano."}</p>}
-        {voceSel.map((v, n) => (
-          <button type="button" key={n} className={`ps-item ${v.tipo} ${v.stato}`} style={{ "--bar-color": `var(${colorOf(v.materia)})` }} aria-pressed={v.stato === "fatto"} onClick={() => toggleVoce(sel, v)}>
-            <span className="ps-check" aria-hidden="true">{v.stato === "fatto" ? "✓" : ""}</span><b>{v.materia}</b> {v.testo}{v.nota ? ` · ${v.nota}` : ""}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export default function PianoStudioCard({ university, persist, subjects, colorOf }) {
   const saved = university.studyPlan || null;
@@ -89,17 +38,118 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
 
   const oggi = todayKey();
   // il piano arriva fino al giorno dell'esame (anche oltre "al"): gli esami li prende dall'università, o dal giorno scritto sulla materia
-  const piano = useMemo(() => (plan ? pianoStudio({ da: plan.da, a: plan.a, materie: plan.materie, giorniRipasso: plan.giorniRipasso, fatti: plan.fatti || null, oggi, manuali: plan.manuali || null, esami: esamiPerMateria(plan.materie, university.exams, oggi), liberi: plan.liberi || null }) : null), [plan, oggi, university.exams]);
+  const esami = useMemo(() => (plan ? esamiPerMateria(plan.materie, university.exams, oggi) : {}), [plan, university.exams, oggi]);
+  const calcola = (p) => pianoDaUniversita(p, null, oggi, esami);
+  const pianoSalvato = useMemo(() => (plan ? calcola(plan) : null), [plan, oggi, esami]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const [aperta, setAperta] = useState(null);   // la voce con la scheda aperta (matita): { k, v }
+  const [annuncio, setAnnuncio] = useState("");    // per i lettori di schermo (spostamenti da tastiera, bozza salvata)
+  const [nuovaIn, setNuovaIn] = useState(null);    // il giorno su cui si scrive una voce nuova (A1)
+  const [incolla, setIncolla] = useState(false);   // la scheda "incolla un piano scritto" (A4)
+  // il filtro per materia (A2): solo quella materia nel calendario; ricordato sul dispositivo
+  const [filtro, setFiltroStato] = useState(() => { try { return localStorage.getItem("jarvis:piano-filtro") || ""; } catch { return ""; } });
+  const setFiltro = (m) => { setFiltroStato(m); try { if (m) localStorage.setItem("jarvis:piano-filtro", m); else localStorage.removeItem("jarvis:piano-filtro"); } catch {} };
+  const ctx = useMemo(() => ({ oggi, da: plan?.da, fine: pianoSalvato?.fine, esami, liberi: plan?.liberi || [] }), [oggi, plan, pianoSalvato, esami]);
+  // la bozza (modifiche non salvate, ripresa, Salva, Annulla il salvataggio): lib/useBozzaPiano.js
+  const { ops, setOps, planVisto, erroreBozza, setErroreBozza, salvando, ripresa, setRipresa, ultimo, setUltimo, aggiungi, aggiungiTutte, salvaBozza, annullaSalvataggio, primaLaBozza } = useBozzaPiano({ plan, ctx, oggi, university, persist, annuncia: setAnnuncio });
+  const piano = useMemo(() => (planVisto && ops.length ? calcola(planVisto) : pianoSalvato), [planVisto, ops, pianoSalvato]); // eslint-disable-line react-hooks/exhaustive-deps
+  const modificabile = Boolean(piano?.aMano);
+  const filtroValido = filtro && plan?.materie?.some((m) => m.nome === filtro) ? filtro : "";
+  const pianoMostrato = useMemo(() => (piano && filtroValido ? { ...piano, giorni: Object.fromEntries(Object.entries(piano.giorni).map(([k, vs]) => [k, vs.filter((v) => v.tipo === "lezione" || v.materia === filtroValido)])) } : piano), [piano, filtroValido]);
+
+  // l'operazione che farebbe un rilascio: una voce su un giorno (sposta) o nel cestino (togli), un giorno su un altro (scambia)
+  const opPer = (dato, z) => {
+    if (dato.tipo === "giorno") return z.tipo === "giorno" && z.k !== dato.k ? { tipo: "scambia", a: dato.k, b: z.k } : null;
+    const base = { da: dato.da, materia: dato.materia, testo: dato.testo };
+    if (z.tipo === "cestino") return { tipo: "togli", ...base };
+    if (z.tipo === "giorno") return { tipo: "sposta", ...base, a: z.k, fascia: z.fascia || dato.fascia };
+    return null;
+  };
+  const t = useTrascina({
+    valuta: (dato, z) => {
+      if (z.tipo === "freccia") return dato.tipo === "giorno" ? "Lascia su un giorno" : "Tieni qui: cambia settimana";
+      if (dato.tipo === "giorno" && z.tipo === "giorno" && z.k === dato.k) return "È lo stesso giorno";
+      if (dato.tipo !== "giorno" && z.tipo === "giorno" && z.k === dato.mostrato && (z.fascia || dato.fascia) === dato.fascia) return "È già qui";
+      const op = opPer(dato, z);
+      if (!op) return "Qui no";
+      return applicaOperazioni(plan, [...ops, op], ctx).errore || true;
+    },
+    rilascia: (dato, z) => {
+      const op = opPer(dato, z);
+      const e = op ? aggiungi(op) : "Qui no";
+      if (e) setErroreBozza(e);
+    },
+  });
+  // Anteprima mentre trascini: sopra un giorno che va bene, quali ALTRE voci cambierebbero giorno se lasci lì
+  const anteprima = useMemo(() => {
+    const z = t.datiSopra;
+    if (!t.trascinato || !z || !plan) return null;
+    const op = opPer(t.trascinato, z);
+    if (!op) return null;
+    const r = applicaOperazioni(plan, [...ops, op], ctx);
+    if (r.errore) return null;
+    const dopo = calcola(r.plan);
+    const posti = (pp) => {
+      const m = new Map();
+      for (const [k, vs] of Object.entries(pp.giorni)) for (const v of vs) if (v.tipo === "manuale" && v.stato === "da fare") m.set(`${v.materia}|${v.testo}`, k);
+      return m;
+    };
+    const a = posti(piano), b = posti(dopo);
+    const mossa = t.trascinato.tipo === "giorno" ? null : `${t.trascinato.materia}|${t.trascinato.testo}`;
+    const cambi = [];
+    for (const [id, k] of a) if (id !== mossa && b.has(id) && b.get(id) !== k && (t.trascinato.tipo !== "giorno" || (k !== t.trascinato.k && k !== z.k))) cambi.push({ id, da: k, a: b.get(id) });
+    return { cambi };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t.trascinato, t.datiSopra, plan, ops, ctx, piano]);
+
+  // da tastiera (Alt+frecce sulla voce): al primo giorno prima/dopo dove la voce può stare, o fra mattina e pomeriggio
+  function spostaDaTastiera(dato, tasto) {
+    const base = { da: dato.da, materia: dato.materia, testo: dato.testo };
+    let op = null;
+    if (tasto === "ArrowUp" || tasto === "ArrowDown") {
+      const fascia = tasto === "ArrowUp" ? "mattina" : "pomeriggio";
+      if (fascia !== dato.fascia) op = { tipo: "sposta", ...base, a: dato.mostrato, fascia };
+    } else {
+      const passo = tasto === "ArrowLeft" ? -1 : 1;
+      for (let k = giornoPiu(dato.mostrato, passo), n = 0; n < 60 && piano.giorni[k]; k = giornoPiu(k, passo), n++) {
+        const prova = { tipo: "sposta", ...base, a: k, fascia: dato.fascia };
+        if (!applicaOperazioni(plan, [...ops, prova], ctx).errore) { op = prova; break; }
+      }
+    }
+    if (!op) { setAnnuncio(`${dato.materia} ${dato.testo}: non c'è un posto lì.`); return; }
+    const e = aggiungi(op);
+    setAnnuncio(e ? `Non spostata: ${e}` : `Spostata: ${descriviOperazione(op)}. Da salvare.`);
+  }
+
+  // sul computer, trascinando sopra "N settimane dopo/prima" per un attimo, la settimana si apre
+  useEffect(() => {
+    if (!t.trascinato || !/^chiusa\|/.test(t.sopra || "")) return undefined;
+    const i = Number(t.sopra.split("|")[1]);
+    const id = setTimeout(() => setAperte((a) => [...new Set([...a, i])]), 650);
+    return () => clearTimeout(id);
+  }, [t.trascinato, t.sopra]);
+  // una voce saltata dice dove è finita ("saltato → mer 25"), quella spostata da dove viene ("dal 24 nov"): scritto, non solo al passaggio del mouse
+  const dove = useMemo(() => {
+    const m = new Map();
+    if (piano) for (const [k, vs] of Object.entries(piano.giorni)) for (const v of vs) if (v.spostata && v.origine) m.set(`${v.materia}|${v.testo}|${v.origine}`, k);
+    return m;
+  }, [piano]);
 
   // un tocco sulla data rende il giorno libero (o lo rimette normale): le voci di quel giorno passano al prossimo posto delle loro materie
-  function toggleLibero(k) {
-    const liberi = plan.liberi || [];
-    persist({ ...university, studyPlan: { ...plan, liberi: liberi.includes(k) ? liberi.filter((x) => x !== k) : [...liberi, k].sort() } });
+  // (la modifica si rifà sul piano riletto dal server: una spunta data intanto da un altro dispositivo non si perde)
+  async function toggleLibero(k) {
+    const base = planVisto;
+    if (!(await primaLaBozza())) return;
+    const metti = !(base.liberi || []).includes(k);
+    const conLibero = (p) => { const l = (p.liberi || []).filter((x) => x !== k); return { ...p, liberi: metti ? [...l, k].sort() : l }; };
+    persist({ ...university, studyPlan: conLibero(base) }, (u) => { if (!u.studyPlan) throw new Error("piano sparito"); return { ...u, studyPlan: conLibero(u.studyPlan) }; });
   }
 
   // un tocco su un passo lo segna fatto (o lo toglie): le unità fatte si salvano come intervalli
-  function toggleVoce(k, v) {
-    persist({ ...university, studyPlan: { ...plan, fatti: fattiDopoToggle(plan.fatti, k, v) } });
+  async function toggleVoce(k, v) {
+    const base = planVisto;
+    if (!(await primaLaBozza())) return;
+    persist({ ...university, studyPlan: { ...base, fatti: fattiDopoToggle(base.fatti, k, v) } }, (u) => { if (!u.studyPlan) throw new Error("piano sparito"); return { ...u, studyPlan: { ...u.studyPlan, fatti: fattiDopoToggle(u.studyPlan.fatti, k, v) } }; });
   }
 
   function startEdit() {
@@ -112,7 +162,12 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
   }
   function save() {
     const materie = draft.materie.filter((m) => m.nome.trim() && Number(m.unita) > 0).map((m) => ({ ...m, nome: m.nome.trim(), unita: Math.floor(Number(m.unita)), etichetta: (m.etichetta || "Unità").trim(), nota: (m.nota || "").trim() }));
-    persist({ ...university, studyPlan: draft.da && draft.a && materie.length ? { da: draft.da, a: draft.a, giorniRipasso: Math.max(0, Math.floor(Number(draft.giorniRipasso) || 0)), materie, fatti: saved?.fatti || null, manuali: saved?.manuali || null, liberi: saved?.liberi || [] } : null });
+    // il modulo cambia solo le impostazioni (periodo, ripasso, materie): si applicano sopra il piano appena riletto, così spunte,
+    // giorni liberi, voci scritte a mano, orari e tracce restano quelli veri, anche se cambiati intanto da un altro dispositivo
+    const impostazioni = { da: draft.da, a: draft.a, giorniRipasso: Math.max(0, Math.floor(Number(draft.giorniRipasso) || 0)), materie };
+    const valido = Boolean(draft.da && draft.a && materie.length);
+    const conImpostazioni = (p) => (valido ? { fatti: null, manuali: null, liberi: [], ...(p || {}), ...impostazioni } : null);
+    persist({ ...university, studyPlan: conImpostazioni(saved) }, (u) => ({ ...u, studyPlan: conImpostazioni(u.studyPlan) }));
     setEditing(false);
   }
   function remove() { persist({ ...university, studyPlan: null }); setEditing(false); }
@@ -159,6 +214,7 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
     <div className="card c12 pianostudio">
       <div className="card-head">
         <h3 className="card-title">Piano di studio</h3>
+        {modificabile && !editing && <button type="button" className="uni-add-btn ps-incolla-btn" onClick={() => setIncolla(true)} title="Incolla un piano scritto (una data per riga)">incolla</button>}
         <button type="button" className="uni-add-btn" onClick={startEdit}>{plan ? "modifica" : "+ crea il piano"}</button>
       </div>
 
@@ -224,9 +280,10 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
             {oggi >= plan.da && oggi <= piano.fine && studioDelGiorno(piano, oggi).length > 0 && <button type="button" className="ps-ghost" onClick={oggiNeiTask}>Mettilo nei task</button>}
             {msg && <span className="dim"> {msg}</span>}
           </div>
-          {piano.indietro.length > 0 && (
+          {/* il ritardo ora sta nelle caselle dell'avanzamento ("2 da recuperare"); il riquadro resta solo se non ci sono più giorni */}
+          {piano.indietro.some((x) => !x.ridistribuite) && (
             <div className="ps-late" role="status">
-              <b>Sei un po' indietro:</b> {piano.indietro.map((x) => `${x.materia} (${x.unita} ${x.unita === 1 ? "unità" : "unità"})`).join(", ")}.
+              <b>Sei un po' indietro:</b> {piano.indietro.map((x) => `${x.materia} (${x.unita} ${piano.aMano ? (x.unita === 1 ? "cosa da recuperare" : "cose da recuperare") : "unità"})`).join(", ")}.
               {piano.indietro.some((x) => x.ridistribuite) ? " Ho ridistribuito quello che manca sui giorni che restano." : " Non restano giorni di studio: conviene allungare il periodo o togliere qualcosa."}
             </div>
           )}
@@ -237,7 +294,9 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
               {piano.nonCiStanno.length > 0 && <span><b>Non c'è più posto per:</b> {piano.nonCiStanno.map((v) => `${v.materia} ${v.testo}`).join(", ")}. Conviene liberare un giorno o allungare il periodo.</span>}
             </div>
           )}
-          {tel ? <CalendarioSettimana piano={piano} oggi={oggi} colorOf={colorOf} toggleVoce={toggleVoce} toggleLibero={toggleLibero} /> : (
+          <Avanzamento piano={piano} esami={esami} oggi={oggi} colorOf={colorOf} filtro={filtroValido} onFiltro={setFiltro} ritardi={Object.fromEntries(piano.indietro.map((x) => [x.materia, x.unita]))} />
+          {filtroValido && <p className="ps-filtro" role="status">Solo <b>{filtroValido}</b> nel calendario · <button type="button" className="ps-ghost" onClick={() => setFiltro("")}>mostra tutte</button></p>}
+          {tel ? <CalendarioSettimana piano={pianoMostrato} onNuova={modificabile ? setNuovaIn : null} oggi={oggi} colorOf={colorOf} toggleVoce={toggleVoce} toggleLibero={toggleLibero} dove={dove} t={t} onApri={(k, v) => setAperta({ k, v })} modificabile={modificabile} tracce={planVisto?.tracce} onTastiera={spostaDaTastiera} /> : (
           <div className="ps-cal" role="table" aria-label="Calendario di studio">
             <div className="ps-head" role="row">{DAY_NAMES.map((n) => <span key={n} role="columnheader">{n}</span>)}</div>
             {settimane.map((sett, i) => {
@@ -252,7 +311,7 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
                 const prima = i < corrente;
                 // si apre UNA settimana per volta, quella più vicina a quelle già visibili; le altre restano nella freccetta
                 return (
-                  <button type="button" key={i} className="ps-sett-chiusa ps-freccia" aria-expanded="false" onClick={() => setAperte((a) => [...new Set([...a, prima ? fine : i])])}>
+                  <button type="button" key={i} className={`ps-sett-chiusa ps-freccia${t.classe(`chiusa|${prima ? fine : i}`)}`} {...t.zona(`chiusa|${prima ? fine : i}`, { tipo: "freccia" })} aria-expanded="false" onClick={() => setAperte((a) => [...new Set([...a, prima ? fine : i])])}>
                     <i aria-hidden="true">{prima ? "▴" : "▾"}</i>
                     <span>{indici.length === 1 ? "1 settimana" : `${indici.length} settimane`} {prima ? "prima" : "dopo"}</span>
                   </button>
@@ -263,26 +322,24 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
               {!vicina && !(settimane[i - 1] && Math.abs(i - 1 - corrente) > 1 && aperte.includes(i - 1)) && <button type="button" className="ps-sett-apri ps-sett-chiudi" aria-expanded="true" onClick={() => setAperte([])}>▴ {aperte.length === 1 ? "richiudi la settimana aperta" : `richiudi le ${aperte.length} settimane aperte`}</button>}
               <div className="ps-week" role="row">
                 {sett.map((k, j) => (
-                  <div role="cell" key={j} className={`ps-day${k === oggi ? " today" : ""}${k && k < oggi ? " past" : ""}${!k ? " empty" : ""}${k && piano.liberi.includes(k) ? " libero" : ""}${k && !(piano.esami[k] || []).length && !piano.giorni[k].some((v) => v.tipo !== "lezione") ? " vuoto" : ""}`}>
-                    {k && <button type="button" className="ps-date" aria-pressed={piano.liberi.includes(k)} title={piano.liberi.includes(k) ? "Giorno libero: tocca per rimetterlo normale" : "Tocca per rendere libero questo giorno"} onClick={() => toggleLibero(k)}>{wd(k) === 0 || k === plan.da || k.endsWith("-01") ? shortDate(k) : Number(k.slice(8))}<i className="ps-dn">{DAY_NAMES[wd(k)]}</i></button>}
+                  <div role="cell" key={j} className={`ps-day${k === oggi ? " today" : ""}${k && k < oggi ? " past" : ""}${!k ? " empty" : ""}${k && piano.liberi.includes(k) ? " libero" : ""}${k && !(pianoMostrato.esami[k] || []).length && !pianoMostrato.giorni[k].some((v) => v.tipo !== "lezione") ? " vuoto" : ""}`}>
+                    {k && <button type="button" className="ps-date" aria-pressed={piano.liberi.includes(k)} title={piano.liberi.includes(k) ? "Giorno libero: tocca per rimetterlo normale" : modificabile && k >= oggi ? "Tocca per rendere libero questo giorno; trascinalo su un altro giorno per scambiarli" : "Tocca per rendere libero questo giorno"} {...(modificabile && k >= oggi ? t.sorgente({ tipo: "giorno", k }) : {})} onClick={() => toggleLibero(k)}>{wd(k) === 0 || k === plan.da || k.endsWith("-01") ? shortDate(k) : Number(k.slice(8))}<i className="ps-dn">{DAY_NAMES[wd(k)]}</i></button>}
                     {k && piano.liberi.includes(k) && <span className="ps-libero-tag">libero</span>}
-                    {k && (piano.esami[k] || []).map((m) => <span key={m} className="ps-esame" style={{ "--bar-color": `var(${colorOf(m)})` }}>Esame {m}</span>)}
+                    {k && modificabile && k >= oggi && !piano.liberi.includes(k) && <button type="button" className="ps-nuova" aria-label={`Nuova voce il ${shortDate(k)}`} title="Nuova voce" onClick={() => setNuovaIn(k)}>+</button>}
+                    {k && (pianoMostrato.esami[k] || []).map((m) => <span key={m} className="ps-esame" style={{ "--bar-color": `var(${colorOf(m)})` }}>Esame {m}</span>)}
                     {k && (() => {
-                      const voci = piano.giorni[k].filter((v) => v.tipo !== "lezione");
-                      const voce = (v, n) => (
-                        <button type="button" key={n} className={`ps-item ${v.tipo} ${v.stato}`} style={{ "--bar-color": `var(${colorOf(v.materia)})` }} aria-pressed={v.stato === "fatto"} title={v.stato === "fatto" ? "Fatto: tocca per togliere la spunta" : v.spostata ? `Spostato dal ${shortDate(v.origine)}: tocca per segnarlo fatto` : "Tocca per segnarlo fatto"} onClick={() => toggleVoce(k, v)}>
-                          <span className="ps-check" aria-hidden="true">{v.stato === "fatto" ? "✓" : ""}</span><b>{v.materia}</b> {v.testo}{v.nota ? ` · ${v.nota}` : ""}
-                        </button>
-                      );
+                      const voci = pianoMostrato.giorni[k].filter((v) => v.tipo !== "lezione");
+                      const voce = (v, n) => <Voce key={`${n}-${v.materia}-${v.testo}`} v={v} k={k} colorOf={colorOf} dove={dove} onToggle={toggleVoce} t={t} onApri={(g, x) => setAperta({ k: g, v: x })} modificabile={modificabile} onTastiera={spostaDaTastiera} />;
                       // calendario a mano: sopra la barra la mattina, sotto il pomeriggio (come sul foglio)
                       if (!piano.aMano) return voci.map(voce);
                       const mattina = voci.filter((v) => v.fascia !== "pomeriggio");
                       const pomeriggio = voci.filter((v) => v.fascia === "pomeriggio");
                       return (
                         <>
-                          <div className="ps-meta ps-mattina">{mattina.map(voce)}</div>
+                          <div className={`ps-meta ps-mattina${t.classe(`g|${k}|mattina`)}`} {...t.zona(`g|${k}|mattina`, { tipo: "giorno", k, fascia: "mattina" })}>{mattina.map(voce)}</div>
                           <hr className="ps-bar" aria-label="Metà giornata: sopra la mattina, sotto il pomeriggio" />
-                          <div className="ps-meta ps-pomeriggio">{pomeriggio.map(voce)}</div>
+                          <div className={`ps-meta ps-pomeriggio${t.classe(`g|${k}|pomeriggio`)}`} {...t.zona(`g|${k}|pomeriggio`, { tipo: "giorno", k, fascia: "pomeriggio" })}>{pomeriggio.map(voce)}</div>
+                          <Tracce lista={planVisto?.tracce?.[k]} />
                         </>
                       );
                     })()}
@@ -294,7 +351,52 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
             })}
           </div>
           )}
-          <div className="dim" style={{ fontSize: "11.5px", marginTop: 8 }}>{piano.aMano ? "Calendario scritto a mano: ogni giorno mostra esattamente quello che hai scritto: sopra la barra la mattina, sotto il pomeriggio. Tocca un passo per segnarlo fatto: se salti qualcosa, scivola sul prossimo giorno con posto (i giorni liberi restano liberi) e, se manca posto, si tolgono prima i ripassi. Il piano arriva fino al giorno dell'esame di ogni materia. Tocca la data di un giorno per renderlo libero." : `Studio nuovo fino al ${shortDate(piano.fineStudio)}; da lì ripassi, simulazioni e temi completi. Tocca un passo per segnarlo fatto: se resti indietro, il resto si ridistribuisce da oggi.`}</div>
+          <p className="sr-only" aria-live="polite">{annuncio}</p>
+          {ultimo && ops.length === 0 && (
+            <div className="dz-bozza dz-salvato" role="status">
+              <span>Salvato ({ultimo.quante} {ultimo.quante === 1 ? "modifica" : "modifiche"}).</span>
+              <div className="dz-bozza-azioni"><button type="button" onClick={annullaSalvataggio}>Annulla il salvataggio</button><button type="button" onClick={() => setUltimo(null)}>ok</button></div>
+            </div>
+          )}
+          {(ops.length > 0 || erroreBozza) && (
+            <div className="dz-bozza" role="region" aria-label="Modifiche non salvate">
+              {erroreBozza && <p className="dz-bozza-errore" role="alert">{erroreBozza}</p>}
+              {ops.length > 0 && (
+                <>
+                  <b>Modifiche non salvate ({ops.length}){ripresa ? " — riprese dalla volta scorsa" : ""}</b>
+                  <ul>{ops.map((o, i) => <li key={i}>{descriviOperazione(o)}</li>)}</ul>
+                </>
+              )}
+              <div className="dz-bozza-azioni">
+                {ops.length > 0 ? (
+                  <>
+                    <button type="button" onClick={() => { setOps([]); setErroreBozza(""); setRipresa(false); }} disabled={salvando}>Annulla tutto</button>
+                    {ops.length > 1 && <button type="button" onClick={() => setOps((o) => o.slice(0, -1))} disabled={salvando}>Annulla l&apos;ultima</button>}
+                    <button type="button" className="primario" onClick={salvaBozza} disabled={salvando}>{salvando ? "Salvo…" : "Salva"}</button>
+                  </>
+                ) : <button type="button" onClick={() => setErroreBozza("")}>ok</button>}
+              </div>
+            </div>
+          )}
+          {t.trascinato && t.trascinato.tipo !== "giorno" && createPortal(<div className={`dz-cestino${t.classe("cestino")}`} {...t.zona("cestino", { tipo: "cestino" })}>🗑 Lascia qui per togliere</div>, document.body)}
+          {anteprima && createPortal(
+            <div className="dz-anteprima" aria-hidden="true">
+              {anteprima.cambi.length === 0 ? "Le altre voci restano dove sono." : (
+                <>
+                  <b>Se lasci qui, si spostano anche:</b>
+                  <ul>{anteprima.cambi.slice(0, 4).map((c) => <li key={c.id}>{c.id.replace("|", " ")}: {giornoCorto(c.da)} → {giornoCorto(c.a)}</li>)}</ul>
+                  {anteprima.cambi.length > 4 && <span>e altre {anteprima.cambi.length - 4}</span>}
+                </>
+              )}
+            </div>, document.body)}
+          {nuovaIn && <NuovaVoce giorno={nuovaIn} materie={plan.materie.map((m) => m.nome)} aggiungi={aggiungi} onChiudi={() => setNuovaIn(null)} />}
+          {incolla && <IncollaPiano plan={plan} ops={ops} ctx={ctx} aggiungiTutte={aggiungiTutte} onChiudi={() => setIncolla(false)} />}
+          {aperta && <SchedaVoce key={`${aperta.k}|${aperta.v.materia}|${aperta.v.testo}`} voce={aperta.v} giorno={aperta.k} ctx={ctx} aggiungi={aggiungi} onChiudi={() => setAperta(null)} />}
+          {/* la legenda: una riga, il resto si apre a tocco (prima era un paragrafo di quattro righe sempre aperto) */}
+          <details className="ps-legenda">
+            <summary>Come funziona il calendario · <span>mostra</span></summary>
+            <p>{piano.aMano ? "Ogni giorno mostra quello che hai scritto: sopra la barra la mattina, sotto il pomeriggio. Tocca una voce per segnarla fatta; trascinala su un altro giorno o nel cestino; la matita ✎ apre le altre modifiche, il + aggiunge una voce. Se salti qualcosa, scivola sul prossimo posto della sua materia (i giorni liberi restano liberi; se manca posto si tolgono prima i ripassi), fino al giorno dell'esame. Tocca la data per rendere libero un giorno, trascinala su un altro giorno per scambiarli." : `Studio nuovo fino al ${shortDate(piano.fineStudio)}; da lì ripassi, simulazioni e temi completi. Tocca un passo per segnarlo fatto: se resti indietro, il resto si ridistribuisce da oggi.`}</p>
+          </details>
         </>
       )}
     </div>

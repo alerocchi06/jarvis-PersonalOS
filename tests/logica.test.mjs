@@ -11,7 +11,7 @@ test("importi semplici, con euro, con simbolo e con virgola", () => {
   assert.equal(extractAmount("15 euro"), 15);
   assert.equal(extractAmount("€15,50"), 15.5);
   assert.equal(extractAmount("ho speso 15.50 euro"), 15.5);
-  assert.equal(extractAmount("giorgio debito 160"), 160);
+  assert.equal(extractAmount("luigi debito 160"), 160);
 });
 
 test("il punto delle migliaia non diventa un decimale", () => {

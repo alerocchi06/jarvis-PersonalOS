@@ -1,0 +1,191 @@
+"use client";
+
+import InfoButton from "./InfoButton";
+import EsciOvunque from "./EsciOvunque";
+import { IconEye, IconPalette, IconSettings, IconUser } from "./icons";
+import { APP } from "@/lib/app";
+import { clearPersisted } from "@/lib/fetchCache";
+
+// La sezione «Profilo e aspetto» delle Impostazioni. Solo la parte che si vede: stato e azioni restano in components/ScreenSettings.js
+// e arrivano qui come props (spostata il 4 dic 2026, step "spezzare le Impostazioni": il file era di 1.530 righe).
+export default function SettingsProfilo({ cat, chooseOrbMode, form, handleSubmit, handsFree, hiddenCards, orbMode, saveError, savedAt, saving, searching, setForm, setHandsFree, setTheme, theme, toggleCardHidden, usageStats }) {
+  return (
+    <div className="settings-cat" hidden={!searching && cat !== "profilo"}>
+      <div className="grid">
+        <div className="card c6" id="card-settings-profile">
+          <div className="card-head"><h3 className="card-title"><IconUser className="settings-title-icon" aria-hidden="true" />Profilo</h3></div>
+          <form className="settings-form" onSubmit={handleSubmit}>
+            <div className="settings-form-grid">
+              <label className="settings-field">
+                <span>Nome</span>
+                <input
+                  type="text"
+                  value={form.name}
+                  onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                />
+              </label>
+              <label className="settings-field">
+                <span>Ruolo</span>
+                <input
+                  type="text"
+                  value={form.role}
+                  onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))}
+                  placeholder="es. Sviluppatore"
+                />
+              </label>
+              <label className="settings-field">
+                <span>Città</span>
+                <input
+                  type="text"
+                  value={form.city}
+                  onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
+                  placeholder="es. Milano"
+                />
+              </label>
+              <label className="settings-field">
+                <span>Focus di oggi</span>
+                <input
+                  type="text"
+                  value={form.focus}
+                  onChange={(e) => setForm((f) => ({ ...f, focus: e.target.value }))}
+                  placeholder="Compare in Home, sotto il saluto"
+                />
+              </label>
+              <label className="settings-field">
+                <span>Un tuo modo di dire</span>
+                <input
+                  type="text"
+                  value={form.catchphrase}
+                  onChange={(e) => setForm((f) => ({ ...f, catchphrase: e.target.value }))}
+                  placeholder="es. Diamoci dentro — compare ogni tanto nel saluto"
+                />
+              </label>
+              <label className="settings-field">
+                <span>Telefono</span>
+                <input
+                  type="tel"
+                  value={form.phone}
+                  onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                  placeholder="Usato nella prenotazione automatica"
+                />
+              </label>
+              <label className="settings-field">
+                <span>Email</span>
+                <input
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                  placeholder="Usata nella prenotazione automatica"
+                />
+              </label>
+            </div>
+            <div className="settings-form-actions">
+              <button type="submit" disabled={saving}>{saving ? "Salvo…" : "Salva"}</button>
+              {savedAt && !saveError && <span className="settings-saved">Salvato ✓</span>}
+              {saveError && <span className="settings-error">{saveError}</span>}
+            </div>
+          </form>
+        </div>
+
+        <div className="card c6" id="card-settings-appearance">
+          <div className="card-head"><h3 className="card-title"><IconPalette className="settings-title-icon" aria-hidden="true" />Aspetto</h3></div>
+          <span className="card-sub">Tema</span>
+          <div className="view-switch" style={{ width: "fit-content" }}>
+            <button className={theme === "dark" ? "active" : ""} onClick={() => setTheme("dark")} type="button">Scuro</button>
+            <button className={theme === "light" ? "active" : ""} onClick={() => setTheme("light")} type="button">Chiaro</button>
+            <button className={theme === "auto" ? "active" : ""} onClick={() => setTheme("auto")} type="button" title="Come il telefono: chiaro di giorno, scuro di notte">Automatico</button>
+          </div>
+          <span className="card-sub">Anello 3D della Home</span>
+          <div className="view-switch" style={{ width: "fit-content" }}>
+            <button className={orbMode === "auto" ? "active" : ""} onClick={() => chooseOrbMode("auto")} type="button" title="Si spegne da solo se il computer fa fatica">Automatico</button>
+            <button className={orbMode === "on" ? "active" : ""} onClick={() => chooseOrbMode("on")} type="button">Sempre</button>
+            <button className={orbMode === "off" ? "active" : ""} onClick={() => chooseOrbMode("off")} type="button" title="Più leggero e veloce, soprattutto su computer meno potenti">Spento</button>
+          </div>
+          <span className="card-sub">Voce</span>
+          <div className="settings-toggle-list">
+            <label className="settings-toggle">
+              <div>
+                <span className="settings-toggle-label">
+                  Modalità mani libere ("Ehi {APP.nome}")
+                  <InfoButton
+                    label="Modalità mani libere"
+                    text={`Il microfono resta acceso ad aspettare "Ehi ${APP.nome}", solo mentre questa scheda è aperta in primo piano e lo schermo è acceso — si ferma da solo appena la chiudi, cambi app o blocchi lo schermo. Consuma più batteria di quanto normalmente farebbe, tienila accesa solo quando ti serve davvero (es. mani impegnate in cucina).`}
+                  />
+                </span>
+              </div>
+              <input type="checkbox" checked={handsFree} onChange={(e) => setHandsFree(e.target.checked)} />
+            </label>
+          </div>
+        </div>
+
+        <div className="card c6" id="card-settings-app">
+          <div className="card-head">
+            <h3 className="card-title"><IconSettings className="settings-title-icon" aria-hidden="true" />App</h3>
+            {/* Aspetto Nuovo: "Esci" vive qui invece che nella barra in alto
+                (nel Classico questo bottone è nascosto e resta quello là). */}
+            <button
+              type="button"
+              className="refresh-btn settings-logout-btn"
+              onClick={async () => {
+                clearPersisted();
+        await fetch("/api/auth/logout", { method: "POST" });
+        try { navigator.serviceWorker?.controller?.postMessage({ tipo: "pulisci" }); } catch {}
+                window.location.href = "/login";
+              }}
+            >
+              Esci
+            </button>
+          </div>
+          <div className="settings-note-list">
+            <div className="settings-note">
+              <span className="settings-note-label">
+                Abitudini, obiettivo calorie, squadra, titoli
+                <InfoButton label="Abitudini, obiettivo calorie, squadra, titoli" text="Si modificano direttamente dalle rispettive schede (Oggi e Corpo) — restano lì insieme ai dati a cui appartengono." />
+              </span>
+            </div>
+            <div className="settings-note">
+              <span className="settings-note-label">
+                Memoria
+                <InfoButton label="Memoria" text="Le note libere non vengono più cancellate automaticamente — restano finché non le rimuovi a mano dalla Review." />
+              </span>
+            </div>
+            <EsciOvunque />
+            {usageStats?.daysUsing != null && (
+              <div className="settings-note">
+                <span className="settings-note-label">Da quanto lo usi</span>
+                <span className="settings-note-body">
+                  {usageStats.daysUsing === 0 ? "Da oggi" : `Da ${usageStats.daysUsing} ${usageStats.daysUsing === 1 ? "giorno" : "giorni"}`}
+                  {usageStats.totalTasksDone > 0 && ` · ${usageStats.totalTasksDone} task chiusi in totale`}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="card c6" id="card-settings-home-cards">
+          <div className="card-head">
+            <h3 className="card-title">
+              <IconEye className="settings-title-icon" aria-hidden="true" />
+              Schede di Home
+              <InfoButton label="Schede di Home" text="Nascondi temporaneamente una scheda informativa quando non ti serve (es. F1 in inverno, Sport durante la sosta estiva) — resta tutto salvato, torna a comparire appena la riattivi." />
+            </h3>
+          </div>
+          <div className="settings-toggle-list">
+            <label className="settings-toggle">
+              <div>
+                <span className="settings-toggle-label">Sport</span>
+              </div>
+              <input type="checkbox" checked={!hiddenCards.includes("sport")} onChange={() => toggleCardHidden("sport")} />
+            </label>
+            <label className="settings-toggle">
+              <div>
+                <span className="settings-toggle-label">F1</span>
+              </div>
+              <input type="checkbox" checked={!hiddenCards.includes("f1")} onChange={() => toggleCardHidden("f1")} />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

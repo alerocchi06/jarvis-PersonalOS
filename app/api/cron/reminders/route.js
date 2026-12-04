@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cronAutorizzato } from "@/lib/cronAuth";
 import { readProfile, readDailyLog } from "@/lib/store";
 import { sendPush } from "@/lib/push";
 import { getTodayKey, getCurrentHour, getHourOf } from "@/lib/date";
@@ -86,12 +87,11 @@ function checkpointIndexFor(searchParams) {
 export async function GET(request) {
   try {
 
-    const authHeader = request.headers.get("authorization");
     if (!process.env.CRON_SECRET) {
       console.error("promemoria: CRON_SECRET non impostata, rifiuto per sicurezza");
       return NextResponse.json({ error: "CRON_SECRET non configurata" }, { status: 500 });
     }
-    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    if (!cronAutorizzato(request)) {
       return NextResponse.json({ error: "non autorizzato" }, { status: 401 });
     }
 

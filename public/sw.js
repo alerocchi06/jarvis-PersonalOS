@@ -193,8 +193,23 @@ async function riprova() {
     for (const voce of await elenco()) {
       let stato;
       try {
-        const res = await fetch(voce.url, { method: voce.method, headers: voce.headers, body: voce.body, credentials: "same-origin" });
-        stato = res.status;
+        let body = voce.body;
+        if (voce.method === "PATCH" && new URL(voce.url).pathname === "/api/profile") {
+          // il profilo si rimanda sopra la copia di ADESSO, con solo le modifiche fatte allora (le spunte date intanto restano)
+          const ora = await fetch("/api/profile", { cache: "no-store", credentials: "same-origin" });
+          if (!ora.ok) { stato = ora.status; }
+          else {
+            const profilo = (await ora.json()).profile || {};
+            const campi = JSON.parse(voce.body || "{}");
+            const fusi = {};
+            for (const k of Object.keys(campi)) fusi[k] = OfflineRegole.unisci3(voce.base ? voce.base[k] : undefined, campi[k], profilo[k]);
+            body = JSON.stringify(fusi);
+          }
+        }
+        if (stato === undefined) {
+          const res = await fetch(voce.url, { method: voce.method, headers: voce.headers, body, credentials: "same-origin" });
+          stato = res.status;
+        }
       } catch { break; }                              // ancora senza rete: si resta in coda, nell'ordine
       const e = OfflineRegole.esito(stato, voce.tentativi);
       if (e === "fermati") break;
@@ -234,9 +249,30 @@ async function precarica(msg) {
   clienti.forEach((c) => c.postMessage({ tipo: "precaricato", file: file.length, dati: dati.length }));
 }
 
+// Com'erano i campi del profilo PRIMA di questa scrittura (dalla copia offline): servono per rimandare dopo solo la differenza
+// (OfflineRegole.unisci3), non il campo intero com'era adesso, che cancellerebbe ciò che cambia nel frattempo.
+async function baseProfilo(corpo) {
+  try {
+    const campi = JSON.parse(corpo || "{}");
+    const c = await caches.open(CACHE_DATI);
+    for (const chiave of ["/api/profile", "/api/profile?light=1"]) {
+      const r = await c.match(chiave);
+      if (!r) continue;
+      const profilo = (await r.json()).profile || {};
+      const base = {};
+      let tutti = true;
+      for (const k of Object.keys(campi)) { if (k in profilo) base[k] = profilo[k]; else tutti = false; }
+      if (tutti || chiave === "/api/profile") return base;
+    }
+  } catch {}
+  return null;
+}
+
 async function accodata(request) {
   const corpo = await request.clone().text();
-  await dbTutte("readwrite", (s) => s.add({ url: request.url, method: request.method, headers: { "Content-Type": request.headers.get("Content-Type") || "application/json" }, body: corpo, ts: Date.now(), tentativi: 0 }));
+  const urlA = new URL(request.url);
+  const base = request.method === "PATCH" && urlA.pathname === "/api/profile" ? await baseProfilo(corpo) : null;
+  await dbTutte("readwrite", (s) => s.add({ url: request.url, method: request.method, headers: { "Content-Type": request.headers.get("Content-Type") || "application/json" }, body: corpo, ...(base ? { base } : {}), ts: Date.now(), tentativi: 0 }));
   if (self.registration.sync) self.registration.sync.register("jarvis-coda").catch(() => {});
   await annunciaCoda();
   // Il profilo scritto offline si vede subito anche a pagina ricaricata: la copia in cache prende i campi nuovi, e la risposta

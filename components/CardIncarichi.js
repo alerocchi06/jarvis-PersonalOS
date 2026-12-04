@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { cachedFetch } from "@/lib/fetchCache";
 import { IconTarget } from "./icons";
 import { APP } from "@/lib/app";
+import { salvaCampoProfilo } from "@/lib/profiloSalva";
+import { avvisaNonSalvato } from "@/lib/avviso";
+import { togliIncarico } from "@/lib/togliIncarico";
 
 // "Incarichi" — prima viveva solo dentro Impostazioni. Ora è un componente
 // a sé (stesso principio delle altre schede di Home: si procura da solo i
@@ -68,8 +71,9 @@ export default function CardIncarichi({ grouped = false, onStats = null }) {
   }
 
   async function handleDismissResearch(id) {
+    const prima = researchList;
     setResearchList((prev) => prev.filter((a) => a.id !== id));
-    fetch(`/api/assignments/${id}`, { method: "DELETE" }).catch(() => {});
+    togliIncarico(id, () => setResearchList(prima), "la ricerca tolta");
   }
 
   // Incarichi "azione": per ora solo email — Jarvis scrive la bozza,
@@ -118,8 +122,11 @@ export default function CardIncarichi({ grouped = false, onStats = null }) {
     setBusyActionIds((prev) => new Set(prev).add(id));
     try {
       const res = await fetch(`/api/assignments/${id}/approve`, { method: "POST" });
-      const data = await res.json();
-      if (data.assignment) setActionList((prev) => prev.map((a) => (a.id === id ? data.assignment : a)));
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.assignment) setActionList((prev) => prev.map((a) => (a.id === id ? data.assignment : a)));
+      else avvisaNonSalvato("l'invio");
+    } catch {
+      avvisaNonSalvato("l'invio");
     } finally {
       setBusyActionIds((prev) => {
         const next = new Set(prev);
@@ -130,8 +137,9 @@ export default function CardIncarichi({ grouped = false, onStats = null }) {
   }
 
   async function handleDismissAction(id) {
+    const prima = actionList;
     setActionList((prev) => prev.filter((a) => a.id !== id));
-    fetch(`/api/assignments/${id}`, { method: "DELETE" }).catch(() => {});
+    togliIncarico(id, () => setActionList(prima), "l'azione annullata");
   }
 
   async function handleAddWatchlistItem(e) {
@@ -147,15 +155,11 @@ export default function CardIncarichi({ grouped = false, onStats = null }) {
     setProfile((p) => ({ ...p, ticketWatchlist: next }));
     setWatchlistDraft("");
     try {
-      const res = await fetch("/api/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ticketWatchlist: next }),
-      });
-      if (!res.ok) throw new Error("scrittura fallita");
-      const data = await res.json();
-      setProfile(data.profile);
+      // la voce si aggiunge alla lista appena riletta: una voce aggiunta altrove non si perde
+      const salvata = await salvaCampoProfilo("ticketWatchlist", (l) => { const lista = Array.isArray(l) ? l : []; return lista.includes(value) ? lista : [...lista, value]; });
+      setProfile((p) => ({ ...p, ticketWatchlist: salvata }));
     } catch {
+      avvisaNonSalvato("la voce da seguire");
       const fresh = await fetch("/api/profile", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
       if (fresh) setProfile(fresh.profile);
     } finally {
@@ -168,15 +172,10 @@ export default function CardIncarichi({ grouped = false, onStats = null }) {
     const next = (profile.ticketWatchlist || []).filter((i) => i !== item);
     setProfile((p) => ({ ...p, ticketWatchlist: next }));
     try {
-      const res = await fetch("/api/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ticketWatchlist: next }),
-      });
-      if (!res.ok) throw new Error("scrittura fallita");
-      const data = await res.json();
-      setProfile(data.profile);
+      const salvata = await salvaCampoProfilo("ticketWatchlist", (l) => (Array.isArray(l) ? l : []).filter((i) => i !== item));
+      setProfile((p) => ({ ...p, ticketWatchlist: salvata }));
     } catch {
+      avvisaNonSalvato("la voce tolta");
       const fresh = await fetch("/api/profile", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
       if (fresh) setProfile(fresh.profile);
     }

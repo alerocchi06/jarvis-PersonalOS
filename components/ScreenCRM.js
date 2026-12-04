@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAutoRefresh, notifyCapture } from "@/lib/useAutoRefresh";
+import { bloccaTocchi } from "@/lib/toccoFantasma";
 import { celebrate } from "@/lib/celebrate";
 import { cachedFetch } from "@/lib/fetchCache";
 import { getTodayKey, getDateKey } from "@/lib/date";
@@ -12,6 +13,11 @@ import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import Ico from "./Ico";
 import { FASCE, PERIODI, DRAG_THRESHOLD_PX, EDGE_SCROLL_ZONE_PX, EDGE_SCROLL_MAX_SPEED, VIEW_STORAGE_KEY, scrollTabIntoView, fmtClock, groupByPerson, lastActivityByPerson, fmtSilence, checklistItems, dependsOnFrom, noteWithDependsOn, timeInfoFrom, noteWithTimeInfo, daysUntilBirthday, birthdayLabel, groupByProject } from "@/lib/crmHelpers";
 import { TaskCard, FocusMinutes, PersonField } from "./crmParts";
+import { avvisaNonSalvato } from "@/lib/avviso";
+import RimandaScelta from "./RimandaScelta";
+import CardListeCondivise from "./CardListeCondivise";
+import TaskPannello from "./TaskPannello";
+import TaskVistaPersone from "./TaskVistaPersone";
 
 export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   const [tasks, setTasks] = useState([]);
@@ -19,6 +25,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   const [view, setView] = useState("kanban");
   const [viewLoaded, setViewLoaded] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
+  const [rimanda, setRimanda] = useState(null);   // il task di cui si sceglie il giorno (components/RimandaScelta.js)
   const [form, setForm] = useState(null);
   // Cronometro del pannello (item 35) — solo mentre lo tieni aperto, non
   // sopravvive a una ricarica: uno strumento leggero per capire se le tue
@@ -97,8 +104,9 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, birthday }),
-    });
-    if (res.ok) setPeople(await res.json());
+    }).catch(() => null);
+    if (res?.ok) setPeople(await res.json());
+    else avvisaNonSalvato("il compleanno");
   }
 
   async function savePhone(name, phone) {
@@ -106,8 +114,9 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, phone }),
-    });
-    if (res.ok) setPeople(await res.json());
+    }).catch(() => null);
+    if (res?.ok) setPeople(await res.json());
+    else avvisaNonSalvato("il numero di telefono");
   }
 
   useEffect(() => {
@@ -209,7 +218,9 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
 
   async function refreshTasks() {
     const data = await cachedFetch("/api/tasks");
-    setTasks(data);
+    // i task appena fatti con "Annulla" ancora a schermo restano fatti qui, anche se il server non lo sa ancora
+    const attesa = inAttesaRef.current;
+    setTasks(attesa.size ? data.map((t) => (attesa.has(t.id) ? { ...t, completedAt: attesa.get(t.id) } : t)) : data);
     setTasksFetched(true);
   }
 
@@ -227,8 +238,11 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   // scorrere anche la pagina sotto (item trovato in audit mobile).
   useBodyScrollLock(Boolean(selectedTask && form));
 
+  // "In ritardo" non ha una colonna sua: un task rimandato a un giorno passato (lib/rimanda.js) o arrivato in ritardo da un Jarvis
+  // collegato sta in cima a "Oggi" (dic 2026: prima spariva dalla pagina Task, trovato provandolo nell'ambiente di prova).
+  const stessaColonna = (t, fasciaId) => t.fascia === fasciaId || (fasciaId === "oggi" && t.fascia === "in-ritardo");
   function itemsFor(fasciaId) {
-    return visibleTasks.filter((t) => t.fascia === fasciaId).sort((a, b) => a.position - b.position);
+    return visibleTasks.filter((t) => stessaColonna(t, fasciaId)).sort((a, b) => (a.fascia === "in-ritardo") === (b.fascia === "in-ritardo") ? a.position - b.position : a.fascia === "in-ritardo" ? -1 : 1);
   }
 
   async function persistReorder(fascia, orderedIds, previousTasks) {
@@ -237,7 +251,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fascia, orderedIds }),
     });
-    if (!res.ok) { setTasks(previousTasks); return; }
+    if (!res.ok) { setTasks(previousTasks); avvisaNonSalvato("il nuovo ordine dei task"); return; }
     notifyCapture();
   }
 
@@ -248,7 +262,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
       if (!dragged) return prev;
 
       const columnItems = prev
-        .filter((t) => t.fascia === fasciaId && !t.completedAt && t.id !== draggedId)
+        .filter((t) => stessaColonna(t, fasciaId) && !t.completedAt && t.id !== draggedId)
         .sort((a, b) => a.position - b.position);
 
       let insertAt = columnItems.length;
@@ -301,6 +315,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
 
     dragRef.current = {
       id: task.id,
+      pointerType: e.pointerType,
       moved: false,
       startX: e.clientX,
       startY: e.clientY,
@@ -434,6 +449,16 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
       setSelectedId(d.id);
       return;
     }
+    // Scorrimento col dito (dic 2026, idea 174): un gesto deciso in orizzontale e quasi niente in verticale non è un
+    // trascinamento fra fasce (sul telefono le fasce sono una sotto l'altra) — a destra il task è fatto, a sinistra si
+    // sceglie a che giorno rimandarlo. Col mouse resta tutto come prima (sul computer le fasce sono colonne affiancate).
+    const sdx = d.lastClientX - d.startX;
+    const sdy = d.lastClientY - d.startY;
+    if (d.pointerType !== "mouse" && Math.abs(sdx) > 90 && Math.abs(sdy) < 50) {
+      if (sdx > 0) completeById(d.id);
+      else { const t = tasks.find((x) => x.id === d.id); if (t) setRimanda(t); }
+      return;
+    }
     if (d.fasciaId) reorderInto(d.fasciaId, d.id, d.overTaskId);
   }
 
@@ -463,6 +488,10 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
         const updated = await res.json();
         setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
         notifyCapture();
+      } else {
+        // non salvato: il task torna quello vero del server (rilettura), e lo si dice
+        avvisaNonSalvato("la modifica al task");
+        refreshTasks();
       }
     };
     saveQueueRef.current = saveQueueRef.current.then(run, run);
@@ -476,6 +505,8 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   // sparire una card. Il prossimo controllo periodico (max 20s) corregge
   // da solo se mai il server rifiutasse la scrittura.
   function completeById(id) {
+    // la scheda sparisce e la successiva sale sotto il dito: un secondo tocco rapido non deve completare anche quella
+    bloccaTocchi();
     const now = new Date().toISOString();
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, completedAt: now } : t)));
     if (selectedId === id) setSelectedId(null);
@@ -484,13 +515,62 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
     // "regenerated" qui, quella copia restava invisibile finché non
     // arrivava il giro successivo di useAutoRefresh (fino a 90s), stesso
     // schema già corretto in skipById qui sotto.
-    fetch(`/api/tasks/${id}/complete`, { method: "POST" })
-      .then((r) => (r.ok ? r.json() : null))
+    rimandaCompletamento(id);
+  }
+
+  // "Annulla" dopo un task fatto (27 nov 2026), stesso schema della cancellazione qui sotto: la scheda sparisce subito,
+  // per cinque secondi c'è "Fatto · … Annulla", e il completamento vero parte allo scadere (o subito se si mette via
+  // l'app, o se si completa un altro task). Il ref tiene gli id in attesa anche per il ricaricamento periodico, che
+  // altrimenti li rimetterebbe "da fare" per qualche secondo.
+  const [pendingComplete, setPendingComplete] = useState(null); // { id, title, timer } | null
+  const inAttesaRef = useRef(new Map()); // id → completedAt mostrato
+  function flushComplete({ id, timer }, keepalive = false) {
+    clearTimeout(timer);
+    inAttesaRef.current.delete(id);
+    completaSulServer(id, keepalive);
+    notifyCapture();
+  }
+  function rimandaCompletamento(id) {
+    const task = tasks.find((t) => t.id === id);
+    if (pendingComplete) flushComplete(pendingComplete);
+    inAttesaRef.current.set(id, new Date().toISOString());
+    const timer = setTimeout(() => {
+      setPendingComplete((cur) => (cur?.id === id ? null : cur));
+      flushComplete({ id });
+    }, 5000);
+    setPendingComplete({ id, title: task?.title || "", timer });
+  }
+  function undoComplete() {
+    if (!pendingComplete) return;
+    clearTimeout(pendingComplete.timer);
+    const { id } = pendingComplete;
+    inAttesaRef.current.delete(id);
+    setPendingComplete(null);
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, completedAt: null } : t)));
+  }
+  useEffect(() => {
+    if (!pendingComplete) return;
+    function onHide() {
+      if (document.visibilityState !== "hidden") return;
+      flushComplete(pendingComplete, true);
+      setPendingComplete(null);
+    }
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [pendingComplete]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Il completamento vero. Se il server non lo riceve, il task torna da fare (prima restava segnato fatto solo su questo schermo)
+  // e lo si dice.
+  function completaSulServer(id, keepalive = false) {
+    fetch(`/api/tasks/${id}/complete`, { method: "POST", keepalive })
+      .then((r) => { if (!r.ok) throw new Error("fallito"); return r.json(); })
       .then((fresh) => {
         if (fresh?.regenerated) setTasks((prev) => [...prev, fresh.regenerated]);
       })
-      .catch(() => {});
-    notifyCapture();
+      .catch(() => {
+        setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, completedAt: null } : t)));
+        avvisaNonSalvato("il task fatto");
+      });
   }
 
   // "Salta questa volta" (item 36) — solo per task ricorrenti: una copia
@@ -504,7 +584,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, id: tempId } : t)));
     if (selectedId === id) setSelectedId(null);
     fetch(`/api/tasks/${id}/skip`, { method: "POST" })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => { if (!r.ok) throw new Error("fallito"); return r.json(); })
       .then((fresh) => {
         if (fresh) setTasks((prev) => prev.map((t) => (t.id === tempId ? fresh : t)));
         // Mancava qui (a differenza di completeById/handleComplete/
@@ -513,7 +593,11 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
         // fino al prossimo giro periodico.
         notifyCapture();
       })
-      .catch(() => {});
+      .catch(() => {
+        // non saltato: il task torna com'era
+        setTasks((prev) => prev.map((t) => (t.id === tempId ? current : t)));
+        avvisaNonSalvato("il salto di questa volta");
+      });
   }
 
   function handleComplete() {
@@ -521,13 +605,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
     const now = new Date().toISOString();
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, completedAt: now } : t)));
     setSelectedId(null);
-    fetch(`/api/tasks/${id}/complete`, { method: "POST" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((fresh) => {
-        if (fresh?.regenerated) setTasks((prev) => [...prev, fresh.regenerated]);
-      })
-      .catch(() => {});
-    notifyCapture();
+    rimandaCompletamento(id);
   }
 
   // Stesso schema della scheda Spese: niente "Sei sicuro?", il task sparisce
@@ -536,7 +614,13 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   const [pendingDelete, setPendingDelete] = useState(null); // { task, timer } | null
   function flushDelete({ task, timer }, keepalive = false) {
     clearTimeout(timer);
-    fetch(`/api/tasks/${task.id}`, { method: "DELETE", keepalive }).catch(() => {});
+    fetch(`/api/tasks/${task.id}`, { method: "DELETE", keepalive })
+      .then((r) => { if (!r.ok) throw new Error("fallito"); })
+      .catch(() => {
+        // non cancellato sul server: ricompare qui, invece di sparire solo su questo schermo
+        setTasks((prev) => (prev.some((t) => t.id === task.id) ? prev : [...prev, task]));
+        avvisaNonSalvato("la cancellazione del task");
+      });
   }
   function handleDelete() {
     const task = tasks.find((t) => t.id === selectedId);
@@ -582,7 +666,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title: form.title, start: start.toISOString() }),
       });
-      if (!res.ok) return;
+      if (!res.ok) { avvisaNonSalvato("l'appuntamento"); return; }
       const delRes = await fetch(`/api/tasks/${selectedId}`, { method: "DELETE" });
       if (!delRes.ok) {
         // L'appuntamento è stato creato ma il task originale non è stato
@@ -658,6 +742,12 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
       <header className="corpo-testa">
         <h1 className="home-frase">{tasksLoaded ? frase : " "}</h1>
       </header>
+      {pendingComplete && !pendingDelete && (
+        <div className="undo-toast crm-undo" role="status">
+          <span>Fatto · «{pendingComplete.title}»</span>
+          <button type="button" onClick={undoComplete}>Annulla</button>
+        </div>
+      )}
       {pendingDelete && (
         <div className="undo-toast crm-undo" role="status">
           <span>Task eliminato · «{pendingDelete.task.title}»</span>
@@ -705,100 +795,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
         </div>
       )}
 
-      {view === "persona" && (
-        <div className="view-fade-in" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          {/* Prossimi compleanni (entro 60 giorni) in cima alla vista per
-              persona: un colpo d'occhio invece di scorrere ogni nome. */}
-          {(() => {
-            const upcoming = people
-              .filter((p) => p.birthday)
-              .map((p) => ({ ...p, days: daysUntilBirthday(p.birthday) }))
-              .filter((p) => p.days != null && p.days <= 60)
-              .sort((a, b) => a.days - b.days);
-            if (upcoming.length === 0) return null;
-            return (
-              <div className="crm-birthdays">
-                <span className="crm-birthdays-label"><Ico name="cake" emoji="🎂" /> Prossimi compleanni</span>
-                {upcoming.map((p) => (
-                  <span key={p.name} className={`crm-birthday${p.days === 0 ? " today" : p.days <= 7 ? " soon" : ""}`}>
-                    {p.name} · {p.days === 0 ? "oggi!" : p.days === 1 ? "domani" : `tra ${p.days} giorni`}
-                  </span>
-                ))}
-              </div>
-            );
-          })()}
-          {(() => {
-            const activity = lastActivityByPerson(tasks);
-            // Da chi non senti da più tempo a chi hai sentito ieri — "—"
-            // (nessuna persona assegnata) resta sempre in fondo.
-            const groups = groupByPerson(visibleTasks).sort((a, b) => {
-              if (a[0] === "—") return 1;
-              if (b[0] === "—") return -1;
-              const aTs = activity.get(a[0]) || "";
-              const bTs = activity.get(b[0]) || "";
-              return aTs.localeCompare(bTs);
-            });
-            return groups.map(([person, items]) => {
-              const p = person !== "—" ? people.find((x) => x.name === person) : null;
-              const birthdayToday = p?.birthday && daysUntilBirthday(p.birthday) === 0;
-              return (
-              <div key={person} className={person === highlightedPerson ? "crm-person-highlight" : undefined}>
-                <div className="kanban-col-title" style={{ marginBottom: "8px" }}>
-                  {person}
-                  {person !== "—" && activity.get(person) && (
-                    <span className="dim" style={{ fontWeight: 400, fontSize: "11px" }}> — ultima attività {fmtSilence(activity.get(person))}</span>
-                  )}
-                  {person !== "—" && (
-                    <PersonField
-                      name={person}
-                      value={p?.birthday}
-                      onSave={saveBirthday}
-                      type="date"
-                      icon={<Ico name="cake" emoji="🎂" />}
-                      addLabel="+ compleanno"
-                      editTitle="Cambia il compleanno"
-                      format={birthdayLabel}
-                    />
-                  )}
-                  {person !== "—" && (
-                    <PersonField
-                      name={person}
-                      value={p?.phone}
-                      onSave={savePhone}
-                      type="tel"
-                      placeholder="+39 333 1234567"
-                      icon={<Ico name="phone" emoji="📱" />}
-                      addLabel="+ telefono"
-                      editTitle="Cambia il numero"
-                    />
-                  )}
-                  {person !== "—" && p?.messaggi && (
-                    <span className="dim" style={{ fontWeight: 400, fontSize: "11px", marginLeft: "8px" }} title="Dai Messaggi del tuo Mac: solo orari e numeri, mai il testo">💬 {fraseContatto(p.messaggi)}</span>
-                  )}
-                  {birthdayToday && p?.phone && (
-                    <a
-                      className="crm-birthday-wa"
-                      href={buildWhatsAppUrl(p.phone, `Buon compleanno ${person}! 🎉`)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      🎉 Auguri
-                    </a>
-                  )}
-                </div>
-                <div className="kanban" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}>
-                  {items.map((t) => (
-                    <TaskCard key={t.id} t={t} hide={["persona"]} onClick={setSelectedId} onComplete={completeById} onSkip={skipById} allTasks={tasks} />
-                  ))}
-                </div>
-              </div>
-              );
-            });
-          })()}
-          {visibleTasks.length === 0 && <span className="dim">Nessun elemento</span>}
-        </div>
-      )}
+      {view === "persona" && <TaskVistaPersone completeById={completeById} highlightedPerson={highlightedPerson} people={people} saveBirthday={saveBirthday} savePhone={savePhone} setSelectedId={setSelectedId} skipById={skipById} tasks={tasks} visibleTasks={visibleTasks} />}
 
       {view === "progetto" && (
         <div className="view-fade-in" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
@@ -858,280 +855,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
         </div>
       )}
 
-      {selectedTask && form && (
-        <>
-          <div className="crm-panel-backdrop" onClick={() => setSelectedId(null)} />
-          <div
-            className="crm-panel"
-            onClick={(e) => e.stopPropagation()}
-            ref={panelRef}
-            // Su telefono il foglio si chiude anche trascinandolo verso il
-            // basso (dalla maniglia o dall'intestazione, quando la lista
-            // dentro è in cima): segue il dito e, oltre i 90px, se ne va.
-            onTouchStart={(e) => {
-              const el = panelRef.current;
-              if (!el || el.scrollTop > 0) return;
-              sheetDragRef.current = { y: e.touches[0].clientY, moved: 0 };
-            }}
-            onTouchMove={(e) => {
-              const d = sheetDragRef.current;
-              const el = panelRef.current;
-              if (!d || !el) return;
-              const dy = e.touches[0].clientY - d.y;
-              if (dy <= 0) return;
-              d.moved = dy;
-              el.style.transform = `translateY(${dy}px)`;
-              el.style.transition = "none";
-            }}
-            onTouchEnd={() => {
-              const d = sheetDragRef.current;
-              const el = panelRef.current;
-              sheetDragRef.current = null;
-              if (!d || !el) return;
-              if (d.moved > 90) {
-                setSelectedId(null);
-              } else {
-                el.style.transition = "transform 0.2s ease";
-                el.style.transform = "";
-              }
-            }}
-          >
-            <div className="crm-panel-head">
-              <h3 className="card-title">Modifica</h3>
-              <button className="crm-panel-close" onClick={() => setSelectedId(null)} aria-label="Chiudi" title="Chiudi">✕</button>
-            </div>
-
-            <div className="focus-timer">
-              <span className="focus-timer-num">{fmtClock(focusSeconds)}</span>
-              {!focusRunning && (
-                <FocusMinutes className="focus-timer-minutes" minutes={focusMinutes} onChange={setFocusDuration} />
-              )}
-              <div className="focus-timer-actions">
-                {!focusRunning ? (
-                  <button type="button" onClick={() => setFocusRunning(true)} disabled={focusSeconds === 0}>▶ Focus</button>
-                ) : (
-                  <button type="button" onClick={() => setFocusRunning(false)}>⏸ Pausa</button>
-                )}
-                <button
-                  type="button"
-                  className="ghost"
-                  onClick={() => {
-                    setFocusRunning(false);
-                    setFocusSeconds(focusMinutes * 60);
-                  }}
-                  aria-label="Riparti da capo"
-                  title="Riparti da capo"
-                >
-                  ↺
-                </button>
-                <button type="button" className="ghost" onClick={() => setFocusImmersive(true)} aria-label="Schermo intero" title="Schermo intero">
-                  ⛶
-                </button>
-              </div>
-            </div>
-
-            <div className="crm-field crm-field-stack">
-              <label>Titolo</label>
-              <input
-                type="text"
-                value={form.title}
-                onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-                onBlur={() => saveForm({ title: form.title })}
-              />
-            </div>
-
-            <div className="crm-field crm-field-stack">
-              <label>Nota</label>
-              <textarea
-                value={form.note || ""}
-                onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
-                onBlur={() => saveForm({ note: form.note })}
-                placeholder="Righe con «- » diventano una lista da spuntare"
-              />
-              {/* Checklist dentro la nota: ogni riga "- cosa" o "- [ ] cosa"
-                  diventa una casella; spuntarla scrive "[x]" nella riga
-                  stessa. Nessun campo nuovo: la nota resta testo semplice,
-                  leggibile ovunque (Telegram compreso). */}
-              {checklistItems(form.note).length > 0 && (
-                <div className="crm-checklist">
-                  {checklistItems(form.note).map((item) => (
-                    <label key={item.line} className={`crm-check${item.done ? " done" : ""}`}>
-                      <input type="checkbox" checked={item.done} onChange={() => toggleChecklist(item.line)} />
-                      <span>{item.text}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="crm-field-group">
-              <div className="crm-field">
-                <label>Fascia</label>
-                <select value={form.fascia} onChange={(e) => saveForm({ fascia: e.target.value })}>
-                  {FASCE.map((f) => (
-                    <option key={f.id} value={f.id}>{f.label}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="crm-field">
-                <label>Temperatura</label>
-                <select value={form.temperatura} onChange={(e) => saveForm({ temperatura: e.target.value })}>
-                  <option value="caldo">Caldo</option>
-                  <option value="tiepido">Tiepido</option>
-                  <option value="freddo">Freddo</option>
-                </select>
-              </div>
-
-              <div className="crm-field">
-                <label>Periodo</label>
-                <select
-                  value={form.periodo || ""}
-                  onChange={(e) => saveForm({ periodo: e.target.value || null })}
-                >
-                  <option value="">Nessuno</option>
-                  {PERIODI.map((p) => (
-                    <option key={p.id} value={p.id}>{p.label}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="crm-field">
-                <label>Persona</label>
-                <input
-                  type="text"
-                  value={form.persona || ""}
-                  onChange={(e) => setForm((f) => ({ ...f, persona: e.target.value }))}
-                  onBlur={() => saveForm({ persona: form.persona || null })}
-                />
-              </div>
-
-              <div className="crm-field">
-                <label>Progetto</label>
-                <input
-                  type="text"
-                  placeholder="es. Viaggio Milano"
-                  value={form.progetto || ""}
-                  onChange={(e) => setForm((f) => ({ ...f, progetto: e.target.value }))}
-                  onBlur={() => saveForm({ progetto: form.progetto || null })}
-                />
-              </div>
-
-              <div className="crm-field">
-                <label>Dipende da</label>
-                <input
-                  type="text"
-                  list="crm-depends-on-list"
-                  placeholder="es. Prenotare il volo (testo libero — se combacia con un task vero, il bollino segue il suo stato)"
-                  value={dependsOnFrom(form.note)}
-                  onChange={(e) => setForm((f) => (f ? { ...f, note: noteWithDependsOn(f.note, e.target.value) } : f))}
-                  onBlur={() => saveForm({ note: form.note })}
-                />
-                <datalist id="crm-depends-on-list">
-                  {tasks.filter((o) => o.id !== selectedId && !o.completedAt).map((o) => <option value={o.title} key={o.id} />)}
-                </datalist>
-              </div>
-
-              <div className="crm-field">
-                <label>Tempo — stima e cronometro</label>
-                <div className="crm-time-row">
-                  <input
-                    type="number"
-                    min="1"
-                    className="crm-time-estimate"
-                    placeholder="stima min"
-                    value={timeInfoFrom(form.note)?.estimate || ""}
-                    onChange={(e) => {
-                      const est = Math.max(0, parseInt(e.target.value, 10) || 0);
-                      const prev = timeInfoFrom(form.note) || { actual: 0 };
-                      setForm((f) => (f ? { ...f, note: noteWithTimeInfo(f.note, { estimate: est, actual: prev.actual }) } : f));
-                    }}
-                    onBlur={() => saveForm({ note: form.note })}
-                  />
-                  {timerStartedAt ? (
-                    <button type="button" className="crm-time-btn crm-time-stop" onClick={handleTimerStop}>
-                      ⏸ Ferma ({Math.floor((Date.now() - timerStartedAt) / 60000)}:{String(Math.floor(((Date.now() - timerStartedAt) / 1000) % 60)).padStart(2, "0")})
-                    </button>
-                  ) : (
-                    <button type="button" className="crm-time-btn" onClick={() => setTimerStartedAt(Date.now())}>▶ Avvia</button>
-                  )}
-                  {timeInfoFrom(form.note)?.actual > 0 && (
-                    <span className="crm-time-actual">{timeInfoFrom(form.note).actual} min già segnati</span>
-                  )}
-                </div>
-              </div>
-
-              <div className="crm-field">
-                <label>Ricorrenza</label>
-                <select
-                  value={form.recurrence || ""}
-                  onChange={(e) => saveForm({ recurrence: e.target.value || null })}
-                >
-                  <option value="">Nessuna</option>
-                  <option value="daily">Ogni giorno</option>
-                  <option value="weekly">Ogni settimana</option>
-                  <option value="monthly">Ogni mese</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="crm-field crm-field-stack" style={{ position: "relative" }}>
-              <label>Tag (separati da virgola)</label>
-              <input
-                type="text"
-                value={form.tagsText}
-                onChange={(e) => setForm((f) => ({ ...f, tagsText: e.target.value }))}
-                onFocus={() => setTagFocused(true)}
-                onBlur={() => {
-                  setTagFocused(false);
-                  saveForm({ tags: form.tagsText.split(",").map((t) => t.trim()).filter(Boolean) });
-                }}
-              />
-              {tagFocused && tagSuggestionsFor(form.tagsText).length > 0 && (
-                <div className="tag-suggestions">
-                  {tagSuggestionsFor(form.tagsText).map((tag) => (
-                    <button
-                      type="button"
-                      key={tag}
-                      className="tag-suggestion"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        applyTagSuggestion(tag);
-                      }}
-                    >
-                      {tag}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="crm-field crm-field-stack">
-              <span className="crm-schedule-toggle" onClick={() => setSchedulingAppointment((s) => !s)}>
-                {schedulingAppointment ? "▾" : "▸"} Trasforma in appuntamento
-              </span>
-              {schedulingAppointment && (
-                <div className="crm-appointment-form">
-                  <input type="date" value={appointmentDate} onChange={(e) => setAppointmentDate(e.target.value)} />
-                  <input type="time" value={appointmentTime} onChange={(e) => setAppointmentTime(e.target.value)} />
-                  <button
-                    type="button"
-                    onClick={convertToAppointment}
-                    disabled={!appointmentDate || !appointmentTime || convertingToAppointment}
-                  >
-                    {convertingToAppointment ? "…" : "Conferma"}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="crm-panel-actions">
-              <button className="btn-complete" onClick={handleComplete}>Completa</button>
-              <button className="btn-delete" onClick={handleDelete}>Elimina</button>
-            </div>
-          </div>
-        </>
-      )}
+      {selectedTask && form && <TaskPannello applyTagSuggestion={applyTagSuggestion} appointmentDate={appointmentDate} appointmentTime={appointmentTime} convertToAppointment={convertToAppointment} convertingToAppointment={convertingToAppointment} focusMinutes={focusMinutes} focusRunning={focusRunning} focusSeconds={focusSeconds} form={form} handleComplete={handleComplete} handleDelete={handleDelete} handleTimerStop={handleTimerStop} panelRef={panelRef} saveForm={saveForm} schedulingAppointment={schedulingAppointment} selectedId={selectedId} setAppointmentDate={setAppointmentDate} setAppointmentTime={setAppointmentTime} setFocusDuration={setFocusDuration} setFocusImmersive={setFocusImmersive} setFocusRunning={setFocusRunning} setFocusSeconds={setFocusSeconds} setForm={setForm} setRimanda={setRimanda} setSchedulingAppointment={setSchedulingAppointment} setSelectedId={setSelectedId} setTagFocused={setTagFocused} setTimerStartedAt={setTimerStartedAt} sheetDragRef={sheetDragRef} tagFocused={tagFocused} tagSuggestionsFor={tagSuggestionsFor} tasks={tasks} timerStartedAt={timerStartedAt} toggleChecklist={toggleChecklist} />}
 
       {focusImmersive && (
         <div className="focus-immersive">
@@ -1160,6 +884,23 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
             >
               ↺ Riparti
             </button>
+          </div>
+        </div>
+      )}
+      {/* liste condivise con i Jarvis collegati (idea 28, components/CardListeCondivise.js) */}
+      <div className="grid lc-posto"><CardListeCondivise active={active} /></div>
+      {rimanda && (
+        <div className="uni-popover-backdrop" onClick={() => setRimanda(null)}>
+          <div onClick={(e) => e.stopPropagation()}>
+            <RimandaScelta
+              task={rimanda}
+              onChiudi={() => setRimanda(null)}
+              onFatto={(nuovo) => {
+                setRimanda(null);
+                setTasks((prev) => prev.map((t) => (t.id === nuovo.id ? { ...t, tags: nuovo.tags, fascia: nuovo.fascia } : t)));
+                setForm((f) => (f && f.id === nuovo.id ? { ...f, tags: nuovo.tags, fascia: nuovo.fascia, tagsText: (nuovo.tags || []).join(", ") } : f));
+              }}
+            />
           </div>
         </div>
       )}

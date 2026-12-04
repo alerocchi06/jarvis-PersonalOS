@@ -24,7 +24,6 @@
   83% { opacity: 0.8; }
   84% { opacity: 1; }
 }
-:root[data-app="profilo3"] .home-section[hidden] { display: none; }
 :root[data-app="profilo3"] .home-orbit {
   display: flex;
   flex-direction: column;

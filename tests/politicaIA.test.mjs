@@ -33,3 +33,9 @@ test("posta e biglietti: prima l'AI gratuita, Anthropic solo come pezza (regola 
   const cibo = readFileSync(new URL("../lib/nutrition.js", import.meta.url), "utf8");
   assert.ok(!/GROQ|estimateMealFromImageGratis/.test(cibo), "le foto del piatto non devono usare l'AI gratuita");
 });
+
+test("import del piano di studi: prima l'AI gratuita, Anthropic solo come pezza o se il testo parla di soldi o salute", () => {
+  const src = readFileSync(new URL("../lib/importaPianoServer.js", import.meta.url), "utf8");
+  assert.ok(src.indexOf("chiediGratis(") < src.indexOf("new Anthropic("), "prova prima il gratuito");
+  assert.ok(/looksSensitive\(/.test(src), "un testo sensibile non va al gratuito");
+});

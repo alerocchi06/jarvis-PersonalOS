@@ -1,4 +1,5 @@
 import { NextResponse, after } from "next/server";
+import { timingSafeEqual } from "@/lib/auth";
 import { sendMessage, editMessageText, answerCallbackQuery, getFileUrl } from "@/lib/telegram";
 import { transcribeAudio } from "@/lib/transcribe";
 import { runCapture, fasciaFromUrgenza } from "@/lib/capture";
@@ -66,7 +67,7 @@ const URGENCY_LABELS = { oggi: "Oggi", settimana: "Questa settimana", "più avan
 export async function POST(request) {
   const secretHeader = request.headers.get("x-telegram-bot-api-secret-token");
   const expectedSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
-  if (!expectedSecret || secretHeader !== expectedSecret) {
+  if (!expectedSecret || !secretHeader || !timingSafeEqual(secretHeader, expectedSecret)) {   // a tempo costante (dic 2026)
     // Non è Telegram (o il segreto è sbagliato): non c'è niente da
     // processare, ma si risponde comunque 200 — non è compito nostro
     // spiegare perché a chi bussa senza il segreto giusto.

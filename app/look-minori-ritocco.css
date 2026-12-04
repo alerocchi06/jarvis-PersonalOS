@@ -1,0 +1,52 @@
+/* ==========================================================================
+   Sezioni minori (News, Notifiche, Agenti, Altro) — ritocco estetico (restyling a reparti, 26 nov 2026), con i token
+   di look-struttura.css. Vale per tutte e tre le app. Ogni regola parte dall'id della sua pagina e vince sui file
+   del reparto senza !important. Lo stile da giornale di News (carattere con le grazie, sezioni in maiuscolo) è voluto:
+   non si tocca. Il punto azzurro della posta in Notifiche distingue il tipo di avviso: resta.
+
+   Cosa cambia e perché:
+   - News: "aggiorna" non aveva nessuno stile (pulsante grezzo del browser, testo nero su fondo bianco, alto 21 px):
+     prendeva lo stile di Università, che vale solo lì. Ora è una pillola da 32 px come le altre.
+   - Agenti: a 1200 px le schede sono larghe 285 px e il nome si accavallava al numero di risposte ("Pianificatore"
+     sopra "3 risposte"), "Ricerca sul web" andava su tre righe. Ora il nome ha la sua riga (con la freccia accanto) e
+     sotto stanno risposte e "gratis/Claude". Schede con raggi 24 e margini uguali (erano 22 e 20/22).
+   - Notifiche: scheda con raggi 24, le voci con raggi 16 (erano 22 e 14).
+   - Altro (telefono): la riga di descrizione sotto ogni voce da 12 a 13 px.
+   ========================================================================== */
+
+/* ---------- News ---------- */
+[data-look="nuovo"] #screen-news .nw-testata .uni-add-btn {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--sp-3);   /* 40: area di tocco (npm run qualita) */
+  border: 1px solid var(--border-strong); border-radius: var(--r-pill); background: transparent;
+  color: var(--text-dim); font: inherit; font-size: var(--fs-md); font-weight: var(--fw-medio); cursor: pointer;
+}
+[data-look="nuovo"] #screen-news .nw-testata .uni-add-btn:hover { color: var(--text); border-color: var(--text-faint); }
+[data-look="nuovo"] #screen-news > .grid > .card { border-radius: var(--r-xl); }
+
+/* ---------- Agenti ---------- */
+[data-look="nuovo"] #screen-agenti .agenti-grid > .card,
+[data-look="nuovo"] #screen-agenti .agent-recent { padding: var(--sp-6); border-radius: var(--r-xl); }
+/* computer (colonne strette): il nome su una riga sua, la freccia accanto; risposte e "gratis" sotto.
+   Sul telefono la scheda è larga e resta tutto su una riga, come prima. */
+@media (min-width: 641px) {
+  [data-look="nuovo"] #screen-agenti .agent-sommario { flex-wrap: wrap; row-gap: var(--sp-1); column-gap: var(--sp-2); }
+  [data-look="nuovo"] #screen-agenti .agent-sommario .card-title { order: 1; flex: 1 1 calc(100% - 24px); }
+  [data-look="nuovo"] #screen-agenti .agent-sommario::after { order: 2; }
+  [data-look="nuovo"] #screen-agenti .agent-sommario .agent-sub { order: 3; }
+  [data-look="nuovo"] #screen-agenti .agent-sommario .agent-badge { order: 4; }
+}
+
+/* ---------- Notifiche ---------- */
+[data-look="nuovo"] #screen-notifiche .card { border-radius: var(--r-xl); padding: var(--sp-6); }
+[data-look="nuovo"] #screen-notifiche .notif-voce { border-radius: var(--r-md); }
+
+/* ---------- Altro (telefono) ---------- */
+[data-look="nuovo"] #screen-altro .settings-row-sub { font-size: var(--fs-md); }
+
+/* ---------- Telefono ---------- */
+@media (max-width: 640px) {
+  [data-look="nuovo"] #screen-news > .grid > .card,
+  [data-look="nuovo"] #screen-agenti .agenti-grid > .card,
+  [data-look="nuovo"] #screen-agenti .agent-recent,
+  [data-look="nuovo"] #screen-notifiche .card { padding: var(--sp-5); border-radius: var(--r-lg); }
+}

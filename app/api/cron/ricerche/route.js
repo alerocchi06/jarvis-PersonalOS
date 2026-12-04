@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cronAutorizzato } from "@/lib/cronAuth";
 import { ricercheAttive, avanzaRicerca } from "@/lib/ricercaApprofonditaEsegui";
 import { scegliDaAvanzare } from "@/lib/ricercaApprofondita";
 
@@ -17,7 +18,7 @@ async function giro(request) {
   // per questa rotta. Vale anche il CRON_SECRET di sempre (per chi chiama da altrove).
   const segreti = [process.env.RICERCHE_CRON_SECRET, process.env.CRON_SECRET].filter(Boolean);
   if (segreti.length === 0) return NextResponse.json({ error: "nessun segreto configurato" }, { status: 500 });
-  if (!segreti.some((x) => request.headers.get("authorization") === `Bearer ${x}`)) return NextResponse.json({ error: "non autorizzato" }, { status: 401 });
+  if (!cronAutorizzato(request, ["RICERCHE_CRON_SECRET", "CRON_SECRET"])) return NextResponse.json({ error: "non autorizzato" }, { status: 401 });
   // ?prova=1: controlla solo che il segreto sia giusto, senza far avanzare niente (per verificare la sveglia senza costi).
   if (new URL(request.url).searchParams.get("prova") === "1") return NextResponse.json({ ok: true, prova: true });
 

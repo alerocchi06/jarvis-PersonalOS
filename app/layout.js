@@ -28,11 +28,24 @@ import "./look-review.css";
 import "./look-settings.css";
 import "./look-viaggi.css";
 import "./look-corpo-tab.css";
+import "./look-trascina.css";
 import "./look-profilo2.css";
 import "./look-profilo2-home.css";
 import "./look-entrate.css";
 import "./look-profilo3.css";
 import "./look-profilo3-home.css";
+import "./look-struttura.css";    // la struttura comune del restyling: token, componenti base, barre (26 nov 2026)
+import "./look-home-ritocco.css"; // restyling a reparti: la Home (usa i token qui sopra)
+import "./look-corpo-soldi-ritocco.css"; // restyling a reparti: Corpo e Soldi
+import "./look-task-ritocco.css"; // restyling a reparti: Task
+import "./look-uni-ritocco.css";  // restyling a reparti: Università
+import "./look-incarichi-ritocco.css"; // restyling a reparti: Incarichi
+import "./look-review-ritocco.css";    // restyling a reparti: Review
+import "./look-settings-ritocco.css";  // restyling a reparti: Impostazioni
+import "./look-minori-ritocco.css";    // restyling a reparti: News, Notifiche, Agenti, Altro
+import "./look-rifiniture.css";   // per ultimo: le rifiniture vincono
+// Misure vere dalle aperture sul telefono (Web Vitals: LCP, INP, CLS), nel pannello Vercel → Speed Insights. Fase 3.
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 // Due caratteri scelti insieme: Instrument Sans (testo e numeri, caldo e nitido) e Bricolage
 // Grotesque (solo i titoli grandi, con un po' di carattere). Si scaricano a build e si servono
@@ -63,17 +76,21 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: APP.id === "profilo2" ? "#170f16" : APP.id === "profilo3" ? "#080d16" : "#0e0d0c",
-  // Disattiva lo zoom con le dita su telefono — l'interfaccia è pensata per
-  // stare già alla dimensione giusta, lo zoom accidentale rompe solo il layout.
+  // Il colore della barra di stato (Android, Safari): Jarvis segue il tema chiaro/scuro del telefono, quindi due colori, uno
+  // per modo (prima era sempre scuro, anche con l'app chiara). Profilo2 e Profilo3 restano scure come il loro aspetto.
+  themeColor: APP.id === "profilo2" ? "#170f16" : APP.id === "profilo3" ? "#080d16" : [
+    { media: "(prefers-color-scheme: light)", color: "#f5f4f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#0e0d0c" },
+  ],
   width: "device-width",
   // L'app si disegna fino ai bordi dello schermo (isola dinamica in alto, barra Home in basso): i margini di sicurezza
   // (env(safe-area-inset-*)) restano a carico dei CSS, vedi app/look-telefono.css. Senza, sull'iPhone la barra di stato
   // e la barra in alto si pestavano o lasciavano una fascia vuota.
   viewportFit: "cover",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  // Lo zoom con due dita è di nuovo permesso (27 nov 2026, accessibilità: chi vuole leggere più grande deve poterlo
+  // fare). Lo zoom per errore col doppio tocco resta spento da touch-action: manipulation (app/look-telefono.css) e
+  // da touch-action: pan-y sulla pagina (app/css/01-base.css).
   // Su Chrome/Android questo fa restringere davvero il viewport quando la
   // tastiera compare, così "bottom: 0" vuol dire "appena sopra i tasti".
   // Safari su iPhone lo IGNORA (per un po' si è creduto che bastasse —
@@ -141,7 +158,7 @@ export default async function RootLayout({ children }) {
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SW_REGISTER_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>{children}<SpeedInsights /></body>
     </html>
   );
 }

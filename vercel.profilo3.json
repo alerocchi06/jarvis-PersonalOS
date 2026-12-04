@@ -1,5 +1,6 @@
 {
   "crons": [
+    { "path": "/api/cron/backup", "schedule": "0 3 * * 0" },
     { "path": "/api/cron/morning-briefing", "schedule": "0 6 * * *" },
     { "path": "/api/cron/ticket-alerts", "schedule": "0 8 * * *" },
     { "path": "/api/cron/reminders?slot=colazione", "schedule": "0 7 * * *" },

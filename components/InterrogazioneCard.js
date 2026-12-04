@@ -57,7 +57,10 @@ export default function InterrogazioneCard({ university, persist, subjects }) {
         const gia = new Set(carte.map((c) => `${c.materia}|${c.testo.toLowerCase()}`));
         const t = getTodayKey();
         const nuove = (d.finale.da_ripassare || []).filter((x) => !gia.has(`${mat}|${x.trim().slice(0, 160).toLowerCase()}`)).map((x) => nuovaCarta({ id: crypto.randomUUID(), materia: mat, testo: x, oggi: t }));
-        persist({ ...university, interrogazioni: [registro, ...(university.interrogazioni || [])].slice(0, 20), ripasso: [...carte, ...nuove].slice(0, 300) });
+        persist((u) => {
+          const presenti = new Set((u.ripasso || []).map((c) => `${c.materia}|${c.testo.toLowerCase()}`));
+          return { ...u, interrogazioni: [registro, ...(u.interrogazioni || [])].slice(0, 20), ripasso: [...(u.ripasso || []), ...nuove.filter((c) => !presenti.has(`${c.materia}|${c.testo.toLowerCase()}`))].slice(0, 300) };
+        });
       } else {
         setDomanda(d.domanda);
         if (voce) speak(`${nuovaStoria.length && d.feedback ? `${d.feedback} ` : ""}${d.domanda}`);
@@ -98,7 +101,11 @@ export default function InterrogazioneCard({ university, persist, subjects }) {
     recRef.current = rec;
     try { rec.start(); } catch { setAscolto(false); }
   }
+  // un ref, non lo stato: due tocchi ravvicinati arrivano prima che React ridisegni, e creavano i task due volte
+  const neiTaskRef = useRef(false);
   async function neiTask() {
+    if (neiTaskRef.current) return;
+    neiTaskRef.current = true;
     let n = 0;
     for (const a of finale?.da_ripassare || []) {
       const r = await fetch("/api/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: `Ripassare ${mat}: ${a}`, note: "Dall'interrogazione simulata" }) }).catch(() => null);
@@ -106,6 +113,7 @@ export default function InterrogazioneCard({ university, persist, subjects }) {
     }
     if (n) notifyCapture();
     setMsg(n ? `Aggiunti ${n} task di ripasso.` : "Non sono riuscito ad aggiungerli.");
+    if (!n) neiTaskRef.current = false;   // riuscito: resta bloccato (i task ci sono già); fallito: si può riprovare
   }
   function esci() { stopSpeaking(); try { recRef.current?.stop(); } catch {} setFase("scelta"); setStoria([]); setDomanda(""); setErrore(""); }
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { readSessionExpiry, sessionNeedsRenewal, createSessionCookieValue, SESSION_COOKIE_NAME, SESSION_COOKIE_OPTIONS, timingSafeEqual } from "@/lib/auth";
+import { readSessionExpiry, sessionNeedsRenewal, createSessionCookieValue, improntaDelCookie, SESSION_COOKIE_NAME, SESSION_COOKIE_OPTIONS, timingSafeEqual } from "@/lib/auth";
+import { improntaAttuale } from "@/lib/sessioneImpronta";
 
 // Protegge tutte le rotte tranne quelle che per costruzione non possono
 // portare né il cookie né il segreto: il login (altrimenti non potresti mai
@@ -10,7 +11,7 @@ import { readSessionExpiry, sessionNeedsRenewal, createSessionCookieValue, SESSI
 // task, e quelle che verranno) — bussa un altro Jarvis collegato, non
 // questa istanza. Ognuna di queste si protegge da sola, con il proprio
 // segreto — vedi i commenti nelle rispettive rotte.
-const EXCLUDED_PREFIXES = ["/login", "/api/auth", "/api/telegram/webhook", "/api/cron", "/api/link/ping", "/api/phone/turn", "/api/phone/status", "/api/widget", "/api/mcp", "/api/mac"];
+const EXCLUDED_PREFIXES = ["/login", "/api/auth", "/api/telegram/webhook", "/api/whatsapp/webhook", "/api/cron", "/api/link/ping", "/api/phone/turn", "/api/phone/status", "/api/widget", "/api/mcp", "/api/mac"];
 
 function isExcluded(pathname) {
   if (pathname.startsWith("/api/link/") && pathname.endsWith("-sync")) return true;
@@ -120,7 +121,14 @@ export async function proxy(request) {
     response = NextResponse.next(nextInit);
   } else {
     const cookieValue = request.cookies.get(SESSION_COOKIE_NAME)?.value;
-    const sessionExpiresAt = await readSessionExpiry(cookieValue);
+    // l'impronta della password (lib/sessioneImpronta.js): un cookie di prima di un cambio di password non vale più
+    let impronta = cookieValue ? await improntaAttuale() : null;
+    let sessionExpiresAt = await readSessionExpiry(cookieValue, impronta);
+    // firma giusta ma impronta diversa da quella in memoria: forse è cambiata un attimo fa (cookie appena emesso). Si rilegge e si riprova.
+    if (sessionExpiresAt === null && impronta !== null && (await readSessionExpiry(cookieValue, null)) !== null) {
+      impronta = await improntaAttuale({ fresca: true });
+      sessionExpiresAt = await readSessionExpiry(cookieValue, impronta);
+    }
     const hasValidCookie = sessionExpiresAt !== null;
 
     // Le rotte API accettano in alternativa un segreto in intestazione, per
@@ -135,7 +143,7 @@ export async function proxy(request) {
       response = NextResponse.next(nextInit);
       // Sessione scorrevole — vedi sessionNeedsRenewal in lib/auth.js.
       if (hasValidCookie && sessionNeedsRenewal(sessionExpiresAt)) {
-        response.cookies.set(SESSION_COOKIE_NAME, await createSessionCookieValue(), SESSION_COOKIE_OPTIONS);
+        response.cookies.set(SESSION_COOKIE_NAME, await createSessionCookieValue(impronta ?? improntaDelCookie(cookieValue)), SESSION_COOKIE_OPTIONS);
       }
     } else if (pathname.startsWith("/api/")) {
       response = NextResponse.json({ error: "non autorizzato" }, { status: 401 });
@@ -158,5 +166,6 @@ export async function proxy(request) {
 // scarta la registrazione in silenzio. Scoperto solo dopo il deploy,
 // controllando la risposta vera con curl.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon|apple-icon|manifest.webmanifest|sw.js|offline-regole.js).*)"],
+  // robots.txt pubblico: i motori di ricerca leggono "non indicizzare niente" invece di essere mandati all'accesso
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon|apple-icon|manifest.webmanifest|sw.js|offline-regole.js|robots.txt).*)"],
 };

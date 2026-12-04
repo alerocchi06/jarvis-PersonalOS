@@ -11,18 +11,18 @@ test("il prompt porta domanda, risposta e quello che si sa già", () => {
 });
 
 test("il fatto si legge dal JSON e si scarta se vuoto, lungo, un link o di soldi", () => {
-  assert.equal(parseFatto('Ecco: {"fatto":"Marco preferisce le mail brevi"}'), "Marco preferisce le mail brevi");
+  assert.equal(parseFatto('Ecco: {"fatto":"Mario preferisce le mail brevi"}'), "Mario preferisce le mail brevi");
   assert.equal(parseFatto('{"fatto":null}'), null);
   assert.equal(parseFatto("boh"), null);
   assert.equal(parseFatto('{"fatto":"corto"}'), null);
   assert.equal(parseFatto(`{"fatto":"${"a".repeat(200)}"}`), null);
-  assert.equal(parseFatto('{"fatto":"Marco guarda https://x.it ogni giorno"}'), null);
-  assert.equal(parseFatto('{"fatto":"Marco paga 500 euro di affitto"}', looksFinancial), null);
+  assert.equal(parseFatto('{"fatto":"Mario guarda https://x.it ogni giorno"}'), null);
+  assert.equal(parseFatto('{"fatto":"Mario paga 500 euro di affitto"}', looksFinancial), null);
 });
 
 test("una cosa già nota (anche scritta un po' diversa) non si ripropone", () => {
   assert.equal(giaNoto("Marco è suo fratello", ["marco è suo fratello."]), true);
   assert.equal(giaNoto("Marco è suo fratello", ["Anna è sua sorella"]), false);
-  assert.equal(giaNoto("Marco studia ingegneria", ["Marco studia ingegneria a Roma"]), true);
+  assert.equal(giaNoto("Mario studia ingegneria", ["Mario studia ingegneria a Roma"]), true);
   assert.equal(giaNoto("x", []), false);
 });

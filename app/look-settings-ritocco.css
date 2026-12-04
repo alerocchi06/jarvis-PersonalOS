@@ -1,0 +1,75 @@
+/* ==========================================================================
+   Impostazioni — ritocco estetico (restyling a reparti, 26 nov 2026), con i token di look-struttura.css.
+   Vale per tutte e tre le app. Selettori da #screen-settings: vincono su 08-impostazioni.css, look-nuovo.css e
+   look-settings.css senza !important. La pagina d'ingresso (le quattro tessere) era già in ordine: non si tocca;
+   dentro le categorie le sezioni restano una lista divisa da un filo, come prima.
+
+   Cosa cambia e perché:
+   - Campi: alti 38 con testo da 13. Ora 40 e 14, come nelle altre pagine.
+   - Pulsanti: "Salva", "Scollega", "Genera invito", "Rimuovi", "Disconnetti Gmail" erano alti 34, "Collega" e
+     "Aggiungi" 38 (accanto a campi da 38). Ora tutti 40.
+   - Scelte a pulsanti (Tema: Scuro/Chiaro/Automatico, Anello 3D): erano alti 27 con testo da 12,5; ora 32 e 13,
+     come il selettore di Task.
+   - "Esci", "+ Nuova regola", "apri" nelle intestazioni da 28 a 32 px.
+   - La "i" delle spiegazioni era azzurra (un colore rimasto dal vecchio aspetto: l'app ha un solo accento) e un
+     bersaglio da 16 px: ora grigia come il testo secondario, vermiglia quando la apri, e si tocca su 32 px.
+   - Collegamenti → Servizi esterni: i nomi dei servizi partivano 8 px più a sinistra del titolo e della scheda
+     (uscivano dal bordo): ora allineati.
+   ========================================================================== */
+
+/* ---------- Campi ---------- */
+[data-look="nuovo"] #screen-settings .settings-field input,
+[data-look="nuovo"] #screen-settings .settings-link-input,
+[data-look="nuovo"] #screen-settings .card input[type="text"],
+[data-look="nuovo"] #screen-settings .card input[type="email"],
+[data-look="nuovo"] #screen-settings .card input[type="tel"],
+[data-look="nuovo"] #screen-settings .card input[type="password"] {
+  min-height: 40px; font-size: var(--fs-lg);
+}
+
+/* ---------- Pulsanti ---------- */
+[data-look="nuovo"] #screen-settings .settings-form-actions button,
+[data-look="nuovo"] #screen-settings .settings-backup-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 var(--sp-4);
+  font-size: var(--fs-md);
+}
+[data-look="nuovo"] #screen-settings .card-head .refresh-btn {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--sp-3); font-size: var(--fs-md);
+}
+@media (pointer: fine) {
+  [data-look="nuovo"] #screen-settings .view-switch button { min-height: 32px; padding: 0 var(--sp-4); font-size: var(--fs-md); }
+}
+
+/* la "i" accanto a una voce: resta un cerchietto da 16 px, ma si tocca su 32 */
+[data-look="nuovo"] #screen-settings .info-btn {
+  position: relative; border-color: var(--border-strong); background: transparent; color: var(--text-dim);
+}
+[data-look="nuovo"] #screen-settings .info-btn:hover,
+[data-look="nuovo"] #screen-settings .info-btn[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-dim); color: var(--accent-text); }
+[data-look="nuovo"] #screen-settings .info-btn::after { content: ""; position: absolute; inset: -8px; }
+
+/* ---------- Collegamenti: i servizi allineati al titolo ---------- */
+[data-look="nuovo"] #screen-settings a.settings-note { margin-inline: 0; }
+
+/* ---------- Stato dei collegamenti (27 nov 2026) ---------- */
+[data-look="nuovo"] #screen-settings .stato-coll-sintesi { margin: 0 0 var(--sp-3); font-size: var(--fs-lg); color: var(--text); }
+[data-look="nuovo"] #screen-settings .stato-coll-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+[data-look="nuovo"] #screen-settings .stato-coll-voce {
+  display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; border-top: 1px solid var(--border);
+}
+[data-look="nuovo"] #screen-settings .stato-coll-voce:first-child { border-top: 0; }
+[data-look="nuovo"] #screen-settings .stato-coll-testi { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+[data-look="nuovo"] #screen-settings .stato-coll-testi .settings-note-body { font-size: var(--fs-md); color: var(--text-dim); }
+/* il segno: un cerchietto, verde se funziona, vermiglio se serve un tuo gesto, grigio se spento */
+[data-look="nuovo"] #screen-settings .stato-coll-segno {
+  flex: 0 0 24px; width: 24px; height: 24px; border-radius: var(--r-pill); display: inline-flex; align-items: center; justify-content: center;
+  font-size: var(--fs-sm); font-weight: var(--fw-forte); border: 1px solid var(--border-strong); color: var(--text-faint);
+}
+[data-look="nuovo"] #screen-settings .stato-coll-voce[data-stato="ok"] .stato-coll-segno { color: var(--green); border-color: var(--green); }
+[data-look="nuovo"] #screen-settings .stato-coll-voce[data-stato="scaduto"] .stato-coll-segno,
+[data-look="nuovo"] #screen-settings .stato-coll-voce[data-stato="dubbio"] .stato-coll-segno { color: var(--accent-text); border-color: var(--accent); background: var(--accent-dim); }
+[data-look="nuovo"] #screen-settings .stato-coll-azione { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--sp-4); text-decoration: none; }
+
+/* Altre caselle di posta (dic 2026, components/CardAltreCaselle.js) */
+#card-altre-caselle .altre-caselle-riga { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+#card-altre-caselle .altre-caselle-riga .settings-note-label { overflow-wrap: anywhere; }

@@ -67,12 +67,12 @@ test("coach: pochi dati o nessun dato non inventano un giorno peggiore", () => {
 test("il briefing legge impegni, task e giornata, in italiano", () => {
   const now = new Date("2026-11-06T08:30:00Z"); // 09:30 a Roma
   const text = buildDayBriefing({
-    now, name: "Marco",
+    now, name: "Mario",
     events: [{ title: "Dentista", start: "2026-11-06T14:00:00Z" }, { title: "Pranzo", start: "2026-11-07T11:00:00Z" }],
     tasks: [{ title: "Pagare la bolletta", fascia: "oggi" }, { title: "Scrivere a Anna", fascia: "in-ritardo" }, { title: "Altro", fascia: "settimana" }],
     summary: { habitsDone: 2, habitsTotal: 5, kcal: 800, spent: 12.5 },
   });
-  assert.match(text, /^Buongiorno Marco\. Oggi è venerdì 6 novembre\./);
+  assert.match(text, /^Buongiorno Mario\. Oggi è venerdì 6 novembre\./);
   assert.match(text, /Hai un impegno: Dentista alle 15:00\./);
   assert.match(text, /Hai 2 task da fare, uno è in ritardo: Pagare la bolletta; Scrivere a Anna\./);
   assert.match(text, /Finora oggi: 2 abitudini su 5, 800 calorie, 12,5 euro spesi\./);
@@ -87,11 +87,11 @@ test("briefing: giornata vuota e modalità silenziosa", () => {
   assert.ok(!/calorie|euro|abitudini/.test(t), "la modalità silenziosa deve tacere soldi e salute");
 });
 
-test("la ricerca non trova una parola dentro un'altra (zio ≠ colazione)", () => {
-  const st = { memory: [{ text: "Ho mangiato una mela a colazione", createdAt: "2026-11-01T00:00:00Z" }, { text: "Test di cancellazione", createdAt: "2026-11-02T00:00:00Z" }, { text: "Lo zio viene domenica", createdAt: "2026-11-03T00:00:00Z" }] };
-  const r = searchEverywhere(st, "zio");
+test("la ricerca non trova una parola dentro un'altra (inter ≠ colazione)", () => {
+  const st = { memory: [{ text: "Ho mangiato una mela a colazione", createdAt: "2026-11-01T00:00:00Z" }, { text: "Test di cancellazione", createdAt: "2026-11-02T00:00:00Z" }, { text: "La Inter gioca domenica", createdAt: "2026-11-03T00:00:00Z" }] };
+  const r = searchEverywhere(st, "Inter");
   assert.equal(r.length, 1);
-  assert.match(r[0].testo, /zio viene/);
+  assert.match(r[0].testo, /Inter gioca/);
   assert.equal(searchEverywhere({ memory: [{ text: "Le bollette della luce", createdAt: "x" }] }, "bolletta").length, 1);
 });
 

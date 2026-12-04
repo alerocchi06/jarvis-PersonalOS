@@ -7,6 +7,7 @@ import { AGENT_LIST } from "@/lib/agents";
 import { APP } from "@/lib/app";
 import { cachedFetch } from "@/lib/fetchCache";
 import { getTodayKey } from "@/lib/date";
+import { drawVita } from "@/lib/casaVita";
 
 // La casa di Jarvis vista dall'alto, in pixel art: una stanza per agente e un
 // personaggino che ci lavora. Quando un agente è al lavoro il suo personaggio
@@ -19,10 +20,17 @@ import { getTodayKey } from "@/lib/date";
 //
 // agentState: { [idAgente]: "work" | "done" }; bubbles: { [idAgente]: "testo" }.
 // azioniLuoghi: { cucina: { label, onClick } } — rende toccabili le stanze senza agente (cucina e giardino).
+// 30 fotogrammi al secondo al computer, 15 sul telefono (dic 2026, misurato: a pagina ferma la Home lavorava il triplo delle
+// altre schermate). La pixel art non perde niente e i personaggi vanno alla stessa velocità: il passo dipende dal tempo, non dai fotogrammi.
 const FRAME_MS = 33;
+const FRAME_MS_TELEFONO = 66;
 
-export default function CasaPixel({ agentState = {}, bubbles = {}, selected = null, onPick = null, arredo = [], edit = false, onEdit = null, paused = false, badges = {}, azioniLuoghi = {} }) {
-  const canvasRef = useRef(null);
+// vita (dic 2026, lib/casaVita.js): scatoloni, libri, bandiera, ospiti e l'oggetto raro del giorno, ricavati dai dati della Home.
+export default function CasaPixel({ agentState = {}, bubbles = {}, selected = null, onPick = null, arredo = [], edit = false, onEdit = null, paused = false, badges = {}, azioniLuoghi = {}, vita = null, canvasRefEsterno = null }) {
+  const canvasRefInterno = useRef(null);
+  const canvasRef = canvasRefEsterno || canvasRefInterno;   // chi vuole la foto della casa (idea 151) passa il suo
+  const vitaRef = useRef(vita);
+  vitaRef.current = vita;
   const bgRef = useRef(null);
   const arredoRef = useRef(arredo);
   arredoRef.current = arredo;
@@ -88,8 +96,10 @@ export default function CasaPixel({ agentState = {}, bubbles = {}, selected = nu
     const stagione = stagioneDi(new Date(`${getTodayKey()}T12:00:00`));   // foglie, petali o albero di Natale: la data è quella dell'app (lib/date.js), non dell'orologio del telefono
     // il primo fotogramma subito, senza aspettare il primo giro: la casa non resta nera
     drawFrame(ctx, bg, chars, {}, 0, oraDecimale(), kind, pet, stagione);
+    drawVita(ctx, vitaRef.current, 0);
     mostra();
 
+    const passoMs = window.matchMedia?.("(pointer: coarse)").matches ? FRAME_MS_TELEFONO : FRAME_MS;
     let last = performance.now();
     let acc = 0;
     let raf = 0;
@@ -101,7 +111,7 @@ export default function CasaPixel({ agentState = {}, bubbles = {}, selected = nu
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       acc += dt * 1000;
-      if (acc < FRAME_MS - 2) return;
+      if (acc < passoMs - 2) return;
       const step = acc / 1000;
       acc = 0;
       const st = stateRef.current;
@@ -121,6 +131,7 @@ export default function CasaPixel({ agentState = {}, bubbles = {}, selected = nu
       pet.umore = habits ? umoreGatto(habits, hour) : null;
       stepPet(pet, reduce ? 0 : step, { chars, night: nightAmount(hour) });
       drawFrame(ctx, bg, chars, working, (now - t0) / 1000, hour, kind, pet, stagione);
+      drawVita(ctx, vitaRef.current, (now - t0) / 1000);
       mostra();
     }
     raf = requestAnimationFrame(frame);

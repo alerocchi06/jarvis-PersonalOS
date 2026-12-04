@@ -36,8 +36,11 @@ yarn-error.log*
 # vercel
 .vercel
 
-# Dati locali di prova: non si versionano.
-/data/jarvis*.json
+# Jarvis: dati locali, non si versionano. Il motivo copre anche le
+# copie che iCloud crea quando sincronizza la cartella da due computer
+# ("personalos 2.json") — una di queste era già finita dentro un commit,
+# perché il nome col " 2" non corrispondeva al motivo esatto.
+/data/personalos*.json
 
 # MCP config: contiene API key
 .mcp.json
@@ -60,3 +63,8 @@ raycast-extension/dist/
 
 # risultati dei test automatici (e2e/run.mjs)
 /e2e-risultati/
+.next-prova/
+
+# ogni cartella di build di Next (.next-prova, .next-build…)
+/.next*/
+!.env.example

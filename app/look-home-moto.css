@@ -26,8 +26,15 @@
 @keyframes moto-bagliore { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
 
 /* il segno dell'ora sulla linea della giornata pulsa; le barre si riempiono entrando */
-[data-look="nuovo"] .rq-ora { animation: moto-polso 2.2s ease-in-out infinite; }
-@keyframes moto-polso { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 50% { box-shadow: 0 0 0 7px transparent; } }
+/* dic 2026: il polso era un box-shadow animato, che costringe a ridisegnare a ogni fotogramma per sempre (misurato: la Home ferma
+   lavorava il triplo delle altre schermate). Ora è un alone a parte che si allarga e sfuma: solo transform e opacity, li muove la
+   scheda grafica senza ridisegnare. */
+[data-look="nuovo"] .rq-ora::after {
+  content: ""; position: absolute; inset: 0; border-radius: 4px; pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
+  animation: moto-polso 2.2s ease-in-out infinite;
+}
+@keyframes moto-polso { 0%, 100% { transform: scale(1, 1); opacity: 0; } 10% { opacity: 1; } 50% { transform: scale(8, 1.6); opacity: 0; } }
 [data-look="nuovo"] .rq-segno { transform-origin: left center; animation: moto-cresce 0.9s 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes moto-cresce { from { transform: scaleX(0); opacity: 0; } to { transform: none; opacity: 1; } }
 [data-look="nuovo"] .cb-barra > span { transform-origin: left center; animation: moto-cresce 1.1s 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
@@ -37,7 +44,7 @@
 @keyframes moto-numero { from { opacity: 0; transform: translateY(10px) scale(0.92); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-look="nuovo"] body:has(.rq-largo)::before, [data-look="nuovo"] .rq-largo::after, [data-look="nuovo"] .rq-ora,
+  [data-look="nuovo"] body:has(.rq-largo)::before, [data-look="nuovo"] .rq-largo::after, [data-look="nuovo"] .rq-ora::after,
   [data-look="nuovo"] .rq-segno, [data-look="nuovo"] .cb-barra > span, [data-look="nuovo"] .rq-grande { animation: none; }
   [data-look="nuovo"] .rq:hover { transform: none; }
 }

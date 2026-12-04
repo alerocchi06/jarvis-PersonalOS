@@ -11,13 +11,15 @@ import { buildDayBriefing } from "@/lib/briefing";
 import { getPrivacyMode } from "@/lib/privacyMode";
 import { cleanText } from "@/lib/cleanText";
 import CasaPixel from "./CasaPixel";
-import { CATALOGO, sanitizeArredo, aggiungi, togli } from "@/lib/casaArredo";
+import { CATALOGO, sanitizeArredo, aggiungi, togli, sbloccati } from "@/lib/casaArredo";
+import { getTodayKey } from "@/lib/date";
 import { leggiArredoRemoto, salvaArredoRemoto } from "@/lib/casaArredoSync";
 import { RegistroLive, OggiBox } from "./JarvisSide";
 import { suggestionsFor, suggerimentiPerOra } from "@/lib/suggerimenti";
 import { faseDelGiorno } from "@/lib/homeFase";
 import { getCurrentHour } from "@/lib/date";
 import { HudAvvio, HudOrologio, HudSchede, HudMemoria } from "./JarvisHud";
+import { avvisaNonSalvato } from "@/lib/avviso";
 
 // L'anello vero della Home (three.js), riusato tal quale: reagisce da solo
 // agli eventi "jarvis:orb-state" / "jarvis:orb-voice" / "jarvis:orb-speaking".
@@ -71,9 +73,27 @@ export default function JarvisMode({ onClose, initialAgent = null }) {
   const [agentState, setAgentState] = useState({});
   // L'arredo scelto da te (nel browser) e la modalità per cambiarlo
   const [arredo, setArredo] = useState([]);
+  // gli oggetti da guadagnare già sbloccati (lib/casaArredo.js sbloccati): letti quando si apre la modalità arredo
+  const [guadagnati, setGuadagnati] = useState(() => new Set());
   const [arreda, setArreda] = useState(false);
+  useEffect(() => {
+    if (!arreda) return;
+    Promise.all([
+      fetch("/api/streak", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch("/api/tasks", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch("/api/profile", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([str, tasks, prof]) => {
+      const oggi = getTodayKey();
+      setGuadagnati(sbloccati({
+        recordStriscia: Math.max(str?.bestStreak || 0, str?.streak || 0),
+        esamiPassati: (prof?.profile?.university?.exams || []).filter((e) => e?.date && e.date < oggi).length,
+        taskChiusi: (Array.isArray(tasks) ? tasks : tasks?.tasks || []).filter((t) => t.completedAt).length,
+      }));
+    });
+  }, [arreda]);
   const [piatto, setPiatto] = useState(null);   // { stato: "leggo" | "chiedo" | "salvato" | "errore", pasto? } — la foto di un piatto
   const fotoRef = useRef(null);
+  const arredoBaseRef = useRef([]);    // l'arredo come sta sul profilo l'ultima volta che lo si è letto o salvato
   const daSalvareRef = useRef(false);   // c'è un cambio non ancora salvato nel profilo
   const [attrezzo, setAttrezzo] = useState("pianta");   // un tipo del catalogo, oppure "gomma"
   const [learn, setLearn] = useState(null);   // { fatto, stato: "chiedo" | "salvato" } — una cosa che Jarvis ha imparato
@@ -128,7 +148,7 @@ export default function JarvisMode({ onClose, initialAgent = null }) {
     try { setVista(localStorage.getItem("jarvis:hud-vista") === "casa" ? "casa" : "anello"); } catch { setVista("anello"); }
     try { setArredo(sanitizeArredo(JSON.parse(localStorage.getItem("jarvis:casa-arredo") || "[]"))); } catch {}
     // quello salvato nel profilo vince (è lo stesso su ogni dispositivo); se non c'è ancora, resta il locale
-    leggiArredoRemoto().then((lista) => { if (lista && !daSalvareRef.current) { setArredo(lista); try { localStorage.setItem("jarvis:casa-arredo", JSON.stringify(lista)); } catch {} } }).catch(() => {});
+    leggiArredoRemoto().then((lista) => { if (lista && !daSalvareRef.current) { arredoBaseRef.current = lista; setArredo(lista); try { localStorage.setItem("jarvis:casa-arredo", JSON.stringify(lista)); } catch {} } }).catch(() => {});
     try { const on = localStorage.getItem("jarvis:hud-convo") === "1"; setConvo(on); convoRef.current = on; } catch {}
     const prevOverflow = document.body.style.overflow;
     const opener = document.activeElement;
@@ -197,15 +217,42 @@ export default function JarvisMode({ onClose, initialAgent = null }) {
     if (!m) return;
     setPiatto({ stato: "salvato", pasto: m });
     try {
-      await fetch("/api/nutrition/estimate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ description: m.name, macros: { calories: m.calories, protein: m.protein, carbs: m.carbs, fat: m.fat } }) });
+      const res = await fetch("/api/nutrition/estimate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ description: m.name, macros: { calories: m.calories, protein: m.protein, carbs: m.carbs, fat: m.fat } }) });
+      if (!res.ok) throw new Error("fallito");
       notifyCapture();
-    } catch {}
+    } catch {
+      // torna la domanda "lo registro?", così si può riprovare
+      setPiatto({ stato: "chiedo", pasto: m });
+      avvisaNonSalvato("il pasto");
+    }
   }
 
   // Salva l'arredo nel profilo un attimo dopo l'ultimo cambio (così più tocchi di fila sono una sola scrittura)
   useEffect(() => {
     if (!daSalvareRef.current) return undefined;
-    const t = setTimeout(() => { salvaArredoRemoto(arredo).then(() => { daSalvareRef.current = false; notifyCapture(); }).catch(() => {}); }, 900);
+    const t = setTimeout(() => {
+      const dopo = arredo;
+      salvaArredoRemoto(arredoBaseRef.current, dopo)
+        .then((salvato) => {
+          arredoBaseRef.current = salvato;
+          // se intanto non si è toccato niente, lo schermo mostra quello salvato (con gli oggetti messi da un altro dispositivo)
+          setArredo((cur) => {
+            if (cur !== dopo) return cur;
+            daSalvareRef.current = false;
+            try { localStorage.setItem("jarvis:casa-arredo", JSON.stringify(salvato)); } catch {}
+            return salvato;
+          });
+          notifyCapture();
+        })
+        .catch(() => {
+          // non salvato: la casa torna com'è davvero sul profilo, e si dice
+          daSalvareRef.current = false;
+          const base = arredoBaseRef.current;
+          setArredo(base);
+          try { localStorage.setItem("jarvis:casa-arredo", JSON.stringify(base)); } catch {}
+          avvisaNonSalvato("l'arredo della casa");
+        });
+    }, 900);
     return () => clearTimeout(t);
   }, [arredo]);
 
@@ -509,7 +556,11 @@ export default function JarvisMode({ onClose, initialAgent = null }) {
 
       {arreda && vista === "casa" && (
         <div className="jm-arredo" role="toolbar" aria-label="Arredo">
-          {CATALOGO.map((c) => <button key={c.tipo} type="button" className={attrezzo === c.tipo ? "on" : ""} aria-pressed={attrezzo === c.tipo} onClick={() => setAttrezzo(c.tipo)}>{c.icona} {c.nome}</button>)}
+          {CATALOGO.map((c) => {
+            // gli oggetti da guadagnare (idea 144): col lucchetto finché il traguardo non c'è, e il traguardo scritto
+            const chiuso = c.sblocco && !guadagnati.has(c.tipo);
+            return <button key={c.tipo} type="button" className={`${attrezzo === c.tipo ? "on" : ""}${chiuso ? " chiuso" : ""}`} aria-pressed={attrezzo === c.tipo} disabled={chiuso} title={chiuso ? `Si sblocca con ${c.sblocco}` : undefined} onClick={() => setAttrezzo(c.tipo)}>{chiuso ? "🔒" : c.icona} {c.nome}{chiuso ? <span className="jm-arredo-sblocco"> · {c.sblocco}</span> : null}</button>;
+          })}
           <button type="button" className={attrezzo === "gomma" ? "on" : ""} aria-pressed={attrezzo === "gomma"} onClick={() => setAttrezzo("gomma")}>🧽 Gomma</button>
           <button type="button" onClick={() => setArreda(false)}>Fatto</button>
           {arredo.length > 0 && <button type="button" onClick={() => { daSalvareRef.current = true; setArredo([]); try { localStorage.removeItem("jarvis:casa-arredo"); } catch {} }}>Svuota</button>}
@@ -569,7 +620,7 @@ export default function JarvisMode({ onClose, initialAgent = null }) {
               <>
                 <span>💡 Ho imparato: <b>{learn.fatto}</b>. Lo ricordo?</span>
                 <span className="jm-learn-btns">
-                  <button type="button" className="go" onClick={async () => { const f = learn.fatto; setLearn({ fatto: f, stato: "salvato" }); try { await fetch("/api/capture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: f, destinazione: "memoria" }) }); } catch {} }}>Sì, ricordalo</button>
+                  <button type="button" className="go" onClick={async () => { const f = learn.fatto; setLearn({ fatto: f, stato: "salvato" }); try { const r = await fetch("/api/capture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: f, destinazione: "memoria" }) }); if (!r.ok) throw new Error("fallito"); } catch { setLearn((l) => (l?.fatto === f ? { fatto: f, stato: "chiedo" } : l)); avvisaNonSalvato("il ricordo"); } }}>Sì, ricordalo</button>
                   <button type="button" onClick={() => setLearn(null)}>No</button>
                 </span>
               </>

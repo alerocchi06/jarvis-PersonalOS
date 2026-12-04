@@ -12,10 +12,10 @@ const CASI = [
   ["Ho appuntamenti questa settimana?", "pianificatore"], ["Che impegni ho dopodomani?", "pianificatore"], ["Cosa scade oggi?", "pianificatore"],
   ["Mi organizzi la giornata?", "pianificatore"], ["Quanti task ho aperti?", "pianificatore"], ["Che riunioni ho domani?", "pianificatore"],
   // sport (gratuito)
-  ["Quando gioca la mia squadra?", "sport"], ["Com'è finita la partita?", "sport"], ["Chi ha vinto la gara di Formula 1?", "sport"],
+  ["Quando gioca la Inter?", "sport"], ["Com'è finita la partita?", "sport"], ["Chi ha vinto la gara di Formula 1?", "sport"],
   ["A che punto è la classifica di Serie A?", "sport"], ["Quando c'è il prossimo gran premio?", "sport"], ["Come sta andando la Ferrari in F1?", "sport"],
   // ricerca web (gratuito)
-  ["Quando aprono i biglietti di Inter-Milan?", "ricerca"], ["Quando inizia la prevendita del concerto?", "ricerca"], ["Che tempo fa domani a Milano?", "ricerca"],
+  ["Quando aprono i biglietti di Inter-Roma?", "ricerca"], ["Quando inizia la prevendita del concerto?", "ricerca"], ["Che tempo fa domani a Milano?", "ricerca"],
   ["Cerca sul web le ultime notizie su Tesla", "ricerca"], ["Quanto costa il biglietto per il concerto?", "ricerca"], ["Piove stasera?", "ricerca"],
   // soldi (privato)
   ["Quanto ho speso oggi?", "finanze"], ["Quanti soldi ho sul conto?", "finanze"], ["Qual è il mio patrimonio?", "finanze"], ["Quanto ho speso in abbonamenti?", "finanze"],
@@ -48,7 +48,7 @@ const CASI = [
   ["A che punto sono con i libri?", "interessi"], ["Che viaggi ho in programma?", "interessi"], ["Quale film mi avevi consigliato?", "interessi"],
   ["Quando è il compleanno di Marco?", "persone"], ["Cosa mi avevi scritto in memoria su Anna?", "persone"], ["Chi non sento da un mese?", "persone"],
   ["Mi ha scritto qualcuno?", "posta"], ["Cerca nelle email la prenotazione", "posta"], ["Ho ricevuto la mail del dentista?", "posta"], ["C'è un pacco in arrivo?", "posta"], ["Quali mail non ho letto?", "posta"],
-  ["Chi ha vinto ieri la mia squadra?", "sport"], ["Dov'è la classifica di Serie A?", "sport"], ["A che ora è il gran premio?", "sport"],
+  ["Chi ha vinto ieri la Inter?", "sport"], ["Dov'è la classifica di Serie A?", "sport"], ["A che ora è il gran premio?", "sport"],
   ["Che tempo farà sabato?", "ricerca"], ["Cerca sul web un ristorante a Roma", "ricerca"], ["Quanto costa un volo per Londra?", "ricerca"],
   ["Quanto ho speso questo mese?", "finanze"], ["Quanto mi manca per il risparmio?", "finanze"], ["Quanto devo a Luca?", "finanze"], ["Che abbonamenti ho?", "finanze"],
   ["Cosa devo fare domani?", "pianificatore"], ["Ho riunioni questa settimana?", "pianificatore"], ["Quando sono libero giovedì?", "pianificatore"],

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { IconSettings, IconHeart, IconEye, IconEyeOff, IconSearch, IconHome, IconList, IconPulse, IconClipboardCheck, IconBook, IconTarget, IconSparkles, IconBell, IconNews } from "./icons";
 import { useAutoRefresh, TASKS_DUE_EVENT } from "@/lib/useAutoRefresh";
 import { useIsMobile } from "@/lib/useIsMobile";
+import { useTabScelta, TAB_DI_SERIE } from "@/lib/tabScelta";
 import { cachedFetch, clearPersisted } from "@/lib/fetchCache";
 import { getPrivacyMode, setPrivacyMode, initPrivacyMode } from "@/lib/privacyMode";
 import { useWeather } from "@/lib/useWeather";
@@ -49,6 +50,7 @@ function highlight(text, query) {
 }
 
 export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
+  const tabScelta = useTabScelta();
   const isMobile = useIsMobile();
   const [query, setQuery] = useState("");
   // Pallino sulla scheda Task: quanti sono da fare oggi o in ritardo
@@ -207,6 +209,12 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
     setSearchOpen(false);
   }
 
+  // La barra del telefono: Oggi, Corpo, [terzo posto scelto dall'utente, di serie Soldi], Task, Altro (lib/tabScelta.js).
+  // Chi non è nella barra si trova in Altro, e lì la scheda Altro resta accesa.
+  const terzo = SCREENS.find((s) => s.id === tabScelta) || SCREENS.find((s) => s.id === TAB_DI_SERIE);
+  const barra = SCREENS.filter((s) => !s.desktopOnly).map((s) => (s.id === TAB_DI_SERIE ? terzo : s)).filter(Boolean);
+  const nellAltro = ["universita", "incarichi", "agenti", "review", "settings", "news", "notifiche", TAB_DI_SERIE].filter((id) => !barra.some((s) => s.id === id));
+
   return (
     <>
     <div id="topbar" className={`${activeScreen === "home" ? "topbar-minimal" : ""}${searchOpen ? " search-open" : ""}`}>
@@ -337,10 +345,10 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
       </div>
     </div>
     <nav className="app-tabbar">
-      {SCREENS.filter((s) => !s.desktopOnly).map((s) => (
+      {barra.map((s) => (
         <button
           key={s.id}
-          className={activeScreen === s.id || (s.id === "altro" && ["universita", "incarichi", "agenti", "review", "settings", "news"].includes(activeScreen)) ? "active" : ""}
+          className={activeScreen === s.id || (s.id === "altro" && nellAltro.includes(activeScreen)) ? "active" : ""}
           onClick={() => {
             // Toccare la scheda già aperta riporta in cima, come nelle app native.
             if (activeScreen === s.id) window.scrollTo({ top: 0, behavior: "smooth" });

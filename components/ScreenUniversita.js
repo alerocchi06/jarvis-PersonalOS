@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { inFila } from "@/lib/scrittureInFila";
 import { cachedFetch } from "@/lib/fetchCache";
 import { notifyCapture } from "@/lib/useAutoRefresh";
 import { getTodayKey } from "@/lib/date";
@@ -12,6 +13,8 @@ import PianoStudioCard from "./PianoStudioCard";
 import InterrogazioneCard from "./InterrogazioneCard";
 import RipassoCard from "./RipassoCard";
 import AppuntiCard from "./AppuntiCard";
+import ImportaPiano from "./ImportaPiano";
+import { suCopiaFresca } from "@/lib/universitaSalva";
 
 // Solo-Jarvis (come i biglietti o Restoo): l'orario delle lezioni è
 // personale a chi studia, non ha senso in Profilo2. Vive in un solo campo
@@ -262,13 +265,17 @@ export default function ScreenUniversita({ active }) {
   const viewport = useViewportSize();
   const [university, setUniversity] = useState(null);
   const [loading, setLoading] = useState(true);
+  // caricamento fallito: niente pagina vuota (un salvataggio da lì cancellerebbe piano, orario ed esami), solo "Riprova"
+  const [erroreCarica, setErroreCarica] = useState(false);
+  const [avvisoSalva, setAvvisoSalva] = useState("");
   const [editingClass, setEditingClass] = useState(null); // null | "new" | oggetto lezione
+  const [importa, setImporta] = useState(false);          // il riquadro "Importa da testo" (components/ImportaPiano.js)
   const tel = useTelefono();
   const [uniVista, setUniVista] = useState("piano");
   const [editingExam, setEditingExam] = useState(null); // null | "new" | oggetto esame
   // Senza questo, su iPhone un dito che scorre sopra il popover fa
   // scorrere anche la pagina sotto (item trovato in audit mobile).
-  useBodyScrollLock(Boolean(editingClass || editingExam));
+  useBodyScrollLock(Boolean(editingClass || editingExam || importa));
   const [expandedExamId, setExpandedExamId] = useState(null);
 
   useEffect(() => {
@@ -281,22 +288,46 @@ export default function ScreenUniversita({ active }) {
     // profile intero, non ?light=1: university non è nelle colonne
     // leggere lette ogni 90s da mezza Home — questa scheda la chiede una
     // volta sola, quando la si apre davvero.
+    setErroreCarica(false);
     cachedFetch("/api/profile", { ttlMs: 5 * 60 * 1000 })
-      .then((d) => setUniversity({ ...EMPTY_UNIVERSITY, ...(d.profile?.university || {}) }))
-      .catch(() => setUniversity(EMPTY_UNIVERSITY))
+      .then((d) => {
+        if (!d || typeof d !== "object" || d.error) throw new Error("risposta non valida");
+        setUniversity({ ...EMPTY_UNIVERSITY, ...(d.profile?.university || {}) });
+      })
+      .catch(() => { setUniversity(null); setErroreCarica(true); })
       .finally(() => setLoading(false));
   }
 
-  async function persist(next) {
+  // rilettura senza cache (dopo l'import del piano: lo scrive il server, questa schermata non lo sa)
+  function ricaricaFresca() {
+    fetch("/api/profile", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.profile) setUniversity({ ...EMPTY_UNIVERSITY, ...(d.profile.university || {}) }); })
+      .catch(() => {});
+  }
+
+  // `aggiorna` (facoltativo): rifà la modifica sulla copia appena riletta dal server, così una spunta data da un altro
+  // dispositivo nel frattempo non si perde (le spunte del piano di studio la usano).
+  // `next` può essere anche una FUNZIONE (u) => nuova Università: allora la stessa modifica si rifà sopra la copia appena riletta.
+  // Serve per gli elenchi (esami, orario, carte del ripasso): riscriverli interi dalla copia di questa schermata cancellava ciò che
+  // era cambiato intanto altrove (un argomento spuntato dal telefono, una carta ripassata).
+  async function persist(next, aggiorna = null) {
+    if (typeof next === "function") { const cambia = next; next = cambia(university); aggiorna = cambia; }
     const previous = university;
     setUniversity(next);
+    setAvvisoSalva("");
     try {
+      // In fila (lib/scrittureInFila.js): con due spunte veloci la seconda rilegge DOPO che la prima ha scritto, e alla fine tutte
+      // e due ricevono la copia finale (lo schermo non torna indietro a metà).
+      const merged = await inFila("profilo:university", async () => {
       // Nello stesso campo del profilo vivono anche l'arredo della casa e le missioni, scritti da altre
       // parti: si rileggono adesso e si conservano, per non cancellarli con una copia vecchia.
       let latest = null;
       try { latest = (await (await fetch("/api/profile", { cache: "no-store" })).json())?.profile?.university || null; } catch {}
-      const merged = { ...next };
-      for (const k of ["casaArredo", "missioni"]) if (latest && k in latest) merged[k] = latest[k];
+      if (aggiorna && !latest) throw new Error("piano non riletto");
+      // si scrivono solo le parti cambiate, sopra la copia appena riletta (lib/universitaSalva.js): salvare un esame dal computer
+      // non cancella più le spunte date intanto dal telefono, né l'arredo della casa o le missioni scritti da altre parti
+      const merged = aggiorna ? aggiorna({ ...EMPTY_UNIVERSITY, ...latest }) : suCopiaFresca(previous, next, latest ? { ...EMPTY_UNIVERSITY, ...latest } : null);
       const res = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -307,58 +338,73 @@ export default function ScreenUniversita({ active }) {
       // locale (e notifyCapture svuotava la cache condivisa come se lo
       // fosse davvero), senza nessun avviso né rollback.
       if (!res.ok) throw new Error("fallito");
+      return merged;
+      });
+      setUniversity(merged);   // la schermata mostra la copia fresca (con le modifiche fatte altrove)
       notifyCapture();
-    } catch {
+      return true;
+    } catch (e) {
       setUniversity(previous);
+      // un errore scritto apposta da `aggiorna` (es. "la voce non c'è più") si mostra com'è; gli altri sono la connessione
+      setAvvisoSalva(e?.perUtente ? `Non salvato: ${e.message}` : "Non salvato: controlla la connessione e riprova.");
+      return false;
     }
   }
 
   function saveClass({ color, ...cls }) {
-    const schedule = university.schedule.some((c) => c.id === cls.id)
-      ? university.schedule.map((c) => (c.id === cls.id ? cls : c))
-      : [...university.schedule, cls];
     // Il colore è per materia, non per singola lezione — due orari della
     // stessa materia in giorni diversi restano dello stesso colore.
-    const subjectColors = color ? { ...university.subjectColors, [cls.subject]: color } : university.subjectColors;
-    persist({ ...university, schedule, subjectColors });
+    persist((u) => ({
+      ...u,
+      schedule: (u.schedule || []).some((c) => c.id === cls.id) ? u.schedule.map((c) => (c.id === cls.id ? cls : c)) : [...(u.schedule || []), cls],
+      subjectColors: color ? { ...u.subjectColors, [cls.subject]: color } : u.subjectColors,
+    }));
     setEditingClass(null);
   }
   function deleteClass(id) {
-    persist({ ...university, schedule: university.schedule.filter((c) => c.id !== id) });
+    persist((u) => ({ ...u, schedule: (u.schedule || []).filter((c) => c.id !== id) }));
     setEditingClass(null);
   }
   function saveExam(exam) {
-    const exams = university.exams.some((e) => e.id === exam.id)
-      ? university.exams.map((e) => (e.id === exam.id ? exam : e))
-      : [...university.exams, exam];
-    exams.sort((a, b) => a.date.localeCompare(b.date));
-    persist({ ...university, exams });
+    persist((u) => {
+      const lista = u.exams || [];
+      const exams = lista.some((e) => e.id === exam.id) ? lista.map((e) => (e.id === exam.id ? exam : e)) : [...lista, exam];
+      return { ...u, exams: [...exams].sort((a, b) => a.date.localeCompare(b.date)) };
+    });
     setEditingExam(null);
   }
   function deleteExam(id) {
-    persist({ ...university, exams: university.exams.filter((e) => e.id !== id) });
+    persist((u) => ({ ...u, exams: (u.exams || []).filter((e) => e.id !== id) }));
     setEditingExam(null);
   }
   function addExamTopic(examId, text) {
-    const exams = university.exams.map((e) =>
-      e.id === examId ? { ...e, topics: [...(e.topics || []), { id: crypto.randomUUID(), text, done: false }] } : e
-    );
-    persist({ ...university, exams });
+    const topic = { id: crypto.randomUUID(), text, done: false };
+    persist((u) => ({ ...u, exams: (u.exams || []).map((e) => (e.id === examId ? { ...e, topics: [...(e.topics || []), topic] } : e)) }));
   }
   function toggleExamTopic(examId, topicId) {
-    const exams = university.exams.map((e) =>
-      e.id === examId ? { ...e, topics: (e.topics || []).map((t) => (t.id === topicId ? { ...t, done: !t.done } : t)) } : e
-    );
-    persist({ ...university, exams });
+    // il valore voluto si decide qui (quello che vedi, girato), non sulla copia fresca: due tocchi da due posti non si annullano
+    const ora = (university.exams || []).find((e) => e.id === examId)?.topics?.find((t) => t.id === topicId)?.done;
+    persist((u) => ({ ...u, exams: (u.exams || []).map((e) => (e.id === examId ? { ...e, topics: (e.topics || []).map((t) => (t.id === topicId ? { ...t, done: !ora } : t)) } : e)) }));
   }
   function removeExamTopic(examId, topicId) {
-    const exams = university.exams.map((e) =>
-      e.id === examId ? { ...e, topics: (e.topics || []).filter((t) => t.id !== topicId) } : e
-    );
-    persist({ ...university, exams });
+    persist((u) => ({ ...u, exams: (u.exams || []).map((e) => (e.id === examId ? { ...e, topics: (e.topics || []).filter((t) => t.id !== topicId) } : e)) }));
   }
   function saveRange(field, value) {
     persist({ ...university, [field]: value || null });
+  }
+
+  if (erroreCarica) {
+    return (
+      <section id="screen-universita" className={`screen${active ? " active" : ""}`}>
+        <header className="corpo-testa"><h1 className="home-frase">{" "}</h1></header>
+        <div className="grid">
+          <div className="card c12" role="alert">
+            <span className="dim">Non riesco a caricare Università. I tuoi dati sono al sicuro: riprova tra poco.</span>{" "}
+            <button type="button" className="uni-add-btn" onClick={() => { setLoading(true); load(); }}>Riprova</button>
+          </div>
+        </div>
+      </section>
+    );
   }
 
   if (loading || !university) {
@@ -398,6 +444,7 @@ export default function ScreenUniversita({ active }) {
   return (
     <section id="screen-universita" className={`screen${active ? " active" : ""}`}>
       <header className="corpo-testa"><h1 className="home-frase">{frase}</h1></header>
+      {avvisoSalva && <div className="uni-avviso" role="alert">{avvisoSalva} <button type="button" className="ps-ghost" onClick={() => setAvvisoSalva("")}>ok</button></div>}
       {/* uni-schede, non uni-grid: quella è la griglia dell'orario, che sotto i 640 px si nasconde (e si portava via l'intera pagina) */}
       {tel && (
         <div className="uni-linguette" role="tablist" aria-label="Parti dell'Università">
@@ -472,6 +519,7 @@ export default function ScreenUniversita({ active }) {
               </label>
             </div>
             <button type="button" className="uni-add-btn" onClick={() => setEditingClass("new")}>+ materia</button>
+            <button type="button" className="uni-add-btn" onClick={() => setImporta(true)}>importa</button>
           </div>
           {university.schedule.length === 0 ? (
             <span className="dim" style={{ fontSize: "12.5px" }}>Nessuna lezione ancora — tocca "+ materia" per aggiungerne una</span>
@@ -578,6 +626,14 @@ export default function ScreenUniversita({ active }) {
               onDelete={deleteClass}
               onCancel={() => setEditingClass(null)}
             />
+          </div>
+        </div>
+      )}
+      {importa && (
+        <div className="uni-popover-backdrop" onClick={() => setImporta(false)}>
+          <div onClick={(e) => e.stopPropagation()}>
+            {/* dopo il salvataggio si rilegge l'Università dal server (orario ed esami nuovi) */}
+            <ImportaPiano onChiudi={() => setImporta(false)} onFatto={ricaricaFresca} />
           </div>
         </div>
       )}

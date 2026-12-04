@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { buildDigestPrompt, parseDigest, formatDigest, frase } from "../lib/mailDigest.js";
 
 const mails = [
-  { da: "Marco Rossi <marco@example.com>", oggetto: "Cena sabato?", anteprima: "ci sei?", non_letta: true },
+  { da: "Marco Rossi <marco@x.it>", oggetto: "Cena sabato?", anteprima: "ci sei?", non_letta: true },
   { da: "Newsletter", oggetto: "Offerte", anteprima: "-50%", non_letta: false },
-  { da: "Università <segreteria@example.com>", oggetto: "Scadenza iscrizione esame", anteprima: "entro venerdì", non_letta: true },
+  { da: "Università <segr@uni.it>", oggetto: "Scadenza iscrizione esame", anteprima: "entro venerdì", non_letta: true },
 ];
 
 test("il prompt numera le email e segna quelle già lette", () => {
@@ -28,7 +28,7 @@ test("ogni email importante diventa una frase: chi, cosa dice, cosa fare", () =>
     { n: 1, chi: "Marco", dice: "Ti chiede se vieni sabato", azione: "rispondere" },
     { n: 3, chi: "Segreteria", dice: "scade l'iscrizione all'esame", azione: "pagare entro venerdì" },
   ] });
-  assert.equal(m.title, "📬 2 email importanti");
+  assert.equal(m.title, "📬 2 mail importanti");
   assert.equal(m.body, "• C'è una mail di Marco che ti chiede se vieni sabato: dovresti rispondere.\n• C'è una mail di Segreteria che dice scade l'iscrizione all'esame: dovresti pagare entro venerdì.");
 });
 
@@ -38,7 +38,7 @@ test("senza dettagli usa l'oggetto e il mittente; 'niente' non chiede di fare nu
 });
 
 test("nessuna importante, casella vuota, una sola", () => {
-  assert.equal(formatDigest(mails, { importanti: [] }).body, "Nessuna email importante oggi (3 arrivate, niente di urgente).");
-  assert.equal(formatDigest([], { importanti: [] }).body, "Nessuna email nuova nelle ultime 24 ore.");
-  assert.equal(formatDigest(mails, { importanti: [{ n: 1, chi: "Marco", dice: "ti scrive", azione: "rispondere" }] }).title, "📬 1 email importante");
+  assert.equal(formatDigest(mails, { importanti: [] }).body, "Nessuna mail importante oggi (3 arrivate, niente di urgente).");
+  assert.equal(formatDigest([], { importanti: [] }).body, "Nessuna mail nuova nelle ultime 24 ore.");
+  assert.equal(formatDigest(mails, { importanti: [{ n: 1, chi: "Marco", dice: "ti scrive", azione: "rispondere" }] }).title, "📬 1 mail importante");
 });

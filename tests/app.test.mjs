@@ -11,7 +11,7 @@ test("senza scelta si è Jarvis, con tutte le funzioni", () => {
 });
 
 test("Profilo2 e Profilo3 hanno il loro nome e non hanno le funzioni solo-Jarvis", () => {
-  assert.equal(profiloDi("profilo2").nome, "Profilo2");
+  assert.equal(profiloDi("Profilo2").nome, "Profilo2");
   assert.equal(profiloDi("profilo3").nome, "Profilo3");
   assert.ok(!haFunzione("google", profiloDi("profilo2")) && !haFunzione("biglietti", profiloDi("profilo2")) && !haFunzione("restoo", profiloDi("profilo2")));
   assert.ok(haFunzione("entrate", profiloDi("profilo3")) && haFunzione("libero", profiloDi("profilo3")));

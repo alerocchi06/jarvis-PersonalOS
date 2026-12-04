@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { FASCE, checklistItems, dependsOnFrom, timeInfoFrom, cardClassName } from "@/lib/crmHelpers";
+import Ico from "./Ico";
+import { giornoDi, etichetteVisibili } from "@/lib/rimanda";
 
 // I pezzi di interfaccia della schermata Persone/Task (la card di un task, i
 // minuti del focus, il campo di una persona), staccati da ScreenCRM.js.
@@ -61,7 +63,7 @@ export function TaskCard({ t, hide = [], onPointerDown, onClick, onComplete, onS
         )}
         <div className="ctitle">{t.title}</div>
       </div>
-      {(showPersona || showProgetto || showFascia || checks.length > 0 || t.recurrence || dependsOn || timeInfo || (t.tags || []).length > 0) && (
+      {(showPersona || showProgetto || showFascia || checks.length > 0 || t.recurrence || dependsOn || timeInfo || (t.tags || []).length > 0 || t.fascia === "in-ritardo") && (
         <div className="ctags">
           {checks.length > 0 && (
             <span className={`cchecks${checksDone === checks.length ? " all" : ""}`} title="Voci della checklist nella nota"><Ico name="checklist" emoji="☑" /> {checksDone}/{checks.length}</span>
@@ -95,7 +97,12 @@ export function TaskCard({ t, hide = [], onPointerDown, onClick, onComplete, onS
           {/* Etichette libere (item 58): esistevano già (autocompletamento
               nel pannello di modifica), ma non si vedevano sulla carta
               senza aprirlo — ora un piccolo bollino per tag. */}
-          {(t.tags || []).map((tag) => (
+          {/* rimandato a un giorno preciso (idea 26, lib/rimanda.js): un bollino con il giorno al posto dell'etichetta tecnica */}
+          {t.fascia === "in-ritardo" && !t.completedAt && <span className="critardo">in ritardo</span>}
+          {giornoDi(t) && (
+            <span className="cgiorno" title="Rimandato a questo giorno">📅 {new Date(`${giornoDi(t)}T12:00:00`).toLocaleDateString("it-IT", { weekday: "short", day: "numeric" })}</span>
+          )}
+          {etichetteVisibili(t.tags).map((tag) => (
             <span className="ctag" key={tag}>#{tag}</span>
           ))}
           {t.recurrence && onSkip && (

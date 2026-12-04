@@ -55,7 +55,6 @@
 [data-look="nuovo"] .ob-senza > .privacy-sensitive { align-self: stretch; }
 [data-look="nuovo"] .ob-imposta { height: 38px; padding: 0 16px; border-radius: 12px; border: 1px dashed var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 [data-look="nuovo"] .ob-imposta:hover { background: var(--bg-sunken); }
-[data-look="nuovo"] .obiettivo-peso.incorporato [hidden] { display: none; }
 @media (max-width: 900px) { [data-look="nuovo"] .corpo-grid > #card-sonno { grid-column: 1 / -1; } }
 
 /* Cibo: Nutrizione a tutta larghezza. Panoramica: i grafici a sinistra (due per riga) e le abitudini a destra, a tutta altezza */

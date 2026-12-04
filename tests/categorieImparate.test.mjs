@@ -20,7 +20,7 @@ test("impara dopo una correzione e la applica alle spese simili", () => {
   let regole = imparaCategoria([], "pizza da Gino 15 euro", "🍽 Fuori casa", nota);
   assert.deepEqual(regole, [{ chiave: "gino", categoria: "🍽 Fuori casa", n: 1 }]);
   assert.equal(categoriaImparata("Gino pranzo", regole), "🍽 Fuori casa");
-  assert.equal(categoriaImparata("regalo per Chiara", regole), null);
+  assert.equal(categoriaImparata("regalo per Gina", regole), null);
   assert.equal(categoriaImparata("", regole), null);
 });
 

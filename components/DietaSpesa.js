@@ -11,6 +11,9 @@ import { SHOPPING_CATEGORIES, OTHER_CATEGORY, eVerduraLibera } from "@/lib/shopp
 import { IconChevronDown, IconCamera } from "./icons";
 import SceltaPasto from "./SceltaPasto";
 import { partiPasto, scelteComplete, testoDelPasto } from "@/lib/dietaScelte";
+import { salvaCampoProfilo } from "@/lib/profiloSalva";
+import { avvisaNonSalvato } from "@/lib/avviso";
+import { useDueTocchi } from "@/lib/dueTocchi";
 
 // Un pasto della dieta di oggi, con un tasto per registrarlo in
 // Nutrizione com'è (stessa stima automatica di calorie/macro di quando
@@ -225,6 +228,7 @@ export default function DietaSpesa({ active, vista = null }) {
       }
     } catch {
       setJustLogged((prev) => ({ ...prev, [mealKey]: false }));
+      avvisaNonSalvato("il pasto");
     } finally {
       setLoggingMeal(null);
     }
@@ -259,6 +263,7 @@ export default function DietaSpesa({ active, vista = null }) {
         });
       }
     } catch {
+      avvisaNonSalvato("il farmaco");
       setMedicinesTaken((prev) => {
         const next = { ...prev };
         if (previousAt) next[name] = previousAt;
@@ -319,7 +324,7 @@ export default function DietaSpesa({ active, vista = null }) {
   // al supermercato partivano in parallelo, la seconda leggeva la lista
   // PRIMA che la prima avesse scritto e la sovrascriveva — la prima spunta
   // spariva al refresh successivo (segnalato: "spunto e non resta").
-  // Stesso identico bug dei debiti (un saldo che si azzerava con una sola scrittura). Qui le scritture
+  // Stesso identico bug dei debiti (Luigi, 180€ → 30€). Qui le scritture
   // vanno in fila, una alla volta, così ognuna legge quello che la
   // precedente ha davvero scritto.
   function queueListWrite(work) {
@@ -495,8 +500,9 @@ export default function DietaSpesa({ active, vista = null }) {
     }
   }
 
+  const dueTocchi = useDueTocchi();   // conferma a due tocchi (lib/dueTocchi.js), al posto di window.confirm
   async function removeDietPlan() {
-    if (!window.confirm("Rimuovere la dieta caricata?")) return;
+    if (!dueTocchi.chiedi("dieta")) return;
     const res = await fetch("/api/health/diet-scan", { method: "DELETE" });
     if (!res.ok) {
       window.alert("Non sono riuscito a rimuoverla — riprova.");
@@ -512,19 +518,16 @@ export default function DietaSpesa({ active, vista = null }) {
   // calendario intero, e due giorni cambiati di seguito che arrivassero
   // al server in ordine invertito farebbero vincere il più vecchio.
   async function setGymDay(weekday, value) {
-    const next = { ...gymSchedule, [weekday]: value };
-    setGymSchedule(next);
+    const prima = gymSchedule;
+    // il giorno si scrive sopra il programma appena riletto (lib/profiloSalva.js): un giorno cambiato da un altro dispositivo resta
+    const cambia = (g) => ({ ...(g || {}), [weekday]: value });
+    setGymSchedule(cambia(gymSchedule));
     setSavingGymDay(weekday);
     try {
-      await queueListWrite(() =>
-        fetch("/api/profile", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ gymSchedule: next }),
-        })
-      );
+      await queueListWrite(() => salvaCampoProfilo("gymSchedule", cambia).then((nuovo) => setGymSchedule(nuovo)));
     } catch {
-      // Il prossimo giro di lettura riporta il calendario vero.
+      setGymSchedule(prima);
+      avvisaNonSalvato("il giorno della palestra");
     } finally {
       setSavingGymDay(null);
     }
@@ -798,7 +801,7 @@ export default function DietaSpesa({ active, vista = null }) {
 
                 <div className="diet-actions">
                   <DietScanButton scanning={scanningDiet} label="Aggiorna (foto o file)" small onFiles={scanDietPhotos} />
-                  <button type="button" className="diet-remove-link" onClick={removeDietPlan}>rimuovi dieta</button>
+                  <button type="button" className={`diet-remove-link${dueTocchi.armato === "dieta" ? " in-conferma" : ""}`} onClick={removeDietPlan}>{dueTocchi.armato === "dieta" ? "tocca di nuovo per rimuoverla" : "rimuovi dieta"}</button>
                 </div>
                 {dietScanError && <span className="whatsapp-error">{dietScanError}</span>}
               </>

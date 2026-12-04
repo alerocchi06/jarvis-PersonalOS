@@ -17,6 +17,7 @@ export default function ProvaCasa() {
   const [arredo, setArredo] = useState([]);
   const [tipo, setTipo] = useState("pianta");
   const [edit, setEdit] = useState(false);
+  const [vita, setVita] = useState(null);   // ?vita=ufo|cometa|...: tutta la "vita" della casa accesa (lib/casaVita.js)
   function work(id) {
     setState((s) => ({ ...s, [id]: "work" }));
     setBubbles((b) => ({ ...b, [id]: `${id} legge i dati…` }));
@@ -31,8 +32,9 @@ export default function ProvaCasa() {
   }
   return (
     <main style={{ background: "#06070b", minHeight: "100vh", padding: 16, color: "#f4efe6", fontFamily: "system-ui" }}>
-      <div className="jm-stage casa" style={{ margin: "0 auto" }}><CasaPixel agentState={state} bubbles={bubbles} arredo={arredo} edit={edit} onEdit={(x, y) => setArredo((l) => aggiungi(l, tipo, x, y, crypto.randomUUID()))} /></div>
+      <div className="jm-stage casa" style={{ margin: "0 auto" }}><CasaPixel agentState={state} bubbles={bubbles} arredo={arredo} vita={vita ? { scatoloni: 5, libri: 9, bandiera: true, festa: true, ospiti: ["A", "B", "C"], raro: { tipo: vita, nome: vita } } : null} edit={edit} onEdit={(x, y) => setArredo((l) => aggiungi(l, tipo, x, y, crypto.randomUUID()))} /></div>
       <div style={{ display: "flex", gap: 6, justifyContent: "center", marginTop: 8 }}>
+        {["ufo", "cometa", "arcobaleno", "fungo", "tesoro"].map((t) => <button key={t} type="button" data-vita={t} onClick={() => setVita(t)}>{t}</button>)}
         <button type="button" data-testid="edit" onClick={() => setEdit((v) => !v)}>{edit ? "finito" : "arreda"}</button>
         {CATALOGO.map((c) => <button key={c.tipo} type="button" data-tipo={c.tipo} onClick={() => setTipo(c.tipo)}>{c.icona}</button>)}
       </div>

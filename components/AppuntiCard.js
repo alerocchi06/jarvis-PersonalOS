@@ -74,9 +74,8 @@ export default function AppuntiCard({ university, persist, subjects }) {
 
   function aggiungiAlRipasso() {
     const t = getTodayKey();
-    const carte = university.ripasso || [];
     const c = { ...nuovaCarta({ id: crypto.randomUUID(), materia: mat || materie[0] || "Generale", testo: quiz.domanda.slice(0, 110), oggi: t }), qa: { d: quiz.domanda, r: `${quiz.risposta} [${quiz.fonte}]` } };
-    persist({ ...university, ripasso: [...carte, c].slice(0, 300) });
+    persist((u) => ({ ...u, ripasso: [...(u.ripasso || []), c].slice(0, 300) }));
     setMsg("Aggiunta alle carte del ripasso.");
   }
 

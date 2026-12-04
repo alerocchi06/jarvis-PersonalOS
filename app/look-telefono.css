@@ -163,3 +163,42 @@ html { background-color: var(--bg, #121211); }
   [data-look="nuovo"] .corpo-linguette button { flex: 1 1 0; min-width: 0; padding: 0 4px; font-size: 13.5px; }
 }
 .card-offerte .canale { margin-top: 0; }
+
+/* Doppio tocco (27 nov 2026): sugli elementi che si toccano niente ingrandimento col doppio tocco e niente attesa di 300 ms
+   prima del clic; lo scorrimento e il pizzico restano. :where = specificità zero, così chi ha già un suo touch-action
+   (la maniglia di trascinamento dei task, "none") lo tiene. Vedi anche lib/toccoFantasma.js. */
+:where(button, a, input, select, textarea, label, summary, [role="button"], [role="tab"], [role="listitem"]) {
+  touch-action: manipulation;
+}
+
+/* Aree di tocco dei pezzi di dicembre 2026 (misurate a 390 px nell'ambiente di prova): la × delle catture pronte (22 px) più
+   grande col dito. I tasti delle liste condivise sono già a 40 nella loro regola (look-task-ritocco.css, caricato dopo). */
+@media (pointer: coarse) {
+  #capture-bar .capture-chip .capture-chip-x { min-width: 32px; min-height: 32px; margin-right: -8px; }
+}
+
+/* Aree di tocco di tutta l'app (dic 2026, misurate con npm run qualita a 390 px). Due casi:
+   - i tasti veri arrivano a 40 px (selettori con :root e id: questo file è caricato PRIMA dei ritocchi dei reparti);
+   - i tasti minuscoli dentro le righe (✓, ✕, 📎, 📍) restano piccoli alla vista ma rispondono al dito su 40 px, con un bordo
+     invisibile (::after). e2e/qualita.mjs riconosce questo bordo e misura l'area vera. */
+@media (pointer: coarse) {
+  :root[data-look="nuovo"] #topbar .search-toggle-btn,
+  :root[data-look="nuovo"] #topbar .privacy-toggle-btn,
+  :root[data-look="nuovo"] #topbar .settings-btn { min-width: 40px; min-height: 40px; }
+  :root[data-look="nuovo"] #capture-bar #capture-input { min-height: 40px; }
+  :root[data-look="nuovo"] #screen-home .home-focus { min-height: 40px; }
+  :root[data-look="nuovo"] #card-daily-planner .daily-planner-pianifica { height: 40px; }
+  :root[data-look="nuovo"] #screen-crm .crm-search { min-height: 40px; }
+  :root[data-look="nuovo"] #screen-universita .uni-add-btn, :root[data-look="nuovo"] #screen-news .uni-add-btn,
+  :root[data-look="nuovo"] #card-letture .letture-add-btn, :root[data-look="nuovo"] #card-viaggi .viaggi-add-btn { min-height: 40px; }
+  :root[data-look="nuovo"] #card-liste-condivise .lc-voci label { min-height: 40px; }
+  :root[data-look="nuovo"] #screen-home .home-notizie-riga .hnr-titolo { min-height: 40px; }
+  :root[data-look="nuovo"] .bar-row-check, :root[data-look="nuovo"] .bar-row-remove, :root[data-look="nuovo"] .bar-row-location,
+  :root[data-look="nuovo"] #card-calendario .event-remove, :root[data-look="nuovo"] #card-calendario .event-attach,
+  :root[data-look="nuovo"] #card-calendario .eloc, :root[data-look="nuovo"] #card-liste-condivise .lc-voci input { position: relative; }
+  :root[data-look="nuovo"] .bar-row-check::after, :root[data-look="nuovo"] .bar-row-remove::after, :root[data-look="nuovo"] .bar-row-location::after,
+  :root[data-look="nuovo"] #card-calendario .event-remove::after, :root[data-look="nuovo"] #card-calendario .event-attach::after,
+  :root[data-look="nuovo"] #card-calendario .eloc::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%);
+  }
+}

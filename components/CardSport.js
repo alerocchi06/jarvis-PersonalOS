@@ -166,7 +166,7 @@ export default function CardSport({ active }) {
               placeholder="Cerca una squadra…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              autoFocus
+              autoFocus={changing}   /* solo dopo "cambia": all'apertura della Home rubava il cursore (e sul telefono la tastiera) */
             />
             <button type="submit" disabled={searching || !query.trim()}>{searching ? "…" : "Cerca"}</button>
           </form>

@@ -34,17 +34,17 @@ test("un errore del servizio sale a chi chiama (che ripiega su Claude)", async (
 });
 
 test("le pagine trovate si leggono dall'output della ricerca, senza doppioni né pagina di Exa", () => {
-  const tools = [{ type: "browser_search", output: "L1: URL: https://exa.ai/search?q=x\nL2: URL: https://www.sslazio.it/biglietti\nL3: URL: https://www.sslazio.it/biglietti\nL4: URL: https://example.com/a)." }];
-  assert.deepEqual(sourceUrls(tools), ["https://www.sslazio.it/biglietti", "https://example.com/a"]);
+  const tools = [{ type: "browser_search", output: "L1: URL: https://exa.ai/search?q=x\nL2: URL: https://www.squadra-esempio.it/biglietti\nL3: URL: https://www.squadra-esempio.it/biglietti\nL4: URL: https://example.com/a)." }];
+  assert.deepEqual(sourceUrls(tools), ["https://www.squadra-esempio.it/biglietti", "https://example.com/a"]);
   assert.deepEqual(sourceUrls(null), []);
 });
 
 test("le pagine trovate vengono aggiunte alla risposta, dette per quello che sono", async () => {
-  const client = fake({ content: "Vendita lunedì.【1†L1】", executed_tools: [{ type: "browser_search", output: "URL: https://www.sslazio.it/biglietti" }] });
+  const client = fake({ content: "Vendita lunedì.【1†L1】", executed_tools: [{ type: "browser_search", output: "URL: https://www.squadra-esempio.it/biglietti" }] });
   const out = await searchWithGroq({ client, model: "m", user: "u" });
   assert.match(out.text, /^Vendita lunedì\./);
   assert.match(out.text, /controlla tu/);
-  assert.match(out.text, /- https:\/\/www\.sslazio\.it\/biglietti/);
+  assert.match(out.text, /- https:\/\/www\.squadra-esempio\.it\/biglietti/);
 });
 
 test("con appendSources false il testo resta puro (serve al controllo biglietti, che si aspetta un JSON)", async () => {

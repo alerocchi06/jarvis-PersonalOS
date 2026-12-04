@@ -240,6 +240,34 @@ test("quando si toglie un ripasso per fare posto, le voci dopo di lui non si spo
   assert.deepEqual(p.nonCiStanno, []);
 });
 
+test("ogni cosa non fatta prende il posto successivo della materia: lezioni e simulazioni scalano di uno, nessun salto", () => {
+  const m = {
+    "2026-11-16": [M("Analisi", "Lezione 1", "pomeriggio")],
+    "2026-11-17": [M("Analisi", "Lezione 2", "pomeriggio")],
+    "2026-11-18": [M("Analisi", "Simulazione 1", "pomeriggio")],
+    "2026-11-19": [M("Analisi", "Tema d'esame 1", "pomeriggio")],
+  };
+  // oggi 17: Lezione 1 non è segnata come fatta. L'esame è il 25: c'è un giorno di Analisi in più dopo l'ultimo scritto (il 19)
+  const p = pianoStudio({ da: "2026-11-16", a: "2026-11-19", materie, manuali: m, oggi: "2026-11-17", fatti: { unita: {}, altro: [] }, esami: { Analisi: "2026-11-25" } });
+  assert.deepEqual(testi(p, "2026-11-17"), ["Lezione 1"]);                  // la non fatta va al posto successivo...
+  assert.deepEqual(testi(p, "2026-11-18"), ["Lezione 2"]);                  // ...e ciascuna scala di uno...
+  assert.deepEqual(testi(p, "2026-11-19"), ["Simulazione 1"]);
+  assert.deepEqual(testi(p, "2026-11-20"), ["Tema d'esame 1"]);             // ...l'ultima va nel giorno in più: nessuna simulazione si sposta di settimane
+  assert.deepEqual(p.tagliati, []);
+});
+
+test("una lezione non fatta non va mai nel giorno degli esercizi: gli esercizi hanno la loro fila", () => {
+  const m = {
+    "2026-11-16": [M("Analisi", "Lezione 1", "pomeriggio")],
+    "2026-11-17": [M("Analisi", "Esercizi (Derivate)", "pomeriggio")],
+    "2026-11-18": [M("Analisi", "Lezione 2", "pomeriggio")],
+  };
+  const p = pianoStudio({ da: "2026-11-16", a: "2026-11-18", materie, manuali: m, oggi: "2026-11-17", fatti: { unita: {}, altro: [] }, esami: { Analisi: "2026-11-25" } });
+  assert.deepEqual(testi(p, "2026-11-17"), ["Esercizi (Derivate)"]);        // il giorno degli esercizi resta degli esercizi
+  assert.deepEqual(testi(p, "2026-11-18"), ["Lezione 1"]);                  // la lezione non fatta prende la lezione successiva
+  assert.deepEqual(testi(p, "2026-11-19"), ["Lezione 2"]);
+});
+
 // ---- giorni liberi, piano fino all'esame, posti in più prima di togliere un ripasso
 const matV = [
   { nome: "Fisica", giorni: [0, 2, 4] },          // lunedì, mercoledì, venerdì
@@ -272,9 +300,8 @@ test("un giorno libero resta vuoto e le sue voci passano al prossimo posto della
   assert.deepEqual(testi(p, "2026-11-18"), []);
   assert.deepEqual(p.liberi, ["2026-11-18"]);
   assert.deepEqual(testi(p, "2026-11-16"), ["File 1"]);
-  assert.deepEqual(testi(p, "2026-11-20"), []);               // il Ripasso seguiva File 2, quindi non può restare prima di lui
-  assert.deepEqual(testi(p, "2026-11-23"), ["File 2"]);       // File 2 va al primo posto in più di Fisica: lunedì 23
-  assert.deepEqual(testi(p, "2026-11-25"), ["Ripasso"]);      // e il Ripasso al giorno di Fisica dopo: mercoledì 25
+  assert.deepEqual(testi(p, "2026-11-20"), ["File 2"]);       // File 2 prende il posto successivo di Fisica (quello del Ripasso)
+  assert.deepEqual(testi(p, "2026-11-23"), ["Ripasso"]);      // e il Ripasso scivola sul primo posto in più: lunedì 23
   assert.deepEqual(p.tagliati, []);
   assert.deepEqual(p.indietro, []);                            // un giorno libero scelto non è un ritardo
 });
@@ -285,8 +312,8 @@ test("se il calendario non ha più posto si usano i giorni della materia fino al
   assert.deepEqual(senza.tagliati.map((v) => v.testo), ["Ripasso"]);          // oggi 18: File 1 saltato, senza posti in più sparisce il Ripasso
   const con = pianoStudio({ da: "2026-11-16", a: "2026-11-22", materie: matV, manuali: cal, oggi: "2026-11-18", fatti, esami: { Fisica: "2026-12-04", Algebra: "2026-12-14" } });
   assert.deepEqual(con.tagliati, []);
-  assert.deepEqual(testi(con, "2026-11-23"), ["File 2"]);                       // File 2 va a un lunedì, giorno di Fisica
-  assert.deepEqual(testi(con, "2026-11-25"), ["Ripasso"]);                      // il ripasso non è tolto: segue File 2
+  assert.deepEqual(testi(con, "2026-11-20"), ["File 2"]);                       // File 2 prende il posto successivo di Fisica
+  assert.deepEqual(testi(con, "2026-11-23"), ["Ripasso"]);                      // il ripasso non è tolto: scivola sul lunedì in più
   assert.equal(wdi("2026-11-23"), 0);
 });
 
@@ -294,6 +321,15 @@ test("i posti in più rispettano i giorni della materia e il giorno prima dell'e
   const p = pianoStudio({ da: "2026-11-16", a: "2026-11-22", materie: matV, manuali: { ...cal, "2026-11-29": [M("Algebra", "Sett. 2")] }, oggi: "2026-11-30", fatti: { unita: {}, altro: [] }, esami: { Fisica: "2026-12-04", Algebra: "2026-12-07" } });
   const alg = Object.entries(p.giorni).flatMap(([k, vs]) => vs.filter((v) => v.materia === "Algebra" && v.spostata).map(() => k));
   assert.ok(alg.every((k) => wdi(k) === 6 && k < "2026-12-07"));              // solo domeniche, e prima dell'esame
+});
+
+test("una voce spostata non finisce mai sul giorno dell'esame o dopo, nemmeno se il calendario scritto va oltre", () => {
+  // l'esame di Fisica è stato anticipato al 20: il calendario scritto ha ancora un giorno di Fisica dopo (il 23)
+  const m = { ...cal, "2026-11-23": [M("Fisica", "File 3")] };
+  const p = pianoStudio({ da: "2026-11-16", a: "2026-11-23", materie: matV, manuali: m, oggi: "2026-11-18", fatti: { unita: {}, altro: [] }, esami: { Fisica: "2026-11-20", Algebra: "2026-12-14" } });
+  const fis = Object.entries(p.giorni).flatMap(([k, vs]) => vs.filter((v) => v.materia === "Fisica" && v.spostata).map(() => k));
+  assert.ok(fis.every((k) => k < "2026-11-20"));                              // niente spostato sul giorno dell'esame o dopo
+  assert.ok(p.nonCiStanno.length > 0);                                          // quello che non ci sta è segnalato, non spinto oltre
 });
 
 test("le prove (ripassi, temi) restano dopo le lezioni che le precedevano, anche se le lezioni scivolano avanti", () => {
@@ -373,4 +409,51 @@ test("chi conta meno presta per primo", () => {
   const base = { ...argsPrestito(esami), manuali: cal };
   assert.equal(pianoStudio({ ...base, materie: conImp({ Fisica: 5, Analisi: 3, Algebra: 1 }) }).concentrati?.[0].prestiti[0].materia, "Algebra");
   assert.equal(pianoStudio({ ...base, materie: conImp({ Fisica: 5, Analisi: 1, Algebra: 3 }) }).concentrati?.[0].prestiti[0].materia, "Analisi");
+});
+
+// ---- un solo modo di calcolare il piano dai dati dell'università
+test("tutte le schermate calcolano il piano con pianoDaUniversita (niente copie degli argomenti che restano indietro)", async () => {
+  const fs = await import("node:fs");
+  const { execSync } = await import("node:child_process");
+  const file = execSync("git ls-files app components lib", { encoding: "utf8" }).split("\n").filter((f) => /\.js$/.test(f) && f !== "lib/pianoStudio.js");
+  const copie = file.filter((f) => /[^.\w]pianoStudio\(\{/.test(fs.readFileSync(f, "utf8")));
+  assert.deepEqual(copie, [], `calcolano il piano a mano: ${copie.join(", ")}`);
+});
+
+test("pianoDaUniversita dà lo stesso piano del calcolo completo, con esami e giorni liberi", async () => {
+  const { pianoDaUniversita } = await import("../lib/pianoStudio.js");
+  const plan = { da: "2026-11-16", a: "2026-11-22", materie: [{ nome: "Fisica", giorni: [0, 2, 4] }], manuali: { "2026-11-16": [M("Fisica", "File 1")], "2026-11-18": [M("Fisica", "File 2")] }, liberi: ["2026-11-18"], fatti: { unita: {}, altro: [] } };
+  const exams = [{ subject: "Fisica1", date: "2026-11-27" }];
+  const a = pianoDaUniversita(plan, exams, "2026-11-16");
+  const b = pianoStudio({ ...plan, oggi: "2026-11-16", esami: { Fisica: "2026-11-27" } });
+  assert.deepEqual(a, b);
+  assert.equal(a.fine, "2026-11-27");                    // arriva fino all'esame
+  assert.equal(pianoDaUniversita(null, exams, "2026-11-16"), null);
+});
+
+// ---- voci fissate a mano (trascinate) insieme ai prestiti fra materie
+test("una voce fissata non viene mai prestata: il prestito usa il giorno dopo della materia che presta", () => {
+  const conFissa = { ...calPrestito, "2026-11-17": [{ ...M("Analisi", "Lezione 1"), fisso: true }] };
+  const p = pianoStudio({ ...argsPrestito({ Fisica: "2026-11-21", Analisi: "2026-12-10" }), manuali: conFissa });
+  assert.deepEqual(testi(p, "2026-11-17"), ["Lezione 1"]);                   // resta dov'è stata messa
+  assert.deepEqual(p.concentrati?.[0].prestiti, [{ materia: "Analisi", giorni: 1 }]);
+  assert.ok(dove(p, "Fisica").filter(([k]) => k >= "2026-11-17").every(([k]) => k < "2026-11-21"));   // Fisica tutta prima dell'esame
+  assert.deepEqual(p.nonCiStanno, []);
+  const testiFuturi = Object.entries(p.giorni).filter(([k]) => k >= "2026-11-17").flatMap(([, vs]) => vs.filter((v) => v.tipo !== "lezione").map((v) => v.testo));
+  assert.equal(new Set(testiFuturi).size, testiFuturi.length);               // nessuna voce doppia
+});
+
+test("una voce fissata nel giorno di un'altra materia ci resta, e le altre trovano posto senza prestiti", () => {
+  const conFissa = { ...calPrestito, "2026-11-20": [], "2026-11-19": [M("Analisi", "Lezione 2"), { ...M("Fisica", "File 3"), fisso: true }] };
+  const p = pianoStudio({ ...argsPrestito({ Fisica: "2026-11-21", Analisi: "2026-12-10" }), manuali: conFissa });
+  assert.ok(testi(p, "2026-11-19").includes("File 3"));
+  assert.deepEqual(p.nonCiStanno, []);
+  assert.deepEqual(dove(p, "Fisica").filter(([k]) => k >= "2026-11-17").map(([, t]) => t).sort(), ["File 1", "File 2", "File 3"]);
+});
+
+test("una spunta data su uno schermo indietro non toglie quella già salvata altrove (1 dic 2026)", () => {
+  const voce = { tipo: "manuale", materia: "Fisica", testo: "File 06", manuale: true, stato: "da fare" };
+  const giaFatta = { unita: {}, altro: ["manuale|Fisica|2026-11-16|File 06"] };
+  assert.deepEqual(fattiDopoToggle(giaFatta, "2026-11-16", voce).altro, ["manuale|Fisica|2026-11-16|File 06"]);
+  assert.deepEqual(fattiDopoToggle({ unita: {}, altro: [] }, "2026-11-16", { ...voce, stato: "fatto" }).altro, []);
 });

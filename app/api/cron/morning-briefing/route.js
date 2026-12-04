@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
+import { cronAutorizzato } from "@/lib/cronAuth";
 import { readState, readAppointments } from "@/lib/store";
 import { getCalendarEvents } from "@/lib/calendar";
 import { sendPush } from "@/lib/push";
 import { getTodayKey, getDateKey } from "@/lib/date";
 import { readStreak } from "@/lib/streak";
 import { APP } from "@/lib/app";
+import { fasciaEffettiva } from "@/lib/rimanda";
+import { esamiDaAvvisare } from "@/lib/riepilogoSera";
+import { notifica } from "@/lib/notifica";
 
 // Il riepilogo mattutino — Jarvis che avvisa lui, invece di aspettare che
 // tu gli scriva. Chiamata da Vercel Cron (vercel.json), una volta al
@@ -16,12 +20,11 @@ export async function GET(request) {
   // variabili d'ambiente, questa rotta manderebbe un riepilogo vero (con
   // task e appuntamenti) a chiunque la chiami, senza nessun controllo —
   // meglio un 500 esplicito che una rotta pubblica per errore.
-  const authHeader = request.headers.get("authorization");
   if (!process.env.CRON_SECRET) {
     console.error("riepilogo mattutino: CRON_SECRET non impostata, rifiuto per sicurezza");
     return NextResponse.json({ error: "CRON_SECRET non configurata" }, { status: 500 });
   }
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!cronAutorizzato(request)) {
     return NextResponse.json({ error: "non autorizzato" }, { status: 401 });
   }
 
@@ -60,8 +63,11 @@ export async function GET(request) {
     .filter((e) => getDateKey(new Date(e.start)) === today)
     .sort((a, b) => a.start.localeCompare(b.start));
 
-  const todayTasks = state.tasks.filter((t) => !t.completedAt && t.fascia === "oggi");
-  const overdueTasks = state.tasks.filter((t) => !t.completedAt && t.fascia === "in-ritardo");
+  // la fascia vera: un task rimandato a oggi conta come di oggi (lib/rimanda.js)
+  const oggiKey = getTodayKey();
+  const conFascia = state.tasks.map((t) => ({ ...t, fascia: fasciaEffettiva(t, oggiKey) }));
+  const todayTasks = conFascia.filter((t) => !t.completedAt && t.fascia === "oggi");
+  const overdueTasks = conFascia.filter((t) => !t.completedAt && t.fascia === "in-ritardo");
   const weekGoalTasks = state.tasks.filter((t) => !t.completedAt && t.periodo === "settimana").slice(0, 5);
 
   const lines = [`☀️ Buongiorno, ${state.profile.name || ""}. Ecco la giornata:`];
@@ -141,8 +147,13 @@ export async function GET(request) {
   const briefingUrl = `${appUrl}/?screen=home`;
 
   const documentsToSend = todayEvents.reduce((n, e) => n + (e.documents || []).length, 0);
+  // gli esami fra 7 giorni e quelli di domani (4 dic 2026): un avviso a parte, oltre al riepilogo
+  const esami = esamiDaAvvisare(state.profile.university?.exams || [], today);
   if (prova) {
-    return NextResponse.json({ ok: true, prova: true, inviato: false, testo: lines.join("\n"), events: todayEvents.length, tasks: todayTasks.length, overdue: overdueTasks.length, allegati: documentsToSend });
+    return NextResponse.json({ ok: true, prova: true, inviato: false, testo: lines.join("\n"), events: todayEvents.length, tasks: todayTasks.length, overdue: overdueTasks.length, allegati: documentsToSend, esami: esami.map((e) => e.titolo) });
+  }
+  for (const e of esami) {
+    await notifica({ tipo: "esame", titolo: e.titolo, testo: e.testo, breve: e.titolo }).catch(() => {});
   }
 
   // I biglietti degli eventi di oggi (🎫 nel testo) sono già visibili

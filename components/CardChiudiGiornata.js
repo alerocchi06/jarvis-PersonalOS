@@ -4,6 +4,8 @@ import { useState } from "react";
 import { notifyCapture, useAutoRefresh } from "@/lib/useAutoRefresh";
 import { cachedFetch } from "@/lib/fetchCache";
 import { isHabitDone } from "@/lib/habits";
+import { avvisaNonSalvato } from "@/lib/avviso";
+import { bloccaTocchi } from "@/lib/toccoFantasma";
 
 export const MOODS = [
   { value: 1, emoji: "😞", label: "Pessima" },
@@ -105,6 +107,8 @@ export default function CardChiudiGiornata({ active = true }) {
   }
 
   async function completeTask(id) {
+  // la scheda sparisce e la successiva sale sotto il dito: un secondo tocco rapido non deve spuntare anche quella
+  bloccaTocchi();
     const previous = tasks;
     setTasks((prev) => prev.filter((t) => t.id !== id));
     try {
@@ -113,6 +117,7 @@ export default function CardChiudiGiornata({ active = true }) {
       notifyCapture();
     } catch {
       setTasks(previous);
+      avvisaNonSalvato("il task");
     }
   }
 
@@ -141,6 +146,7 @@ export default function CardChiudiGiornata({ active = true }) {
       if (!res?.ok) failedIds.push(id);
     }
     if (failedIds.length > 0) {
+      avvisaNonSalvato(failedIds.length === 1 ? "un task spostato" : `${failedIds.length} task spostati`);
       // Rimette in vista solo quelli che non sono davvero stati spostati —
       // senza, restavano "spariti" in locale anche se il server li aveva
       // rifiutati.
@@ -150,6 +156,8 @@ export default function CardChiudiGiornata({ active = true }) {
   }
 
   async function moveTomorrow(id) {
+  // anche qui la scheda sparisce sotto il dito
+  bloccaTocchi();
     const previous = tasks;
     setTasks((prev) => prev.filter((t) => t.id !== id));
     try {
@@ -162,6 +170,7 @@ export default function CardChiudiGiornata({ active = true }) {
       notifyCapture();
     } catch {
       setTasks(previous);
+      avvisaNonSalvato("il task");
     }
   }
 
@@ -175,8 +184,8 @@ export default function CardChiudiGiornata({ active = true }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mood: value }),
     }).then((res) => {
-      if (!res.ok) setMood(previous);
-    }).catch(() => setMood(previous));
+      if (!res.ok) { setMood(previous); avvisaNonSalvato("l'umore"); }
+    }).catch(() => { setMood(previous); avvisaNonSalvato("l'umore"); });
   }
 
   return (

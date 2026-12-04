@@ -1,0 +1,161 @@
+/* ==========================================================================
+   Home — ritocco estetico (restyling a reparti, 26 nov 2026). Sopra look-home.css e look-home-fase.css, con i token di
+   look-struttura.css. Solo dentro #screen-home: i riquadri (.rq) li usano anche Corpo e Soldi, che restano come sono
+   finché non tocca a loro. Il selettore con #screen-home pesa più delle regole di look-telefono e look-rifiniture,
+   quindi vince senza !important.
+
+   Cosa cambia e perché:
+   - Computer: i quattro riquadri passano da 5/3/2/2 colonne a 4/3/3/2 (schermo grande) o a due righe 7+5 / 6+6
+     (portatile, 1101–1360 px). Il terzo (di solito "Prossimo impegno") era largo 135–175 px: l'etichetta andava a capo
+     e il nome dell'impegno si troncava ("DISDIRE GEMINI…").
+   - Raggi: riquadri, meteo e casa pixel avevano 28, 24 e 18 px a seconda del file. Ora 24 sul computer e 20 sul
+     telefono, come le schede.
+   - Spazi: l'aria fra la frase in alto e i riquadri segue la scala (32 sul computer, 20 sul telefono: prima 30 e 14,
+     e sul telefono il riquadro arancione stava attaccato alla riga del focus).
+   - Etichette dei riquadri su una riga sola, alla misura della scala (14 px invece di 13,5).
+   - Telefono: solo il riquadro grande tiene un'altezza minima; gli altri sono alti quanto il loro contenuto, anche
+     nelle fasi del giorno in cui dicono poco.
+   - "Altro" accanto a "L'ho mangiato" era alto 28 px: ora l'area di tocco è 40, senza spostare niente.
+   - Il titolo del giro di stamattina in maiuscolo spaziato diventa un titolo normale, come gli altri.
+   - Secondo giro: "Niente da fare" centrato nel suo riquadro; le schede sotto la casa con gli stessi raggi e margini
+     dei riquadri; i pulsanti tondi delle intestazioni tutti uguali; sul telefono il selettore del calendario a tutta
+     larghezza.
+   - Terzo giro: frecce e "oggi" del calendario alla misura degli altri pulsanti tondi (erano 24 px); "+ nuova" e
+     "cambia" da 32 px; "Ultime 5" senza maiuscolo; "rimuovi squadra" più facile da toccare.
+   ========================================================================== */
+
+/* ---------- Testa ---------- */
+[data-look="nuovo"] #screen-home .home-testa { margin-bottom: var(--sp-8); }
+[data-look="nuovo"] #screen-home .home-meteo { border-radius: var(--r-xl); }
+
+/* ---------- Riquadri ---------- */
+[data-look="nuovo"] #screen-home .rq-griglia { gap: var(--sp-4); margin-bottom: var(--sp-10); }
+[data-look="nuovo"] #screen-home .rq {
+  padding: var(--sp-6); border-radius: var(--r-xl);
+  transition: transform var(--dur-media) var(--ease), box-shadow var(--dur-media) var(--ease);
+}
+[data-look="nuovo"] #screen-home .rq-et {
+  font-size: var(--fs-lg); white-space: nowrap; max-width: 100%; overflow: hidden;
+}
+
+/* computer con schermo medio (portatile da 13"): quattro in fila verrebbero larghi 135–210 px, quindi due righe bilanciate */
+@media (min-width: 1101px) and (max-width: 1360px) {
+  [data-look="nuovo"] #screen-home .rq-largo { grid-column: span 7; }
+  [data-look="nuovo"] #screen-home .rq-task { grid-column: span 5; }
+  [data-look="nuovo"] #screen-home .rq-studio, [data-look="nuovo"] #screen-home .rq-corpo { grid-column: span 6; min-height: 0; }
+}
+@media (min-width: 1361px) {
+  [data-look="nuovo"] #screen-home .rq-largo { grid-column: span 4; }
+  [data-look="nuovo"] #screen-home .rq-task { grid-column: span 3; }
+  [data-look="nuovo"] #screen-home .rq-studio { grid-column: span 3; }
+  [data-look="nuovo"] #screen-home .rq-corpo { grid-column: span 2; }
+  /* il pasto nel riquadro grande, ora un po' più stretto: stesso carattere, un gradino più piccolo */
+  [data-look="nuovo"] #screen-home .rq-largo .rq-pasto-testo { font-size: clamp(22px, 1.9vw, 28px); }
+}
+
+/* "Da fare oggi" vuoto: la frase sta a metà del riquadro, non appoggiata in fondo sotto un vuoto */
+[data-look="nuovo"] #screen-home .rq-niente .rq-vuoto { margin-block: auto; color: var(--text-dim); }
+
+/* "Altro" accanto al pulsante del pasto: area di tocco da 40 px, l'impaginazione non si muove */
+[data-look="nuovo"] #screen-home .rq-altri { display: inline-flex; align-items: center; min-height: 40px; margin-block: -6px; }
+
+/* ---------- La casa pixel ---------- */
+[data-look="nuovo"] #screen-home .home-casa .casa-canvas,
+[data-look="nuovo"] #screen-home .casa-attesa { border-radius: var(--r-xl); }
+
+/* ---------- Il giro di stamattina: titolo normale, non MAIUSCOLO SPAZIATO ---------- */
+[data-look="nuovo"] #screen-home .giro { border-radius: var(--r-xl); padding: var(--sp-4) var(--sp-5); }
+[data-look="nuovo"] #screen-home .giro-titolo {
+  margin: 0 0 var(--sp-2); text-transform: none; letter-spacing: -0.01em;
+  font-family: var(--font-display); font-size: var(--fs-xl); font-weight: var(--fw-titolo); color: var(--accent-text);
+}
+
+/* ---------- Le schede sotto la casa (giornata, calendario, abitudini, sport, F1) ----------
+   Solo Jarvis: calendario e giornata stanno anche nella Home di Profilo2 e Profilo3, che non si tocca. */
+:root[data-app="jarvis"][data-look="nuovo"] #screen-home .home-sotto > .card { border-radius: var(--r-xl); padding: var(--sp-6); }
+
+/* i pulsanti tondi nelle intestazioni ("+", la foto di un invito) tutti uguali: prima "+" 40 px e la foto 26 px */
+:root[data-app="jarvis"][data-look="nuovo"] #screen-home .daily-planner-add-btn,
+:root[data-app="jarvis"][data-look="nuovo"] #screen-home #card-calendario .cal-add-btn,
+:root[data-app="jarvis"][data-look="nuovo"] #screen-home #card-calendario .cal-scan-btn {
+  width: 36px; height: 36px; min-width: 36px; border-radius: 50%; font-size: var(--fs-xl);
+}
+:root[data-app="jarvis"][data-look="nuovo"] #screen-home #card-calendario .cal-scan-btn svg { width: 16px; height: 16px; }
+@media (pointer: coarse) {
+  :root[data-app="jarvis"][data-look="nuovo"] #screen-home .daily-planner-add-btn,
+  :root[data-app="jarvis"][data-look="nuovo"] #screen-home #card-calendario .cal-add-btn,
+  :root[data-app="jarvis"][data-look="nuovo"] #screen-home #card-calendario .cal-scan-btn { width: 40px; height: 40px; min-width: 40px; }
+}
+
+/* Terzo giro: i comandi piccoli delle schede sulla stessa misura dei pulsanti tondi */
+@media (pointer: fine) {
+  /* frecce e "oggi" del calendario: erano cerchi da 24 px accanto a "+" e alla foto da 36 */
+  :root[data-app="jarvis"][data-look="nuovo"] #screen-home #card-calendario .week-nav button { min-width: 36px; height: 36px; font-size: var(--fs-lg); }
+  :root[data-app="jarvis"][data-look="nuovo"] #screen-home #card-calendario .week-nav .week-nav-today { padding: 0 var(--sp-3); font-size: var(--fs-md); }
+}
+/* "+ nuova" (abitudini) e "cambia" (sport, F1): pillole da 32 px invece di 28, testo un gradino più grande */
+:root[data-app="jarvis"][data-look="nuovo"] #screen-home .home-sotto .card-head .refresh-btn,
+:root[data-app="jarvis"][data-look="nuovo"] #screen-home .home-sotto .card-head .goal-add-toggle {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--sp-3); font-size: var(--fs-md);
+}
+/* "Ultime 5" della squadra: etichetta in minuscolo normale, come in tutta l'app */
+:root[data-app="jarvis"][data-look="nuovo"] #screen-home #card-sport .sport-form-label {
+  text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); font-weight: var(--fw-forte); color: var(--text-faint);
+}
+/* "rimuovi squadra": resta discreto, ma alto 32 px da toccare */
+:root[data-app="jarvis"][data-look="nuovo"] #screen-home #card-sport .sport-remove-link { display: inline-flex; align-items: center; min-height: 32px; font-size: var(--fs-sm); }
+
+/* ---------- Telefono ---------- */
+@media (max-width: 640px) {
+  /* Settimana / Mese / Da fare a tutta larghezza: prima si fermava a tre quarti della scheda */
+  :root[data-app="jarvis"][data-look="nuovo"] #screen-home #card-calendario .cal-view-switch { flex: 1; }
+  :root[data-app="jarvis"][data-look="nuovo"] #screen-home .home-sotto > .card { border-radius: var(--r-lg); padding: var(--sp-5); }
+  [data-look="nuovo"] #screen-home .home-testa { margin-bottom: var(--sp-5); }
+  [data-look="nuovo"] #screen-home .rq-griglia { gap: var(--sp-3); margin-bottom: var(--sp-8); }
+  [data-look="nuovo"] #screen-home .rq { padding: var(--sp-5); border-radius: var(--r-lg); }
+  /* solo il riquadro grande ha un'altezza minima: gli altri sono alti quanto ciò che dicono */
+  [data-look="nuovo"] #screen-home .rq:not(.rq-largo) { min-height: 0; }
+  [data-look="nuovo"] #screen-home .home-casa .casa-canvas,
+  [data-look="nuovo"] #screen-home .casa-attesa { border-radius: var(--r-lg); }
+}
+
+/* Conto alla rovescia (dic 2026, idea 36) nel riquadro Prossimo impegno: una riga per traguardo, corta */
+[data-look="nuovo"] .rq .rq-conti { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+[data-look="nuovo"] .rq .rq-conto { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-look="nuovo"] .rq .rq-conto b { color: var(--text); font-weight: 650; }
+
+
+/* Sotto la casa (dic 2026): la nota e i due tasti, foto e musica a 8 bit */
+.home-casa-piede { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.home-casa-piede .home-casa-nota { flex: 1; min-width: 0; }
+.home-casa-tasti { display: flex; gap: 6px; flex-shrink: 0; }
+.home-casa-tasto { min-width: 40px; min-height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text); font-size: 18px; cursor: pointer; }
+.home-casa-tasto.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--bg-sunken)); }
+
+[data-look="nuovo"] .home-notizie-griglia { row-gap: 12px; }
+
+/* Notizie in Home, una riga sola (5 dic 2026, components/CardNotizieHome.js): i titoli passano uno alla volta */
+[data-look="nuovo"] .home-notizie-griglia { margin-top: var(--sp-4, 16px); }
+[data-look="nuovo"] .home-notizie-riga { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; min-height: 52px; }
+[data-look="nuovo"] .home-notizie-riga .hnr-icona { font-size: 18px; flex-shrink: 0; }
+[data-look="nuovo"] .home-notizie-riga .hnr-titolo { flex: 1; min-width: 0; color: var(--text); text-decoration: none; font-size: 15px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: hnr-entra 0.35s ease; }
+[data-look="nuovo"] .home-notizie-riga .hnr-et { margin-right: 6px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-text, var(--accent)); }
+[data-look="nuovo"] .home-notizie-riga .hnr-tutte { flex-shrink: 0; min-height: 40px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--text-dim); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+@keyframes hnr-entra { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { [data-look="nuovo"] .home-notizie-riga .hnr-titolo { animation: none; } }
+/* lo stile generale dei riquadri della Home (colonna, centrato, alto) vinceva: qui la riga resta una riga */
+[data-look="nuovo"] #screen-home .card.home-notizie-riga { flex-direction: row; align-items: center; justify-content: flex-start; text-align: left; min-height: 52px; height: auto; padding: 6px 6px 6px 14px; gap: 10px; }
+/* la foto della notizia nella riga (5 dic 2026): un'anteprima 72×54, arrotondata, che sfuma quando cambia notizia */
+[data-look="nuovo"] #screen-home .card.home-notizie-riga { min-height: 66px; padding: 6px 6px 6px 6px; }
+[data-look="nuovo"] .home-notizie-riga .hnr-foto { width: 72px; height: 54px; flex-shrink: 0; object-fit: cover; border-radius: 10px; background: var(--bg-sunken); animation: hnr-entra 0.35s ease; }
+[data-look="nuovo"] .home-notizie-riga .hnr-icona { width: 72px; text-align: center; font-size: 22px; }
+[data-look="nuovo"] .home-notizie-riga .hnr-titolo { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; font-size: 14.5px; }
+
+/* Leggibilità misurata (dic 2026, npm run qualita): testi "spenti" di proposito ma sotto 4,5:1 — restano secondari, ma si leggono */
+[data-look="nuovo"] .rq-largo .rq-conto b { color: inherit; }                                   /* "tra 3 g" sul riquadro colorato: era 3,2:1 */
+[data-look="nuovo"] .bar-row.done { opacity: 0.88; }                                              /* impegni passati e cose fatte: erano 3,5:1 */
+[data-look="nuovo"] .bar-row.done .bar-row-title { color: var(--text-dim); }
+[data-look="nuovo"] #card-daily-planner .daily-planner-gap { opacity: 0.9; color: var(--text-dim); }   /* "13:30–14:00 libero": era 2,5:1 */
+[data-look="nuovo"] #card-calendario .week-nav-today.is-current { opacity: 0.85; }               /* "oggi" quando sei già su oggi: era 2,1:1 */
+[data-look="nuovo"] #card-calendario .event-attach { opacity: 0.88; color: var(--text-dim); }      /* la graffetta: era 1,8:1 */

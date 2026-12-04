@@ -154,7 +154,7 @@
   font-weight: 700; color: var(--ink); font-size: var(--fs-xl);
   flex-shrink: 0;
 }
-/* op-name porta ora il saluto vero e proprio ("Buonanotte, l'utente") —
+/* op-name porta ora il saluto vero e proprio ("Buonanotte, Mario") —
    prima era solo il nome, la dimensione sale a fare da titolo della scheda. */
 #card-welcome .op-name { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
 /* Il bottone "leggi ad alta voce" (lib/speech.js) — accanto al saluto,

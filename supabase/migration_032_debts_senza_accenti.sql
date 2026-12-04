@@ -1,5 +1,5 @@
 -- Nomi persona nei debiti senza distinzione di accenti e maiuscole:
--- "Anna", "Anna" e "anna" sono la stessa persona. La chiave
+-- "Niccolò", "Niccolo" e "niccolò" sono la stessa persona. La chiave
 -- persona_key era lower(persona) (migration 006): bastava un accento
 -- diverso — dettato a voce, o scritto da un altro Jarvis collegato — per
 -- aprire un secondo conto e spezzare il saldo in due.

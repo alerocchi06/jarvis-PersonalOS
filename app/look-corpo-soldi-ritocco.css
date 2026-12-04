@@ -1,0 +1,63 @@
+/* ==========================================================================
+   Corpo e Soldi — ritocco estetico (restyling a reparti, 26 nov 2026), con i token di look-struttura.css.
+   Vale per tutte e tre le app: solo la Home è diversa fra Jarvis, Profilo2 e Profilo3, queste pagine sono le stesse.
+   I selettori partono da #screen-corpo / #screen-finanze: pesano più delle regole dei file del reparto
+   (look-corpo*.css, look-soldi.css, look-palestra.css) e vincono senza !important.
+
+   Cosa cambia e perché:
+   - Riquadri (Corpo → Oggi, Soldi → Patrimonio) e schede con gli stessi raggi e margini della Home: prima 28/22 px
+     sul computer e 24/18 sul telefono, con schede da 18, 20 e 22 px a seconda della vista.
+   - Titoli: due soli livelli. Il titolo di una vista o di una sezione ("Spese", "Mercati", "Sonno", "Andamenti",
+     "Allenamenti") 22 px; il titolo di una scheda resta 17 px. Prima erano 24/800, 20/750 e 17/650 a seconda della vista.
+   - Etichette in minuscolo normale: "QUESTA SETTIMANA" e "IL TUO RECORD" (Palestra), "RESOCONTO" (Spese).
+   - Comandi piccoli alla misura della Home: "+ nuova", "Modifica", "+ Debito o credito", "Riepilogo" da 28 a 32 px;
+     la fotocamera delle spese da 28 a 32; la ✕ degli obiettivi da 24 a 32; "Mostra lo storico" era alto 18 px.
+   ========================================================================== */
+
+/* ---------- Riquadri e schede ---------- */
+[data-look="nuovo"] :is(#screen-corpo, #screen-finanze) .rq {
+  padding: var(--sp-6); border-radius: var(--r-xl);
+  transition: transform var(--dur-media) var(--ease), box-shadow var(--dur-media) var(--ease);
+}
+[data-look="nuovo"] :is(#screen-corpo, #screen-finanze) .card { border-radius: var(--r-xl); }
+[data-look="nuovo"] :is(#screen-corpo, #screen-finanze) .rq-et { font-size: var(--fs-lg); white-space: nowrap; max-width: 100%; overflow: hidden; }
+
+/* ---------- Titoli: vista/sezione 22 px, scheda 17 px ---------- */
+[data-look="nuovo"] #screen-finanze #card-spese > .card-head:first-child .card-title,
+[data-look="nuovo"] #screen-finanze #card-mercati > .card-head .card-title,
+[data-look="nuovo"] #screen-finanze #card-banca > .card-head .card-title,
+[data-look="nuovo"] #screen-finanze .bank-movimenti-h,
+[data-look="nuovo"] #screen-corpo #card-sonno .card-title,
+[data-look="nuovo"] #screen-corpo #card-watch .card-title,
+[data-look="nuovo"] #screen-corpo .corpo-sez-h,
+[data-look="nuovo"] #screen-corpo .pal2-h {
+  font-family: var(--font-display); font-size: var(--fs-3xl); font-weight: var(--fw-titolo);
+  letter-spacing: -0.02em; line-height: var(--lh-stretto);
+}
+
+/* ---------- Etichette in minuscolo normale ---------- */
+[data-look="nuovo"] #screen-corpo .pal2-et {
+  text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); font-weight: var(--fw-forte); color: var(--text-faint);
+}
+[data-look="nuovo"] #screen-finanze #card-spese .expense-report-only-tag {
+  text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); font-weight: var(--fw-medio);
+}
+/* nel codice è scritto "resoconto": la maiuscola iniziale la mette lo stile, come un'etichetta normale */
+[data-look="nuovo"] #screen-finanze #card-spese .expense-report-only-tag::first-letter { text-transform: uppercase; }
+
+/* ---------- Comandi piccoli ---------- */
+[data-look="nuovo"] :is(#screen-corpo, #screen-finanze) .card-head .refresh-btn,
+[data-look="nuovo"] :is(#screen-corpo, #screen-finanze) .card-head .goal-add-toggle {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--sp-3); font-size: var(--fs-md);
+}
+[data-look="nuovo"] :is(#screen-corpo, #screen-finanze) .scan-btn { width: 32px; height: 32px; }
+[data-look="nuovo"] #screen-finanze .goal-remove { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; }
+/* "Mostra lo storico": resta una riga di testo, ma l'area di tocco è 40 px */
+[data-look="nuovo"] #screen-finanze .hist-toggle { display: flex; align-items: center; justify-content: center; min-height: 40px; margin-top: var(--sp-1); }
+
+/* ---------- Telefono ---------- */
+@media (max-width: 640px) {
+  [data-look="nuovo"] :is(#screen-corpo, #screen-finanze) .rq { padding: var(--sp-5); border-radius: var(--r-lg); }
+  [data-look="nuovo"] :is(#screen-corpo, #screen-finanze) .card { border-radius: var(--r-lg); }
+  [data-look="nuovo"] :is(#screen-corpo, #screen-finanze) .corpo-riquadri { gap: var(--sp-3); }
+}

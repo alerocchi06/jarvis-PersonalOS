@@ -8,8 +8,12 @@ import { isHabitDone } from "@/lib/habits";
 import { fileToCompressedImage } from "@/lib/clientImage";
 import { useDailyRainForecast } from "@/lib/useWeather";
 import { IconCalendar, IconCamera } from "./icons";
+import { avvisaNonSalvato } from "@/lib/avviso";
 import Ico from "./Ico";
+import TraTappe from "./TraTappe";
+import { coppieDaControllare } from "@/lib/tragitto";
 import { useSportEvents } from "@/lib/useSportEvents";
+import { useDueTocchi } from "@/lib/dueTocchi";
 
 // "AAAA-MM-GG" nel fuso del dispositivo — stessa forma delle chiavi che
 // arrivano da Open-Meteo (useDailyRainForecast), per poter incrociare un
@@ -199,6 +203,7 @@ export default function CardCalendario({ active }) {
       loadEvents();
     } catch {
       setInviteError("Non sono riuscito a salvare l'appuntamento");
+      avvisaNonSalvato("l'appuntamento");
     } finally {
       setSavingInvite(false);
     }
@@ -206,12 +211,15 @@ export default function CardCalendario({ active }) {
 
   // Solo gli appuntamenti aggiunti tramite cattura hanno un id (Parte
   // appointments) — quelli iCal restano di sola lettura, niente pulsante.
+  const dueTocchi = useDueTocchi();   // conferma a due tocchi (lib/dueTocchi.js), al posto di window.confirm
   async function handleDelete(id, title, e) {
     e.stopPropagation();
-    if (!window.confirm(`Eliminare «${title}»?`)) return;
-    const res = await fetch(`/api/appointments/${id}`, { method: "DELETE" });
-    if (!res.ok) {
-      window.alert("Non sono riuscito a eliminarlo — riprova.");
+    if (!dueTocchi.chiedi(`app-${id}`)) return;
+    // Senza rete fetch lancia: prima l'errore restava nascosto. L'appuntamento non viene tolto prima della risposta, quindi se il
+    // server rifiuta resta lì com'era.
+    const res = await fetch(`/api/appointments/${id}`, { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) {
+      avvisaNonSalvato("l'eliminazione dell'appuntamento");
       return;
     }
     notifyCapture();
@@ -254,9 +262,11 @@ export default function CardCalendario({ active }) {
         setTimeout(() => setAttachState({ id: null, status: null }), 2000);
       } catch {
         setAttachState({ id, status: "error" });
+        avvisaNonSalvato("il biglietto");
         setTimeout(() => setAttachState({ id: null, status: null }), 3000);
       }
     };
+    reader.onerror = () => setAttachState({ id, status: "error" });
     reader.readAsDataURL(file);
   }
 
@@ -352,6 +362,8 @@ export default function CardCalendario({ active }) {
         })
     : [];
 
+  // il tempo di viaggio fra impegni consecutivi in posti diversi (idea 33): la riga va sopra l'impegno d'arrivo
+  const tappe = new Map(coppieDaControllare(dayEvents).map((c) => [c.dopo, c]));
   const items = isTodaySelected
     ? [...dayEvents, ...pendingTimedHabits, { kind: "marker", sortKey: today.toISOString() }].sort((a, b) =>
         a.sortKey.localeCompare(b.sortKey)
@@ -404,6 +416,10 @@ export default function CardCalendario({ active }) {
   // "tutto il giorno" (vacanza, scadenza) tinge l'intera cella del mese,
   // non solo un puntino — si vede a colpo d'occhio senza aprire il giorno.
   const allDayDateSet = new Set(allEvents.filter((e) => e.allDay).map((e) => new Date(e.start).toDateString()));
+  // Sovrapposizioni in evidenza (dic 2026, idea 34): i giorni con due impegni alla stessa ora hanno il puntino rosso nel mese.
+  const perGiorno = new Map();
+  for (const e of allEvents) { const k = new Date(e.start).toDateString(); if (!perGiorno.has(k)) perGiorno.set(k, []); perGiorno.get(k).push(e); }
+  const conflictDateSet = new Set([...perGiorno].filter(([, evs]) => evs.some((e) => hasConflict(e, evs))).map(([k]) => k));
 
   return (
     <div className="card c5" id="card-calendario">
@@ -570,6 +586,7 @@ export default function CardCalendario({ active }) {
             const inMonth = d.getMonth() === monthDate.getMonth();
             const hasEvents = eventDateSet.has(d.toDateString());
             const hasAllDay = allDayDateSet.has(d.toDateString());
+            const hasConflitto = conflictDateSet.has(d.toDateString());
             return (
               <div
                 key={i}
@@ -577,7 +594,7 @@ export default function CardCalendario({ active }) {
                 onClick={() => handleSelectFromMonth(d, today)}
               >
                 <span className="month-cell-num">{d.getDate()}</span>
-                {hasEvents && <span className="month-cell-dot" />}
+                {hasEvents && <span className={`month-cell-dot${hasConflitto ? " conflitto" : ""}`} title={hasConflitto ? "Due impegni alla stessa ora" : undefined} />}
               </div>
             );
           })}
@@ -611,9 +628,10 @@ export default function CardCalendario({ active }) {
             <div key={dayKey} className="todo-day-group">
               <div className="todo-day-label">{dayKey}</div>
               {evs.map((e, i) => (
-                <div className="event" key={i}>
+                <div className={`event${hasConflict(e, evs) ? " conflitto" : ""}`} key={i}>
                   <span className={`etime${e.allDay ? " allday" : ""}`} title={e.allDay ? "Tutto il giorno" : undefined}>{eventTime(e)}</span>
                   <span className="ecal">
+                    {hasConflict(e, evs) && <span className="econflict" title="Si sovrappone a un altro impegno">⚠</span>}
                     {titoloBreve(e.title)}
                     {e.outdoor && rainForecast?.[localDateKey(e.start)] >= 50 && (
                       <span className="eumbrella" title={`Pioggia prevista (${rainForecast[localDateKey(e.start)]}%) — porta l'ombrello`}><Ico name="umbrella" emoji="☔" /></span>
@@ -661,7 +679,8 @@ export default function CardCalendario({ active }) {
               <span className="ecal">↻ {item.name}<span className="ecal-source">Abitudine</span></span>
             </div>
           ) : (
-            <div className="event" key={i}>
+            <div className={`event${hasConflict(item, dayEvents) ? " conflitto" : ""}${tappe.has(item) ? " con-tappa" : ""}`} key={i}>
+              {tappe.has(item) && <TraTappe da={tappe.get(item).da} a={tappe.get(item).a} minuti={tappe.get(item).minuti} />}
               <span className={`etime${item.allDay ? " allday" : ""}`} title={item.allDay ? "Tutto il giorno" : undefined}>
                 {eventTime(item)}
               </span>
@@ -706,7 +725,7 @@ export default function CardCalendario({ active }) {
                       ? "⚠️"
                       : "📎"}
                   </span>
-                  <button type="button" className="event-remove" onClick={(e) => handleDelete(item.id, item.title, e)} aria-label="Elimina appuntamento" title="Elimina appuntamento">✕</button>
+                  <button type="button" className={`event-remove${dueTocchi.armato === `app-${item.id}` ? " in-conferma" : ""}`} onClick={(e) => handleDelete(item.id, item.title, e)} aria-label={dueTocchi.armato === `app-${item.id}` ? "Tocca di nuovo per eliminare" : "Elimina appuntamento"} title="Elimina appuntamento">{dueTocchi.armato === `app-${item.id}` ? "Elimina?" : "✕"}</button>
                 </>
               )}
             </div>

@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { cachedFetch } from "@/lib/fetchCache";
 import { notifyCapture } from "@/lib/useAutoRefresh";
+import { salvaCampoProfilo } from "@/lib/profiloSalva";
+import { unisciElenco } from "@/lib/unisciElenco";
+import { avvisaNonSalvato } from "@/lib/avviso";
 
 // Libri in lettura o da leggere — un dominio nuovo, non sovrapposto a
 // Memoria (note/idee) né a Obiettivi (traguardi, non un elenco). I dati
@@ -128,18 +131,13 @@ export default function CardLetture({ active }) {
     const previous = books;
     setBooks(next);
     try {
-      const res = await fetch("/api/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reading: next }),
-      });
-      // fetch non lancia su un 4xx/5xx: senza questo controllo un
-      // salvataggio rifiutato dal server restava comunque "fatto" in
-      // locale, senza rollback né segnalazione.
-      if (!res.ok) throw new Error("fallito");
+      // solo le differenze (libri tolti, cambiati, nuovi) sopra l'elenco appena riletto (lib/unisciElenco.js): un libro aggiornato
+      // da un altro dispositivo non si perde
+      setBooks(await salvaCampoProfilo("reading", (freschi) => unisciElenco(previous, next, Array.isArray(freschi) ? freschi : [])));
       notifyCapture();
     } catch {
       setBooks(previous);
+      avvisaNonSalvato("il libro");
     }
   }
 

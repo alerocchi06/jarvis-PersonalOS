@@ -14,7 +14,7 @@ async function scarica({ url, fonte, filtro, max = 12 }) {
 export async function GET() {
   const sezioni = await Promise.all(SEZIONI.map(async (s) => {
     const esiti = await Promise.allSettled(s.feed.map((f) => scarica(f)));
-    // un elenco per argomento (la tua squadra, F1, Mercati...): ognuno è una rubrica; per le altre sezioni uno solo
+    // un elenco per argomento (Inter, F1, Mercati...): ognuno è una rubrica; per le altre sezioni uno solo
     const rubriche = new Map();
     esiti.forEach((e, i) => {
       const tema = s.feed[i].tema || "";

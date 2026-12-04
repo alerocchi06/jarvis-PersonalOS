@@ -178,7 +178,6 @@
    dissolvenza — l'occhio capisce "sono andato a destra" senza pensarci. */
 @keyframes slide-from-right { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @keyframes slide-from-left { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
-.home-section[hidden] { display: none; }
 /* Le schede della sezione entrano una dopo l'altra (50ms di scarto),
    non tutte in blocco: la stessa scivolata del contenitore, ripetuta
    sulle singole schede con un ritardo crescente. */

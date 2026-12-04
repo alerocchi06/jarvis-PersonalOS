@@ -70,7 +70,7 @@ function Pagina({ voci }) {
   );
 }
 
-// Gli interessi: una rubrica per argomento (la tua squadra, F1, Mercati...)
+// Gli interessi: una rubrica per argomento (Inter, F1, Mercati...)
 function Rubriche({ voci }) {
   const temi = [...new Set(voci.map((v) => v.tema || ""))];
   return temi.map((t) => {

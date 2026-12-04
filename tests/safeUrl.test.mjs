@@ -7,12 +7,12 @@ import { normalizePeerUrl } from "../lib/safeUrl.js";
 // metadati del cloud.
 
 test("un https pubblico viene ridotto alla sua origine", () => {
-  assert.equal(normalizePeerUrl("https://example.com/qualsiasi/percorso?x=1"), "https://example.com");
-  assert.equal(normalizePeerUrl("  https://example.com  "), "https://example.com");
+  assert.equal(normalizePeerUrl("https://profilo2.vercel.app/qualsiasi/percorso?x=1"), "https://profilo2.vercel.app");
+  assert.equal(normalizePeerUrl("  https://profilo2.vercel.app  "), "https://profilo2.vercel.app");
 });
 
 test("http semplice è rifiutato", () => {
-  assert.equal(normalizePeerUrl("http://example.com"), null);
+  assert.equal(normalizePeerUrl("http://profilo2.vercel.app"), null);
 });
 
 test("localhost e nomi interni sono rifiutati", () => {
@@ -33,7 +33,7 @@ test("un IP pubblico e il limite 172.32 passano", () => {
 });
 
 test("credenziali nell'URL e IPv6 letterale sono rifiutati", () => {
-  assert.equal(normalizePeerUrl("https://utente:password@example.com"), null);
+  assert.equal(normalizePeerUrl("https://utente:password@profilo2.vercel.app"), null);
   assert.equal(normalizePeerUrl("https://[::1]"), null);
 });
 

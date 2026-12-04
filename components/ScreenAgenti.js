@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { fraseAgenti } from "@/lib/agentiFrase";
+import { avvisaNonSalvato } from "@/lib/avviso";
 
 // Chi risponde alle tue domande e cosa fa ognuno: una scheda per agente
 // (cosa fa, dove gira, quanto ha lavorato negli ultimi 30 giorni) e sotto le
@@ -37,8 +38,11 @@ export default function ScreenAgenti({ active }) {
   useEffect(() => { if (active) load(); }, [active]);
 
   async function togli(id) {
+    const prima = missioni;
     setMissioni((l) => l.filter((m) => m.id !== id));
-    await fetch("/api/missioni", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => {});
+    // cancellazione rifiutata: la missione ricompare (è ancora salvata) e si dice
+    const r = await fetch("/api/missioni", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => null);
+    if (!r?.ok) { setMissioni(prima); avvisaNonSalvato("la cancellazione della missione"); }
   }
 
   const byId = Object.fromEntries((data?.agents || []).map((a) => [a.id, a]));

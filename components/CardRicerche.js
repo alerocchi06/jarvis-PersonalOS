@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { avanzamento, azioniPronte } from "@/lib/ricercaApprofondita";
 import { IconSearch } from "./icons";
 import { APP } from "@/lib/app";
+import { togliIncarico } from "@/lib/togliIncarico";
 
-// La ricerca approfondita (nov 2026): descrivi una pratica ("trovare un dentista vicino al centro con posto questa
+// La ricerca approfondita (nov 2026): descrivi una pratica ("trovare un dentista vicino al Centrale con posto questa
 // settimana"), Jarvis prepara un piano di domande, le cerca sul web una alla volta e alla fine ti dà un rapporto con i
 // contatti pronti (chiama, apri il sito, scrivi). Cerca e riassume: NON invia, NON prenota e NON paga niente da solo.
 // Dopo che la avvii tu, va avanti da sola anche a pagina chiusa: il database (Supabase, pg_cron) dà un colpetto a /api/cron/ricerche
@@ -56,8 +57,9 @@ export default function CardRicerche({ active }) {
   }
 
   async function togli(id) {
+    const prima = lista;
     setLista((l) => (l || []).filter((x) => x.id !== id));
-    await fetch(`/api/assignments/${id}`, { method: "DELETE" }).catch(() => {});
+    await togliIncarico(id, () => setLista(prima), "la ricerca tolta");
   }
 
   return (
@@ -66,7 +68,7 @@ export default function CardRicerche({ active }) {
       <div className="settings-note"><span className="settings-note-body">Per una pratica o una scelta che richiede più ricerche: {APP.nome} fa un piano di domande, le cerca sul web una alla volta e ti lascia un rapporto con i contatti pronti. Non invia, non prenota e non paga niente da solo. Una volta avviata va avanti anche se chiudi la pagina. Ogni passo è una ricerca web, di solito gratuita (solo se non risponde costa pochi centesimi).</span></div>
 
       <form className="ric-form" onSubmit={avvia}>
-        <input type="text" value={obiettivo} maxLength={240} placeholder="es. trovare un dentista vicino al centro con posto questa settimana" onChange={(e) => setObiettivo(e.target.value)} disabled={stato.avvio} />
+        <input type="text" value={obiettivo} maxLength={240} placeholder="es. trovare un dentista vicino al Centrale con posto questa settimana" onChange={(e) => setObiettivo(e.target.value)} disabled={stato.avvio} />
         <button type="submit" disabled={stato.avvio || obiettivo.trim().length < 8}>{stato.avvio ? "Preparo il piano…" : "Avvia la ricerca"}</button>
       </form>
       {stato.errore && <span className="ric-errore">{stato.errore}</span>}

@@ -529,3 +529,14 @@
 #card-salute .health-table-wrap table { min-width: 560px; }
 #card-salute .health-meal-row td { color: var(--text-faint); font-size: 11.5px; background: var(--bg-sunken); }
 
+
+/* Sovrapposizioni in evidenza (dic 2026, idea 34): due impegni alla stessa ora si vedono subito in rosso — l'ora, il ⚠ e,
+   nella vista Mese, il puntino del giorno. Solo un segno: niente notifiche, niente spostamenti automatici. */
+#card-calendario .event.conflitto .etime { color: var(--red); font-weight: 700; }
+#card-calendario .econflict { color: var(--red); margin-right: 4px; }
+#card-calendario .month-cell-dot.conflitto { background: var(--red); }
+
+/* Il tempo di viaggio fra due impegni (dic 2026, idea 33, components/TraTappe.js): una riga sopra l'impegno d'arrivo */
+#card-calendario .event.con-tappa { flex-wrap: wrap; }
+#card-calendario .tra-tappe { flex: 0 0 100%; order: -1; font-size: var(--fs-xs); color: var(--text-dim); padding: 0 0 4px; }
+#card-calendario .tra-tappe.stretto { color: var(--red); font-weight: 650; }

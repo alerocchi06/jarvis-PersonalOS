@@ -7,13 +7,21 @@
     "build": "next build",
     "start": "next start",
     "test": "node --no-warnings --test tests/*.test.mjs",
-    "e2e": "node e2e/run.mjs"
+    "e2e": "node e2e/run.mjs",
+    "dev:prova": "USER_ID=prova NEXT_DIST_DIR=.next-prova next dev -p 3005",
+    "prova:dati": "node scripts/prova-dati.mjs",
+    "migrazione": "node scripts/migrazione.mjs",
+    "stili-doppi": "node scripts/stili-doppi.mjs",
+    "e2e:prova": "node e2e/prova.mjs",
+    "qualita": "node e2e/qualita.mjs",
+    "velocita": "node e2e/velocita.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.122.0",
     "@honcho-ai/sdk": "^2.5.1",
     "@sparticuz/chromium-min": "^149.0.0",
     "@supabase/supabase-js": "^2.112.4",
+    "@vercel/speed-insights": "^2.1.0",
     "exceljs": "^4.4.0",
     "ical.js": "^2.2.1",
     "imapflow": "^2.11.0",
@@ -36,7 +44,5 @@
   },
   "devDependencies": {
     "playwright-core": "^1.63.0"
-  },
-  "license": "Apache-2.0",
-  "description": "Personal life dashboard with an assistant that knows your data (Next.js + Supabase)"
+  }
 }

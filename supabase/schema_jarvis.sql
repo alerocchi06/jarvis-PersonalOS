@@ -20,8 +20,8 @@ create extension if not exists unaccent;
 -- Funzioni di utilità
 -- ----------------------------------------------------------------------------
 
--- Minuscolo, senza accenti, senza spazi ai bordi: "Anna", "Anna" e
--- " anna " sono la stessa persona. IMMUTABLE perché usata in colonne
+-- Minuscolo, senza accenti, senza spazi ai bordi: "Niccolò", "Niccolo" e
+-- " niccolò " sono la stessa persona. IMMUTABLE perché usata in colonne
 -- generate (unaccent da sola non lo è, ma con il dizionario fisso lo è in
 -- pratica). La stessa piegatura la fa lib/store.js (foldName).
 create or replace function fold_name(t text) returns text

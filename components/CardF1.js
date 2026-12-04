@@ -69,7 +69,8 @@ function fraQuando(iso) {
   if (min <= 0) return "in corso";
   if (min < 60) return `tra ${min} min`;
   if (min < 24 * 60) return `tra ${Math.round(min / 60)} h`;
-  return `tra ${Math.round(min / 1440)} giorni`;
+  const g = Math.round(min / 1440);
+  return `tra ${g} ${g === 1 ? "giorno" : "giorni"}`;   // era "tra 1 giorni"
 }
 
 // Solo informativa, come Sport/Mercati — il calendario/la classifica
@@ -187,7 +188,7 @@ export default function CardF1({ active }) {
               placeholder="Cerca una scuderia…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              autoFocus
+              autoFocus={changing}   /* solo dopo "cambia": all'apertura della Home rubava il cursore (e sul telefono la tastiera) */
             />
             <button type="submit" disabled={searching || !query.trim()}>{searching ? "…" : "Cerca"}</button>
           </form>

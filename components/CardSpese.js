@@ -10,6 +10,8 @@ import { groupByCategory, categoryOf, CATEGORIE, parolaNota } from "@/lib/expens
 import { imparaCategoria } from "@/lib/categorieImparate";
 import Ico from "./Ico";
 import { APP, haFunzione } from "@/lib/app";
+import { salvaCampoProfilo } from "@/lib/profiloSalva";
+import { avvisaNonSalvato } from "@/lib/avviso";
 
 function fmtEuro(n) {
   return `€ ${n.toLocaleString("it-IT", fractionDigits(n))}`;
@@ -43,7 +45,7 @@ function defaultWarrantyDate() {
 // Chiusa di default, come "Debiti e crediti" in CardFinanze.js — stessa
 // idea, stesso nome di chiave (solo il pezzo finale cambia), la lista
 // delle singole spese non deve restare sempre in vista sulla Home.
-const EXPENSES_OPEN_KEY = "jarvis:expenses-open";
+const EXPENSES_OPEN_KEY = "personalos:expenses-open";
 
 export default function CardSpese({ active }) {
   const [expenses, setExpenses] = useState([]);
@@ -136,8 +138,8 @@ export default function CardSpese({ active }) {
     setRegole(dopo);
     setErroreRegole(null);
     try {
-      const res = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ expenseRules: dopo }) });
-      if (!res.ok) throw new Error("no");
+      // la regola nuova si aggiunge alle regole appena rilette (lib/profiloSalva.js): una regola imparata altrove non si perde
+      setRegole(await salvaCampoProfilo("expenseRules", (fresche) => imparaCategoria(Array.isArray(fresche) ? fresche : [], exp.description, categoria, parolaNota)));
     } catch { setRegole(prima); setErroreRegole("Non sono riuscito a ricordare la categoria. Se resta così, esegui la migrazione 060 su Supabase."); }
   }
 
@@ -150,19 +152,19 @@ export default function CardSpese({ active }) {
     setEditingBudgetCat(null);
     const num = value ? parseFloat(value) : null;
     const previous = budgets;
-    const next = { ...budgets };
-    if (num != null && Number.isFinite(num) && num > 0) next[category] = num;
-    else delete next[category];
-    setBudgets(next);
+    const cambia = (b) => {
+      const next = { ...(b || {}) };
+      if (num != null && Number.isFinite(num) && num > 0) next[category] = num;
+      else delete next[category];
+      return next;
+    };
+    setBudgets(cambia(budgets));
     try {
-      const res = await fetch("/api/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expenseBudgets: next }),
-      });
-      if (!res.ok) setBudgets(previous);
+      // il budget di questa categoria si scrive sopra i budget appena riletti: quelli cambiati altrove restano
+      setBudgets(await salvaCampoProfilo("expenseBudgets", cambia));
     } catch {
       setBudgets(previous);
+      avvisaNonSalvato("il budget");
     }
   }
 
@@ -339,9 +341,9 @@ export default function CardSpese({ active }) {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ amount: num }),
-    });
+    }).catch(() => null);
     setEditingId(null);
-    if (!res.ok) return;
+    if (!res?.ok) { avvisaNonSalvato("l'importo"); return; }
     await load();
     notifyCapture();
   }
@@ -359,8 +361,8 @@ export default function CardSpese({ active }) {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ description: trimmed }),
-    });
-    if (!res.ok) return;
+    }).catch(() => null);
+    if (!res?.ok) { avvisaNonSalvato("la descrizione"); return; }
     await load();
     notifyCapture();
   }
@@ -384,8 +386,8 @@ export default function CardSpese({ active }) {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ createdAt: next.toISOString() }),
-    });
-    if (!res.ok) return;
+    }).catch(() => null);
+    if (!res?.ok) { avvisaNonSalvato("la data della spesa"); return; }
     await load();
     notifyCapture();
   }
@@ -401,8 +403,8 @@ export default function CardSpese({ active }) {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ warrantyUntil: value || null }),
-    });
-    if (!res.ok) return;
+    }).catch(() => null);
+    if (!res?.ok) { avvisaNonSalvato("la garanzia"); return; }
     await load();
     notifyCapture();
   }
@@ -426,9 +428,13 @@ export default function CardSpese({ active }) {
   function flushRemove({ exp, timer }) {
     clearTimeout(timer);
     fetch(`/api/expenses/${exp.id}`, { method: "DELETE" })
-      .then(() => load())
+      .then((r) => { if (!r.ok) throw new Error("fallito"); return load(); })
       .then(() => notifyCapture())
-      .catch(() => {});
+      .catch(() => {
+        // non cancellata sul server: ricompare qui, invece di sparire solo su questo schermo
+        setExpenses((prev) => (prev.some((e) => e.id === exp.id) ? prev : [...prev, exp]));
+        avvisaNonSalvato("la cancellazione della spesa");
+      });
   }
   useEffect(() => {
     try {

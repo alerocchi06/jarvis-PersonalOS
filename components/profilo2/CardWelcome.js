@@ -11,6 +11,7 @@ import { getTodayKey } from "@/lib/date";
 import { speak, stopSpeaking, isSpeechSupported } from "@/lib/speech";
 import Ico from "@/components/Ico";
 import { IconVolume, IconVolumeOff } from "@/components/icons";
+import { bloccaTocchi } from "@/lib/toccoFantasma";
 
 const FASCIA_ORDER = { "in-ritardo": 0, oggi: 1 };
 const TEMP_ORDER = { caldo: 0, tiepido: 1, freddo: 2 };
@@ -98,7 +99,7 @@ function greetingFor(hour, date) {
 }
 
 // Operatore e Sessione unite in una scheda sola — prima erano due caselle
-// a fianco ("l'utente" con l'avatar, poi "Buonanotte, l'utente" con
+// a fianco ("Mario" con l'avatar, poi "Buonanotte, Mario" con
 // data e impegni), che ripetevano lo stesso nome due volte e tenevano
 // Profilo2 più in basso del necessario. Un solo saluto, un solo posto dove
 // guardare per sapere chi sei e cosa ti aspetta oggi.
@@ -382,6 +383,8 @@ export default function CardWelcome({ onOpenTask, active }) {
   }, 30 * 60 * 1000, active);
 
   function completeFromHome(id) {
+  // la scheda sparisce e la successiva sale sotto il dito: un secondo tocco rapido non deve spuntare anche quella
+  bloccaTocchi();
     const now = new Date().toISOString();
     setTasks((prev) => {
       const next = prev.map((t) => (t.id === id ? { ...t, completedAt: now } : t));

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { inFila } from "@/lib/scrittureInFila";
 import { useAutoRefresh, notifyCapture, notifyTasksDue } from "@/lib/useAutoRefresh";
 import { cachedFetch } from "@/lib/fetchCache";
 import { isHabitDone, isNumericHabit } from "@/lib/habits";
@@ -9,8 +10,15 @@ import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import Ico from "./Ico";
 import { useSportEvents } from "@/lib/useSportEvents";
 import { proponiGiornata } from "@/lib/pianoGiornata";
-import { pianoStudio, fattiDopoToggle } from "@/lib/pianoStudio";
+import { pianoDaUniversita, fattiDopoToggle } from "@/lib/pianoStudio";
+import { chiaveOrario, orarioDi, conOrario } from "@/lib/pianoStudioModifica";
+import { useTrascina } from "@/lib/useTrascina";
+import { suCopiaFresca } from "@/lib/universitaSalva";
+import { avvisaNonSalvato } from "@/lib/avviso";
 import { timeInfoFrom } from "@/lib/crmHelpers";
+import { bloccaTocchi } from "@/lib/toccoFantasma";
+import { useDueTocchi } from "@/lib/dueTocchi";
+import { titoloBreve } from "@/lib/titoloBreve";
 
 // Un orario per un task (facoltativo): stessa convenzione già in uso in
 // ScreenCRM.js per "dipende da" e la stima del tempo — una riga con una
@@ -99,6 +107,31 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
   const [university, setUniversity] = useState(null);
   const [now, setNow] = useState(null);
   const [editingTimeId, setEditingTimeId] = useState(null);
+  // Gli orari dello studio di oggi (n.5): le voci del piano si TRASCINANO su un tratto libero della giornata (o si sceglie l'ora
+  // toccando l'orario). Restano una bozza { chiave: "HH:MM" | null } finché non premi Salva; Annulla la butta.
+  const [bozzaOrari, setBozzaOrari] = useState({});
+  const [salvandoOrari, setSalvandoOrari] = useState(false);
+  const [erroreOrari, setErroreOrari] = useState("");
+  const trascina = useTrascina({ valuta: valutaOrario, rilascia: rilasciaOrario });
+  // la bozza degli orari sopravvive a una ricarica (solo per oggi); chiudere la pagina con orari non salvati chiede conferma
+  useEffect(() => {
+    try {
+      const b = JSON.parse(localStorage.getItem("jarvis:bozza-orari") || "null");
+      if (b?.giorno === getTodayKey() && b.bozza && Object.keys(b.bozza).length) setBozzaOrari(b.bozza);
+      else localStorage.removeItem("jarvis:bozza-orari");
+    } catch {}
+  }, []);
+  useEffect(() => {
+    const vuota = !Object.keys(bozzaOrari).length;
+    try {
+      if (vuota) localStorage.removeItem("jarvis:bozza-orari");
+      else localStorage.setItem("jarvis:bozza-orari", JSON.stringify({ giorno: getTodayKey(), bozza: bozzaOrari }));
+    } catch {}
+    if (vuota) return undefined;
+    const avvisa = (e) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", avvisa);
+    return () => window.removeEventListener("beforeunload", avvisa);
+  }, [bozzaOrari]);
   // "Pianifica la giornata" (lib/pianoGiornata.js): una PROPOSTA di orari per i task senza ora; si conferma o si annulla.
   const [proposta, setProposta] = useState(null);
   // Aggiungere un evento o un to-do dalla scheda stessa, senza passare
@@ -140,6 +173,8 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
   useAutoRefresh(loadAll, 5 * 60 * 1000, active);
 
   function completeTask(id) {
+  // la scheda sparisce e la successiva sale sotto il dito: un secondo tocco rapido non deve spuntare anche quella
+  bloccaTocchi();
     const task = tasks.find((t) => t.id === id);
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, completedAt: new Date().toISOString() } : t)));
     fetch(`/api/tasks/${id}/complete`, { method: "POST" })
@@ -158,6 +193,7 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
         // anche se il server non l'ha mai ricevuto, fino al prossimo
         // giro casuale (ogni 5 minuti).
         setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, completedAt: null } : t)));
+        avvisaNonSalvato("il task fatto");
       });
   }
 
@@ -172,13 +208,18 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
     const nextUniversity = { ...university, exams };
     const previousUniversity = university;
     setUniversity(nextUniversity);
-    fetch("/api/profile", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ university: nextUniversity }),
-    })
-      .then((res) => { if (!res.ok) setUniversity(previousUniversity); })
-      .catch(() => setUniversity(previousUniversity));
+    // si scrivono solo gli esami, sopra l'Università appena riletta: la copia di questa scheda può avere minuti, e riscriverla
+    // intera cancellava le spunte del piano date intanto altrove (lib/universitaSalva.js)
+    fetch("/api/profile", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((d) => {
+        const fresca = d?.profile?.university || null;
+        const daScrivere = suCopiaFresca(previousUniversity, nextUniversity, fresca);
+        return fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ university: daScrivere }) })
+          .then((res) => { if (res.ok) setUniversity(daScrivere); else { setUniversity(previousUniversity); avvisaNonSalvato("gli argomenti d'esame"); } });
+      })
+      .catch(() => { setUniversity(previousUniversity); avvisaNonSalvato("gli argomenti d'esame"); });
   }
 
   function toggleHabit(habit) {
@@ -197,6 +238,7 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
       })
       .catch(() => {
         setHabitValues((prev) => ({ ...prev, [habit.id]: current }));
+        avvisaNonSalvato("l'abitudine");
       });
   }
 
@@ -204,8 +246,9 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
   // tramite cattura/dashboard hanno un id (stesso limite di
   // CardCalendario.js: gli eventi iCal restano di sola lettura, niente
   // pulsante per loro).
+  const dueTocchi = useDueTocchi();   // conferma a due tocchi (lib/dueTocchi.js), al posto di window.confirm
   async function deleteEvent(id, title) {
-    if (!window.confirm(`Eliminare «${title}»?`)) return;
+    if (!dueTocchi.chiedi(`ev-${id}`)) return;
     const previous = events;
     setEvents((prev) => prev.filter((e) => e.id !== id));
     try {
@@ -215,6 +258,7 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
       loadAll();
     } catch {
       setEvents(previous);
+      avvisaNonSalvato("l'evento eliminato");
     }
   }
 
@@ -234,6 +278,7 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
       if (!res.ok) throw new Error("fallito");
     }).catch(() => {
       setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, note: previousNote } : t)));
+      avvisaNonSalvato("l'orario del task");
     });
   }
 
@@ -308,7 +353,8 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
       notifyCapture();
       loadAll();
     } catch {
-      // silenzioso: il form resta aperto, si può riprovare
+      // il form resta aperto (si può riprovare), ma ora lo si dice
+      avvisaNonSalvato("quello che stavi aggiungendo");
     } finally {
       setAddSaving(false);
     }
@@ -323,17 +369,57 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
     const previous = university;
     setUniversity({ ...university, studyPlan: { ...piano, fatti: fattiDopoToggle(piano.fatti, k, voce) } });
     try {
-      const latest = (await (await fetch("/api/profile", { cache: "no-store" })).json())?.profile?.university;
-      if (!latest?.studyPlan) throw new Error("piano mancante");
-      const res = await fetch("/api/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ university: { ...latest, studyPlan: { ...latest.studyPlan, fatti: fattiDopoToggle(latest.studyPlan.fatti, k, voce) } } }),
+      // in fila con gli altri salvataggi dell'Università: due spunte veloci non si cancellano (lib/scrittureInFila.js)
+      await inFila("profilo:university", async () => {
+        const latest = (await (await fetch("/api/profile", { cache: "no-store" })).json())?.profile?.university;
+        if (!latest?.studyPlan) throw new Error("piano mancante");
+        const res = await fetch("/api/profile", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ university: { ...latest, studyPlan: { ...latest.studyPlan, fatti: fattiDopoToggle(latest.studyPlan.fatti, k, voce) } } }),
+        });
+        if (!res.ok) throw new Error("fallito");
       });
-      if (!res.ok) throw new Error("fallito");
       notifyCapture();
     } catch {
       setUniversity(previous);
+      avvisaNonSalvato("la spunta dello studio");
+    }
+  }
+
+  // trascinare una voce di studio: su un tratto libero le dà l'ora d'inizio di quel tratto; sulla zona "senza orario" la toglie
+  function valutaOrario(dato, z) {
+    if (z.tipo === "senzaora") return dato.orario ? true : "È già senza orario";
+    if (z.tipo !== "gap") return "Qui no";
+    if (z.toMin - z.fromMin < 30) return "Troppo poco tempo";
+    return true;
+  }
+  function rilasciaOrario(dato, z) {
+    const ora = z.tipo === "gap" ? `${String(Math.floor(z.fromMin / 60)).padStart(2, "0")}:${String(z.fromMin % 60).padStart(2, "0")}` : z.tipo === "ora" ? z.ora : null;
+    // tornare a com'era salvato non è una modifica: esce dalla bozza
+    setBozzaOrari((b) => { const n = { ...b }; if (ora === (dato.salvato || null)) delete n[dato.chiave]; else n[dato.chiave] = ora; return n; });
+    setErroreOrari("");
+  }
+  // Salva: rilegge il piano dal server e ci scrive solo gli orari (stessa regola delle spunte: niente sovrascritture)
+  async function salvaOrari() {
+    const giorno = getTodayKey();
+    setSalvandoOrari(true);
+    try {
+      const salvata = await inFila("profilo:university", async () => {
+        const latest = (await (await fetch("/api/profile", { cache: "no-store" })).json())?.profile?.university;
+        if (!latest?.studyPlan) throw new Error("piano mancante");
+        const studyPlan = Object.entries(bozzaOrari).reduce((p, [k, h]) => conOrario(p, giorno, k, h), latest.studyPlan);
+        const res = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ university: { ...latest, studyPlan } }) });
+        if (!res.ok) throw new Error("fallito");
+        return { ...latest, studyPlan };
+      });
+      setUniversity(salvata);
+      setBozzaOrari({});
+      notifyCapture();
+    } catch {
+      setErroreOrari("Non salvato: controlla la connessione e riprova.");
+    } finally {
+      setSalvandoOrari(false);
     }
   }
 
@@ -349,7 +435,7 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
       location: e.location || null,
       time: new Date(e.start),
       endTime: e.end ? new Date(e.end) : null,
-      title: e.title,
+      title: titoloBreve(e.title),   // "F1 Abu Dhabi · Practice 3" invece di "🏎FORMULA 1 ETIHAD AIRWAYS…" tagliato (come il calendario)
       colorVar: "--purple",
     }));
 
@@ -425,25 +511,46 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
   // mattina e poi il pomeriggio (la barra del calendario), con la spunta. Niente lezioni: quelle ci sono già sopra.
   const studioOggi = (() => {
     const piano = university?.studyPlan;
-    if (!piano?.da || !piano?.a || !piano.materie?.length || todayKeyStr < piano.da || todayKeyStr > piano.a) return [];
-    const calcolato = pianoStudio({ da: piano.da, a: piano.a, materie: piano.materie, giorniRipasso: piano.giorniRipasso, fatti: piano.fatti || null, oggi: todayKeyStr, manuali: piano.manuali || null });
+    // stesso calcolo di Università e della Home: con gli esami e i giorni liberi, fino al giorno dell'esame (anche oltre `a`)
+    if (!piano?.da || !piano?.a || !piano.materie?.length || todayKeyStr < piano.da) return [];
+    const calcolato = pianoDaUniversita(piano, university?.exams, todayKeyStr);
     const subs = [...new Set([...uniSubjects, ...piano.materie.map((m) => m.nome)])];
     return (calcolato.giorni[todayKeyStr] || [])
       .filter((v) => v.tipo !== "lezione")
-      .map((v, i) => ({
-        kind: "piano",
-        key: `p-${i}-${v.materia}-${v.testo}`,
-        time: null,
-        fascia: v.fascia === "pomeriggio" ? "pomeriggio" : v.fascia === "mattina" ? "mattina" : null,
-        title: `${v.materia}: ${v.testo}${v.nota ? ` · ${v.nota}` : ""}`,
-        colorVar: uniSubjectColorVar(v.materia, subs, university?.subjectColors),
-        voce: v,
-        done: v.stato === "fatto",
-      }))
+      .map((v, i) => {
+        // l'orario: quello nella bozza (trascinato e non ancora salvato) vince su quello salvato
+        const chiave = chiaveOrario(v, todayKeyStr);
+        const salvato = orarioDi(piano, todayKeyStr, chiave);
+        const orario = chiave in bozzaOrari ? bozzaOrari[chiave] : salvato;
+        let time = null, endTime = null;
+        if (orario) {
+          const [hh, mm] = orario.split(":").map(Number);
+          time = new Date(now); time.setHours(hh, mm, 0, 0);
+          endTime = new Date(time.getTime() + 60 * 60000);   // un'ora di studio, per i tratti liberi intorno
+        }
+        return {
+          kind: "piano",
+          key: `p-${i}-${v.materia}-${v.testo}`,
+          chiave,
+          orario,
+          salvato,
+          time,
+          endTime,
+          fascia: v.fascia === "pomeriggio" ? "pomeriggio" : v.fascia === "mattina" ? "mattina" : null,
+          title: `${v.materia}: ${v.testo}${v.nota ? ` · ${v.nota}` : ""}`,
+          colorVar: uniSubjectColorVar(v.materia, subs, university?.subjectColors),
+          voce: v,
+          done: v.stato === "fatto",
+        };
+      })
       .sort((a, b) => (a.fascia === "pomeriggio") - (b.fascia === "pomeriggio"));
   })();
+  // con un orario entrano nella fila delle ore come il resto; senza, restano in fondo (prima la mattina, poi il pomeriggio)
+  const studioConOra = studioOggi.filter((r) => r.time);
+  const studioSenzaOra = studioOggi.filter((r) => !r.time);
+  const studioInBozza = Object.keys(bozzaOrari).length;
 
-  const timed = [...todayEvents, ...timedClasses, ...timedHabits, ...timedTasks].sort((a, b) => a.time - b.time);
+  const timed = [...todayEvents, ...timedClasses, ...timedHabits, ...timedTasks, ...studioConOra].sort((a, b) => a.time - b.time);
 
   // Le ore vuote non fanno una riga a testa (diventava una scaletta
   // interminabile di tacche uguali) — i tratti liberi consecutivi si
@@ -507,14 +614,16 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
     }
   }
   flushGap(24 * 60);
-  const allRows = [...rows, ...studioOggi, ...untimedTasks];
+  // mentre si trascina una voce di studio che ha già un'ora, compare la zona per toglierla
+  const zonaSenzaOra = trascina.trascinato?.orario ? [{ kind: "senzaora", key: "senzaora" }] : [];
+  const allRows = [...rows, ...zonaSenzaOra, ...studioSenzaOra, ...untimedTasks];
 
   function formatMin(m) {
     return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   }
 
   function timeLabel(row) {
-    if (row.kind === "piano") return row.fascia || "studio";
+    if (row.kind === "piano" && !row.time) return row.fascia || "studio";
     if (!row.time) return "—";
     const start = row.time.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
     if ((row.kind === "event" || row.kind === "university") && row.endTime) {
@@ -588,11 +697,15 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
               </div>
             );
           }
+          if (row.kind === "senzaora") {
+            return <div key={row.key} className={`daily-planner-senzaora${trascina.classe("senzaora")}`} {...trascina.zona("senzaora", { tipo: "senzaora" })}>Lascia qui per togliere l&apos;orario</div>;
+          }
           if (row.kind === "gap") {
             return (
               <button
                 type="button"
-                className="daily-planner-gap"
+                className={`daily-planner-gap${trascina.classe(row.key)}`}
+                {...trascina.zona(row.key, { tipo: "gap", fromMin: row.fromMin, toMin: row.toMin })}
                 key={row.key}
                 onClick={() => startAdding(formatMin(row.fromMin))}
                 aria-label={`Aggiungi qualcosa tra le ${formatMin(row.fromMin)} e le ${formatMin(row.toMin)}`}
@@ -605,13 +718,28 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
           const habitValue = row.kind === "habit" ? habitValues[row.habit.id] || 0 : null;
           const study = row.kind === "task" ? studyInfoFrom(row.task.note) : null;
           return (
-            <div className={`bar-row${done ? " done" : ""}`} key={row.key} style={{ "--bar-color": `var(${row.colorVar})` }}>
+            <div className={`bar-row${done ? " done" : ""}${row.kind === "piano" && row.chiave in bozzaOrari ? " in-bozza" : ""}`} key={row.key} style={{ "--bar-color": `var(${row.colorVar})` }}
+              {...(row.kind === "piano" && !done ? trascina.sorgente({ chiave: row.chiave, orario: row.orario, salvato: row.salvato, titolo: row.title }) : {})}
+              title={row.kind === "piano" && !done ? "Trascinala su un tratto libero per darle un orario" : undefined}>
               {row.kind === "event" && <span className="bar-row-icon" title="Evento" aria-hidden="true"><Ico name="calendar" emoji="📅" /></span>}
               {row.kind === "university" && <span className="bar-row-icon" title="Lezione" aria-hidden="true"><Ico name="cap" emoji="🎓" /></span>}
               {row.kind === "habit" && <span className="bar-row-icon" title="Abitudine" aria-hidden="true"><Ico name="repeat" emoji="🔁" /></span>}
               {row.kind === "piano" && <span className="bar-row-icon" title="Piano di studio" aria-hidden="true"><Ico name="book" emoji="📚" /></span>}
               {study && <span className="bar-row-icon" title="Blocco di studio" aria-hidden="true"><Ico name="book" emoji="📚" /></span>}
-              {row.kind === "task" && editingTimeId === row.task.id ? (
+              {row.kind === "piano" && editingTimeId === `p:${row.chiave}` ? (
+                <input
+                  type="time"
+                  autoFocus
+                  className="bar-row-time-input"
+                  defaultValue={row.orario || ""}
+                  onBlur={(e) => { rilasciaOrario({ chiave: row.chiave, salvato: row.salvato }, e.target.value ? { tipo: "ora", ora: e.target.value } : { tipo: "senzaora" }); setEditingTimeId(null); }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
+                    if (e.key === "Escape") setEditingTimeId(null);
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                />
+              ) : row.kind === "task" && editingTimeId === row.task.id ? (
                 <input
                   type="time"
                   autoFocus
@@ -626,9 +754,9 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
                 />
               ) : (
                 <span
-                  className={`bar-row-time${row.kind === "task" ? " editable" : ""}`}
-                  onClick={row.kind === "task" ? () => setEditingTimeId(row.task.id) : undefined}
-                  title={row.kind === "task" ? "Dai un orario a questo task" : undefined}
+                  className={`bar-row-time${row.kind === "task" || (row.kind === "piano" && !done) ? " editable" : ""}`}
+                  onClick={row.kind === "task" ? () => setEditingTimeId(row.task.id) : row.kind === "piano" && !done ? () => setEditingTimeId(`p:${row.chiave}`) : undefined}
+                  title={row.kind === "task" ? "Dai un orario a questo task" : row.kind === "piano" && !done ? "Scegli l'ora (o trascina la voce su un tratto libero)" : undefined}
                 >
                   {timeLabel(row)}
                 </span>
@@ -679,18 +807,37 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
               {row.kind === "event" && row.id && (
                 <button
                   type="button"
-                  className="bar-row-remove"
+                  className={`bar-row-remove${dueTocchi.armato === `ev-${row.id}` ? " in-conferma" : ""}`}
                   onClick={() => deleteEvent(row.id, row.title)}
-                  aria-label={`Elimina «${row.title}»`}
+                  aria-label={dueTocchi.armato === `ev-${row.id}` ? `Tocca di nuovo per eliminare «${row.title}»` : `Elimina «${row.title}»`}
                   title="Elimina evento"
                 >
-                  ✕
+                  {dueTocchi.armato === `ev-${row.id}` ? "Elimina?" : "✕"}
                 </button>
               )}
             </div>
           );
         })}
       </div>
+      {(studioInBozza > 0 || erroreOrari) && (
+        <div className="dz-bozza" role="region" aria-label="Orari dello studio non salvati">
+          {erroreOrari && <p className="dz-bozza-errore" role="alert">{erroreOrari}</p>}
+          {studioInBozza > 0 && (
+            <>
+              <b>Orari dello studio non salvati ({studioInBozza})</b>
+              <ul>{studioOggi.filter((r) => r.chiave in bozzaOrari).map((r) => <li key={r.key}>{r.title} → {bozzaOrari[r.chiave] || "senza orario"}</li>)}</ul>
+            </>
+          )}
+          <div className="dz-bozza-azioni">
+            {studioInBozza > 0 ? (
+              <>
+                <button type="button" onClick={() => { setBozzaOrari({}); setErroreOrari(""); }} disabled={salvandoOrari}>Annulla</button>
+                <button type="button" className="primario" onClick={salvaOrari} disabled={salvandoOrari}>{salvandoOrari ? "Salvo…" : "Salva"}</button>
+              </>
+            ) : <button type="button" onClick={() => setErroreOrari("")}>ok</button>}
+          </div>
+        </div>
+      )}
     </div>
     {adding && (
       <div className="daily-planner-popover-backdrop" onClick={() => setAdding(false)}>

@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
+import { cronAutorizzato } from "@/lib/cronAuth";
 import { syncBank, bankConfigured } from "@/lib/bank";
 
 // Una volta al giorno (le banche limitano gli accessi automatici): protetta
 // da CRON_SECRET come gli altri cron.
 export async function GET(request) {
   if (!process.env.CRON_SECRET) return NextResponse.json({ error: "CRON_SECRET non configurata" }, { status: 500 });
-  if (request.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!cronAutorizzato(request)) {
     return NextResponse.json({ error: "non autorizzato" }, { status: 401 });
   }
   if (!bankConfigured()) return NextResponse.json({ ok: true, skipped: "banca non configurata" });

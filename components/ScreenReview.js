@@ -12,6 +12,7 @@ import CardViaggi from "./CardViaggi";
 import CardDocumenti from "./CardDocumenti";
 import Ico from "./Ico";
 import { haFunzione } from "@/lib/app";
+import { avvisaNonSalvato } from "@/lib/avviso";
 
 // Etichette libere su una nota (item 58) — stessa convenzione già usata
 // per i task (dependsOn, timeInfo in ScreenCRM.js): una riga finale nel
@@ -104,7 +105,13 @@ export default function ScreenReview({ active, onOpenPerson }) {
   const [pendingDelete, setPendingDelete] = useState(null); // { note, timer } | null
   function flushDelete({ note, timer }, keepalive = false) {
     clearTimeout(timer);
-    fetch(`/api/memoria/${note.id}`, { method: "DELETE", keepalive }).catch(() => {});
+    fetch(`/api/memoria/${note.id}`, { method: "DELETE", keepalive })
+      .then((res) => { if (!res.ok) throw new Error("fallito"); })
+      .catch(() => {
+        // non cancellata sul server: ricompare qui, invece di sparire solo su questo schermo
+        setMemory((prev) => (prev.some((m) => m.id === note.id) ? prev : [note, ...prev]));
+        avvisaNonSalvato("la nota cancellata");
+      });
   }
   function removeNote(note) {
     if (pendingDelete) flushDelete(pendingDelete);
@@ -156,6 +163,7 @@ export default function ScreenReview({ active, onOpenPerson }) {
     }).catch(() => null);
     if (!res || !res.ok) {
       setMemory((prev) => prev.map((m) => (m.id === note.id ? { ...m, text: previous } : m)));
+      avvisaNonSalvato("le etichette della nota");
     }
   }
 

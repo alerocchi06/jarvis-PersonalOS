@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cronAutorizzato } from "@/lib/cronAuth";
 import { readTicketWatchlist, writeTicketWatchlistState, readProfile } from "@/lib/store";
 import { checkWatchlistItem, normalizeWatchState } from "@/lib/ticketWatch";
 import { sendPush } from "@/lib/push";
@@ -11,12 +12,11 @@ import { sendPush } from "@/lib/push";
 // protezione via CRON_SECRET del riepilogo mattutino, stesso motivo (un
 // cron non ha un cookie di sessione).
 export async function GET(request) {
-  const authHeader = request.headers.get("authorization");
   if (!process.env.CRON_SECRET) {
     console.error("tieni d'occhio: CRON_SECRET non impostata, rifiuto per sicurezza");
     return NextResponse.json({ error: "CRON_SECRET non configurata" }, { status: 500 });
   }
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!cronAutorizzato(request)) {
     return NextResponse.json({ error: "non autorizzato" }, { status: 401 });
   }
 

@@ -1,0 +1,45 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { riepilogoSera, esamiDaAvvisare, domaniDi } from "../lib/riepilogoSera.js";
+
+test("gli esami si avvisano 7 giorni prima e il giorno prima, non negli altri", () => {
+  const esami = [
+    { subject: "Fisica1", date: "2026-12-11", time: "09:00", location: "aula 1P", topics: [{ done: true }, { done: false }] },
+    { subject: "Analisi1", date: "2026-12-05" },
+    { subject: "Algebra", date: "2026-12-06" },
+  ];
+  const r = esamiDaAvvisare(esami, "2026-12-04");
+  assert.deepEqual(r.map((x) => [x.esame.subject, x.giorni, x.titolo]), [
+    ["Fisica1", 7, "Tra una settimana l'esame di Fisica1"],
+    ["Analisi1", 1, "Domani l'esame di Analisi1"],
+  ]);
+  assert.equal(r[0].testo, "L'esame è tra 7 giorni (ore 09:00, aula 1P). Argomenti preparati: 1 su 2.");
+  assert.equal(r[1].testo, "L'esame di Analisi1 è domani.");
+});
+
+test("il riepilogo della sera: oggi, domani, il prossimo esame", () => {
+  const r = riepilogoSera({
+    oggi: "2026-12-04", taskFatti: 3, aperti: 1, abitudiniFatte: 2, abitudiniTotali: 4,
+    eventi: [
+      { title: "Analisi1", start: "2026-12-05T07:30:00.000Z" },
+      { title: "Cena", start: "2026-12-05T19:00:00.000Z" },
+      { title: "🎂 Compleanno di Marco", start: "2026-12-04T23:00:00.000Z", allDay: true },
+      { title: "Oggi", start: "2026-12-04T10:00:00.000Z" },
+    ],
+    esami: [{ subject: "Fisica1", date: "2026-12-11" }],
+  });
+  assert.equal(r.testo, [
+    "Oggi: 3 task chiusi, abitudini 2 su 4.",
+    "Resta 1 task aperto per oggi.",
+    "Domani: 2 impegni, il primo alle 08:30 (Analisi1).",
+    "Domani è anche: 🎂 Compleanno di Marco.",
+    "Esame di Fisica1 tra 7 giorni.",
+  ].join("\n"));
+  assert.equal(r.breve, "Domani si parte alle 08:30 — Analisi1");
+});
+
+test("una giornata vuota", () => {
+  const r = riepilogoSera({ oggi: "2026-12-04" });
+  assert.equal(r.testo, "Oggi niente di segnato.\nDomani nessun impegno a orario.");
+  assert.equal(domaniDi("2026-12-31"), "2027-01-01");
+});

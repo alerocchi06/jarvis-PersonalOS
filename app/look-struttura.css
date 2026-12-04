@@ -1,0 +1,177 @@
+/* ==========================================================================
+   Struttura comune (restyling, 26 nov 2026) — i mattoni condivisi da tutte le schermate e da tutte e tre le app.
+
+   Perché: lo stile è cresciuto a strati (01-base → look-nuovo → look-calma → un file per reparto). I colori erano già
+   in variabili, il resto no: 39 misure di testo diverse (130 volte 12.5px), 20 raggi diversi, nessuna scala per gli
+   spazi, 135 ombre scritte a mano, livelli (z-index) da 0 a 9999 senza un ordine. Ogni reparto reinventava etichette,
+   pulsanti e pillole.
+
+   Cosa c'è qui:
+   1. I TOKEN (spazi, raggi, testo, ombre, livelli, movimento): da qui in avanti ogni reparto usa questi, non numeri.
+      I colori restano dove sono (look-calma.css, e look-profilo2/profilo3.css per le gemelle): già un sistema unico.
+   2. I COMPONENTI BASE riutilizzabili (.btn, .chip, .etichetta, .titolo-sezione, .vuoto): nuovi, nessuno li usa
+      ancora. Ogni reparto, quando lo si ritocca, sostituisce i suoi doppioni con questi.
+   3. LE PARTI COMUNI GIÀ IN USO: barra di cattura, barra in basso del telefono, barra laterale del computer.
+
+   Solo aspetto: nessun selettore qui cambia cosa fa un elemento. Caricato dopo i look-* dei reparti e prima di
+   look-rifiniture.css (vedi app/layout.js). Ogni regola parte da [data-look="nuovo"] come il resto.
+   ========================================================================== */
+
+/* ---------- 1. Token ---------- */
+:root[data-look="nuovo"] {
+  /* Spazi: una scala sola, a passi di 4. I valori più usati nell'app erano già questi (8, 6, 10, 4, 12, 14, 16):
+     6, 10 e 14 restano possibili come mezzi passi, ma i pezzi nuovi usano la scala. */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+
+  /* Margine laterale della pagina: lo stesso per contenuti e barra di cattura (prima 12 la barra, 14 le schede). */
+  --gutter: 14px;
+
+  /* Raggi: sei, dal più piccolo (un'etichetta) al più grande (una scheda). --radius e --radius-sm di look-calma
+     restano validi e coincidono con --r-lg e --r-sm. */
+  --r-xs: 6px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 20px;
+  --r-xl: 24px;   /* le superfici grandi: i riquadri della Home, la casa pixel, il meteo */
+  --r-pill: 999px;
+
+  /* Testo: la scala di 01-base (--fs-2xs … --fs-2xl) più i gradini grandi che mancavano (titoli di sezione e numeri). */
+  --fs-3xl: 22px;
+  --fs-4xl: 28px;
+  --fs-5xl: 36px;
+  --fw-normale: 400;
+  --fw-medio: 500;
+  --fw-forte: 600;
+  --fw-titolo: 700;
+  --lh-stretto: 1.15;
+  --lh-testo: 1.45;
+
+  /* Ombre: due altezze. Di sera le schede sono piatte (look-calma), quindi le ombre servono solo a ciò che galleggia. */
+  --ombra-1: 0 1px 2px rgba(20, 18, 10, 0.05), 0 8px 24px -14px rgba(20, 18, 10, 0.16);
+  --ombra-galleggia: 0 12px 40px -8px rgba(0, 0, 0, 0.6);
+
+  /* Livelli: un ordine scritto una volta sola, dal contenuto in su. */
+  --z-appiccicato: 15;   /* linguette e intestazioni che restano in alto */
+  --z-navigazione: 25;   /* barra laterale e barra in basso */
+  --z-cattura: 30;       /* barra di cattura */
+  --z-pannello: 900;     /* pannelli e fogli sopra la pagina */
+  --z-jarvis: 1000;      /* modalità Jarvis */
+  --z-avviso: 1100;      /* "Non salvato" e simili: sopra tutto */
+
+  /* Movimento */
+  --dur-breve: 0.15s;
+  --dur-media: 0.25s;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+:root[data-look="nuovo"][data-theme="light"] {
+  --ombra-galleggia: 0 10px 30px -10px rgba(28, 26, 23, 0.25);
+}
+
+/* ---------- 2. Componenti base riutilizzabili ---------- */
+
+/* Pulsanti: principale (vermiglio pieno), secondario (bordo), leggero (solo testo). Alti 40 px: un dito ci sta. */
+[data-look="nuovo"] .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  min-height: 40px; padding: 0 var(--sp-4);
+  border-radius: var(--r-pill); border: 1px solid var(--border-strong);
+  background: transparent; color: var(--text);
+  font: inherit; font-size: var(--fs-lg); font-weight: var(--fw-forte); line-height: 1;
+  cursor: pointer; white-space: nowrap;
+  transition: background var(--dur-breve) var(--ease), border-color var(--dur-breve) var(--ease), color var(--dur-breve) var(--ease);
+}
+[data-look="nuovo"] .btn:hover { background: var(--bg-card-hover); }
+[data-look="nuovo"] .btn:disabled { opacity: 0.5; cursor: default; }
+[data-look="nuovo"] .btn-principale { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+[data-look="nuovo"] .btn-principale:hover { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
+[data-look="nuovo"] .btn-leggero { border-color: transparent; color: var(--text-dim); padding: 0 var(--sp-3); }
+[data-look="nuovo"] .btn-leggero:hover { color: var(--text); background: var(--bg-card-hover); }
+[data-look="nuovo"] .btn-piccolo { min-height: 32px; padding: 0 var(--sp-3); font-size: var(--fs-md); }
+
+/* Pillola: uno stato o una categoria ("gratis", "Resoconto"). In minuscolo normale, non MAIUSCOLO SPAZIATO. */
+[data-look="nuovo"] .chip {
+  display: inline-flex; align-items: center; gap: var(--sp-1);
+  min-height: 24px; padding: 0 var(--sp-2);
+  border-radius: var(--r-pill); border: 1px solid var(--border);
+  background: var(--bg-sunken); color: var(--text-dim);
+  font-size: var(--fs-sm); font-weight: var(--fw-medio); line-height: 1; white-space: nowrap;
+}
+[data-look="nuovo"] .chip-accento { background: var(--accent-dim); border-color: transparent; color: var(--accent-text); }
+[data-look="nuovo"] .chip-ok { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, transparent); background: transparent; }
+
+/* Etichetta sopra un dato o un gruppo ("Questa settimana", "Volume"): piccola, attenuata, in minuscolo normale. */
+[data-look="nuovo"] .etichetta {
+  font-size: var(--fs-sm); font-weight: var(--fw-forte); color: var(--text-faint);
+  letter-spacing: 0; text-transform: none;
+}
+
+/* Titolo di un gruppo dentro una pagina ("Allenamenti", "Ultime spese"). */
+[data-look="nuovo"] .titolo-sezione {
+  margin: var(--sp-8) 0 var(--sp-3);
+  font-family: var(--font-display); font-size: var(--fs-3xl); font-weight: var(--fw-titolo);
+  letter-spacing: -0.02em; line-height: var(--lh-stretto); color: var(--text);
+}
+[data-look="nuovo"] .titolo-sezione:first-child { margin-top: 0; }
+
+/* Stato vuoto ("Niente da fare: bene così."): centrato, calmo, mai un riquadro rosso. */
+[data-look="nuovo"] .vuoto {
+  padding: var(--sp-6) var(--sp-4); text-align: center;
+  color: var(--text-dim); font-size: var(--fs-lg); line-height: var(--lh-testo);
+}
+
+/* ---------- 3. Parti comuni già in uso ---------- */
+
+/* Barra di cattura.
+   Il campo di testo aveva la larghezza minima del browser (circa 187 px su iPhone): con i tre pulsanti tondi accanto
+   non ci stava, e l'ultimo (Invia) usciva di 5 px dal bordo destro della barra. min-width: 0 lo lascia stringere. */
+[data-look="nuovo"] #capture-bar input { min-width: 0; }
+[data-look="nuovo"] #capture-bar { gap: var(--sp-2); box-shadow: var(--ombra-galleggia); }
+@media (max-width: 900px) {
+  /* stessi margini laterali del contenuto (prima 12 px la barra, 14 px le schede) */
+  [data-look="nuovo"] #capture-bar { width: calc(100% - 2 * var(--gutter)); }
+}
+
+/* Barra in basso del telefono: sopra di lei (e sotto la barra di cattura) una sfumatura verso il fondo della pagina.
+   Prima le schede scorrevano dietro la barra di cattura tagliate di netto, e il testo sotto si leggeva a metà. */
+@media (max-width: 900px) {
+  [data-look="nuovo"] .app-tabbar::before {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 100%;
+    height: 96px; pointer-events: none;
+    background: linear-gradient(to bottom, transparent, var(--bg) 85%);
+  }
+  [data-look="nuovo"] .app-tabbar button { transition: color var(--dur-breve) var(--ease); }
+  [data-look="nuovo"] .app-tabbar button.active { font-weight: var(--fw-forte); }
+}
+
+/* Barra laterale del computer: la voce attiva ha anche una lineetta vermiglia a sinistra (non solo il fondo tenue), le
+   voci sono alte 40 px tutte uguali, il piede (meteo, nome, icone, Esci) respira invece di stare ammassato. */
+@media (min-width: 901px) {
+  [data-look="nuovo"] #topbar nav { gap: var(--sp-1); }
+  [data-look="nuovo"] #topbar nav button {
+    min-height: 40px; padding: 0 var(--sp-3); border-radius: var(--r-sm);
+    color: var(--text-dim); font-weight: var(--fw-medio);
+    transition: background var(--dur-breve) var(--ease), color var(--dur-breve) var(--ease);
+  }
+  [data-look="nuovo"] #topbar nav button:hover { color: var(--text); background: var(--bg-card-hover); }
+  [data-look="nuovo"] #topbar nav button.active { color: var(--accent-text); font-weight: var(--fw-forte); }
+  [data-look="nuovo"] #topbar nav button.active::before {
+    content: ""; position: absolute; left: 0; top: 10px; bottom: 10px;
+    width: 3px; border-radius: var(--r-pill); background: var(--accent);
+  }
+  [data-look="nuovo"] #topbar .user { gap: var(--sp-2) var(--sp-1); padding: var(--sp-4) var(--sp-2) 0; }
+  [data-look="nuovo"] #topbar .user > span:not(.topbar-weather) { font-size: var(--fs-lg); }
+  [data-look="nuovo"] #topbar .settings-btn,
+  [data-look="nuovo"] #topbar .privacy-toggle-btn,
+  [data-look="nuovo"] #topbar .jarvis-mode-btn { width: 36px; height: 36px; border-radius: var(--r-sm); }
+}
+
+/* Catture pronte (dic 2026, idee 8 e 224): la × per togliere una pronta o scartare un suggerimento */
+.capture-chip .capture-chip-x { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; min-height: 22px; margin-left: 6px; border-radius: 50%; opacity: 0.6; }
+.capture-chip .capture-chip-x:hover { opacity: 1; background: var(--bg-card-hover); }

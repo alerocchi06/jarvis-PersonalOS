@@ -308,3 +308,7 @@
 @media (max-width: 600px) { .jm-arredo button, .jm-learn-btns button { min-height: 40px; } }
 @media (prefers-reduced-motion: reduce) { .jm-learn, .jm-arredo, .casa-room.pick { animation: none !important; transition: none !important; } }
 .jm-learn:focus-within, .jm-arredo button:focus-visible, .jm-learn-btns button:focus-visible { outline: 2px solid var(--jm-amber-hot); outline-offset: 2px; }
+
+/* Arredi da guadagnare (dic 2026): col lucchetto e il traguardo scritto finché non sono sbloccati */
+.jm-arredo button.chiuso { opacity: 0.55; cursor: not-allowed; }
+.jm-arredo .jm-arredo-sblocco { font-size: 0.85em; opacity: 0.8; }

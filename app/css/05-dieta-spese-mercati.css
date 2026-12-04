@@ -246,10 +246,6 @@
 #card-finanze .debt-caret { font-size: var(--fs-2xs); color: var(--text-faint); transition: transform 0.15s; }
 #card-finanze .debt-caret.open { transform: rotate(180deg); }
 #card-finanze .debt-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
-/* [hidden] da solo perde contro il display:flex qui sopra (stessa
-   specificità, questa regola viene dopo nel foglio) — va detto di
-   nuovo, esplicitamente, per la lista a scomparsa. */
-#card-finanze .debt-list[hidden] { display: none; }
 /* Stesso linguaggio di .bar-row: verde per chi ti deve, rosso per chi devi
    tu — a colpo d'occhio senza dover leggere il segno dell'importo. */
 #card-finanze .debt-row {
@@ -415,7 +411,6 @@
 #card-spese .expense-caret { font-size: var(--fs-2xs); color: var(--text-faint); transition: transform 0.15s; }
 #card-spese .expense-caret.open { transform: rotate(180deg); }
 #card-spese .expense-list { display: flex; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto; }
-#card-spese .expense-list[hidden] { display: none; }
 #card-spese .expense-row {
   display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--bg-sunken); border-radius: var(--radius-sm);
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSessionCookieValue, timingSafeEqual, verifyPassword, SESSION_COOKIE_NAME, SESSION_COOKIE_OPTIONS } from "@/lib/auth";
+import { improntaDi } from "@/lib/sessioneImpronta";
 import { countRecentLoginFailures, recordLoginFailure, clearLoginAttempt, readDashboardPasswordHash } from "@/lib/store";
 
 // Oltre questa soglia di password sbagliate in 15 minuti si risponde 429
@@ -37,7 +38,7 @@ export async function POST(request) {
   // Password giusta: il tentativo non conta come fallimento.
   await clearLoginAttempt(attemptId);
 
-  const value = await createSessionCookieValue();
+  const value = await createSessionCookieValue(await improntaDi(storedHash));
   const response = NextResponse.json({ ok: true });
   response.cookies.set(SESSION_COOKIE_NAME, value, SESSION_COOKIE_OPTIONS);
   return response;

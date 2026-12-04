@@ -1,4 +1,4 @@
--- Collegamento al conto (la tua banca) via Enable Banking: la connessione attiva e
+-- Collegamento al conto (la banca) via Enable Banking: la connessione attiva e
 -- l'elenco dei movimenti già importati (serve a non importarli due volte).
 create table if not exists bank_connections (
   id text primary key,

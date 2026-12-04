@@ -6,6 +6,7 @@ import { getTodayKey, getDateKey } from "@/lib/date";
 import { soloOra } from "@/lib/tempo";
 import { titoloBreve } from "@/lib/titoloBreve";
 import { getPrivacyMode } from "@/lib/privacyMode";
+import { avvisaNonSalvato } from "@/lib/avviso";
 
 // I pezzi "da film" della Modalità Jarvis (19 nov 2026): la sequenza d'avvio, le schede che compaiono attorno all'orb con i dati VERI
 // di ciò che Jarvis sta leggendo, l'orologio e la memoria a vista. Solo lettura dei dati dell'app: nessuna chiamata al modello.
@@ -116,8 +117,11 @@ export function HudMemoria({ onChiudi }) {
     return () => { vivo = false; };
   }, []);
   async function togli(id) {
+    const prima = note;
     setNote((l) => (l || []).filter((n) => n.id !== id));
-    try { await fetch(`/api/memoria/${id}`, { method: "DELETE" }); } catch {}
+    // cancellazione rifiutata: il ricordo ricompare (era ancora salvato) e si dice
+    const r = await fetch(`/api/memoria/${id}`, { method: "DELETE" }).catch(() => null);
+    if (!r?.ok) { setNote(prima); avvisaNonSalvato("la cancellazione del ricordo"); }
   }
   return (
     <aside className="hud-memoria" aria-label="Cosa so di te">

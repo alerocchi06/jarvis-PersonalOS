@@ -21,8 +21,8 @@ test("orarioDaLezioni: una voce per materia, giorno, ora e aula; le ripetizioni 
   const o = orarioDaLezioni(lez);
   assert.equal(o.length, 2);
   assert.deepEqual(o.map((c) => [c.subject, c.day, c.start, c.end, c.room, c.src]), [
-    ["Human Computer Interaction", 1, "16:30", "19:30", "Aula 1P", "universita"],
-    ["Human Computer Interaction", 4, "12:00", "13:30", "Aula 1P", "universita"],
+    ["Human Computer Interaction", 1, "16:30", "19:30", "Aula 1P", "orario"],
+    ["Human Computer Interaction", 4, "12:00", "13:30", "Aula 1P", "orario"],
   ]);
   // id stabili: la stessa lezione dà lo stesso id
   assert.equal(orarioDaLezioni(lez)[0].id, o[0].id);
@@ -41,10 +41,10 @@ test("orarioDaLezioni: scarta le lezioni senza materia, con date rotte o che att
   assert.deepEqual(orarioDaLezioni(null), []);
 });
 
-test("unisciOrario: le voci di l'università si sostituiscono, quelle scritte a mano restano", () => {
+test("unisciOrario: le voci di Ateneo si sostituiscono, quelle scritte a mano restano", () => {
   const manuale = { id: "m1", subject: "Inglese", day: 2, start: "10:00", end: "11:00" };
-  const vecchia = { id: "universita-x", subject: "Vecchia", day: 0, start: "08:00", end: "09:00", src: "universita" };
-  const nuova = { id: "universita-y", subject: "Nuova", day: 3, start: "14:00", end: "16:00", src: "universita" };
+  const vecchia = { id: "orario-x", subject: "Vecchia", day: 0, start: "08:00", end: "09:00", src: "orario" };
+  const nuova = { id: "orario-y", subject: "Nuova", day: 3, start: "14:00", end: "16:00", src: "orario" };
   assert.deepEqual(unisciOrario([manuale, vecchia], [nuova]), [manuale, nuova]);
   assert.deepEqual(unisciOrario(null, [nuova]), [nuova]);
 });

@@ -5,6 +5,9 @@ import { cachedFetch } from "@/lib/fetchCache";
 import { notifyCapture } from "@/lib/useAutoRefresh";
 import { getTodayKey } from "@/lib/date";
 import { giorniDelViaggio, programmaPerGiorno, statoBudget, nuovaVoce } from "@/lib/viaggio";
+import { salvaCampoProfilo } from "@/lib/profiloSalva";
+import { unisciElenco } from "@/lib/unisciElenco";
+import { avvisaNonSalvato } from "@/lib/avviso";
 
 // Viaggi con checklist bagagli — dominio nuovo, non sovrapposto al
 // Calendario (impegni puntuali, non un periodo con una lista da spuntare)
@@ -319,18 +322,13 @@ export default function CardViaggi({ active }) {
     const previous = trips;
     setTrips(next);
     try {
-      const res = await fetch("/api/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ trips: next }),
-      });
-      // fetch non lancia su un 4xx/5xx: senza questo controllo un
-      // salvataggio rifiutato dal server restava comunque "fatto" in
-      // locale, senza rollback né segnalazione.
-      if (!res.ok) throw new Error("fallito");
+      // solo le differenze (viaggi tolti, cambiati, nuovi) sopra i viaggi appena riletti (lib/unisciElenco.js): un viaggio cambiato
+      // da un altro dispositivo non si perde
+      setTrips(await salvaCampoProfilo("trips", (freschi) => unisciElenco(previous, next, Array.isArray(freschi) ? freschi : [])));
       notifyCapture();
     } catch {
       setTrips(previous);
+      avvisaNonSalvato("il viaggio");
     }
   }
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { hashResetCode, hashPassword, timingSafeEqual, createSessionCookieValue, SESSION_COOKIE_NAME, SESSION_COOKIE_OPTIONS } from "@/lib/auth";
+import { improntaDi, dimenticaImpronta } from "@/lib/sessioneImpronta";
 import { checkAndConsumePasswordResetAttempt, setDashboardPasswordHash, clearPasswordResetCode } from "@/lib/store";
 
 const REASON_MESSAGES = {
@@ -32,13 +33,16 @@ export async function POST(request) {
     return NextResponse.json({ error: "Codice sbagliato." }, { status: 401 });
   }
 
-  await setDashboardPasswordHash(await hashPassword(newPassword));
+  // la password nuova cambia l'impronta: ogni accesso aperto prima (anche quello di chi l'avesse rubato) smette di valere
+  const nuovoHash = await hashPassword(newPassword);
+  await setDashboardPasswordHash(nuovoHash);
+  dimenticaImpronta();
   await clearPasswordResetCode();
 
   // Chi ha appena dimostrato di conoscere il codice ha già dimostrato chi
   // è — farlo ridigitare la password nuova un'altra volta per entrare
   // sarebbe un passo in più senza motivo.
-  const value = await createSessionCookieValue();
+  const value = await createSessionCookieValue(await improntaDi(nuovoHash));
   const response = NextResponse.json({ ok: true });
   response.cookies.set(SESSION_COOKIE_NAME, value, SESSION_COOKIE_OPTIONS);
   return response;

@@ -83,3 +83,21 @@ test("aggregate: reparto o unità sconosciuti ripiegano su valori sicuri", () =>
   assert.equal(lista[0].category, "pasta e simili");
   assert.equal(lista[0].quantity, "3 pz");
 });
+
+import { testiMancanti, risposteComplete } from "../lib/shoppingList.js";
+test("la memoria delle risposte: il modello è chiamato solo per i testi nuovi", () => {
+  const testi = ["latte 200 ml", "uova 2 pz", "frutta"];
+  const cache = { "1|latte 200 ml": [{ name: "latte", amount: 200, unit: "ml" }], "1|frutta": [] };
+  assert.deepEqual(testiMancanti(testi, cache), ["uova 2 pz"]);
+  assert.deepEqual(testiMancanti(testi, {}), testi);
+  // un pasto libero salvato come lista vuota è una risposta valida: non si richiede di nuovo
+  assert.equal(testiMancanti(["frutta"], cache).length, 0);
+});
+test("le risposte salvate e quelle nuove si uniscono nell'ordine dei testi", () => {
+  const testi = ["latte 200 ml", "uova 2 pz"];
+  const cache = { "1|latte 200 ml": [{ name: "latte", amount: 200, unit: "ml" }] };
+  const nuove = { "1|uova 2 pz": [{ name: "uova", amount: 2, unit: "pz" }] };
+  const r = risposteComplete(testi, cache, nuove);
+  assert.equal(r["1"][0].name, "latte");
+  assert.equal(r["2"][0].name, "uova");
+});

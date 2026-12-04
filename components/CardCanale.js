@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { togliIncarico } from "@/lib/togliIncarico";
 
 const eur = (n) => (n == null ? "" : `${Number(n).toLocaleString("it-IT", { minimumFractionDigits: 2 })} €`);
 
@@ -28,8 +29,9 @@ export default function CardCanale({ active }) {
     setInvio(false);
   }
   async function annulla(id) {
+    const prima = richieste;
     setRichieste((l) => (l || []).filter((x) => x.id !== id));
-    fetch(`/api/assignments/${id}`, { method: "DELETE" }).catch(() => {});
+    togliIncarico(id, () => setRichieste(prima), "l'offerta tolta");
   }
 
   const lista = richieste || [];

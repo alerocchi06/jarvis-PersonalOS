@@ -1,0 +1,77 @@
+/* ==========================================================================
+   Università — ritocco estetico (restyling a reparti, 26 nov 2026), con i token di look-struttura.css.
+   Selettori da #screen-universita: vincono sulle regole di 09-universita-viaggi-voce.css, look-nuovo.css e
+   look-uni.css senza !important. Il telefono era già in ordine (linguette, schede da 20 px): qui cambia poco.
+
+   Cosa cambia e perché:
+   - Schede con i raggi del resto dell'app (24 sul computer; sul telefono restano 20).
+   - Esami: con quattro esami, a 1200 px il quarto andava a capo da solo sotto tre tessere; ora ci stanno in fila
+     (tessere da 190 px in su invece di 250).
+   - Comandi piccoli nelle intestazioni ("+ esame", "+ materia", "incolla", "modifica") da 28 a 32 px, testo 13.
+   - "Inizia", "Chiedi", "+ carica appunti": alti 38 con testo da 12, accanto a "Fammi una domanda" da 13,5. Ora tutti
+     40 px e 13, come i campi accanto (che passano da 38–39 a 40).
+   - Le date "dal … al …" dell'orario erano scritte a 11 px in caselle da 24: ora 13 px in caselle da 32 (sul
+     telefono erano alte 30: ora 40, da toccare).
+   - Orario sul telefono: "LUNEDÌ" in maiuscolo spaziato diventa "Lunedì", come le altre etichette dell'app.
+   - Griglia dell'orario (computer): ore e nome della materia un gradino più leggibili (10→11, 11→12 px).
+   ========================================================================== */
+
+/* ---------- Schede ---------- */
+[data-look="nuovo"] #screen-universita .card { border-radius: var(--r-xl); }
+@media (max-width: 640px) {
+  [data-look="nuovo"] #screen-universita .card { border-radius: var(--r-lg); }
+}
+
+/* ---------- Esami: quattro in fila anche sul portatile ---------- */
+[data-look="nuovo"] #screen-universita .uni-esami { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--sp-3); }
+[data-look="nuovo"] #screen-universita .uni-esame-quando,
+[data-look="nuovo"] #screen-universita .uni-esame-prep { font-size: var(--fs-md); }
+
+/* ---------- Comandi ---------- */
+@media (pointer: fine) {
+  /* nelle intestazioni delle schede: pillole da 32 px */
+  [data-look="nuovo"] #screen-universita .card-head .uni-add-btn {
+    display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--sp-3); font-size: var(--fs-md);
+  }
+}
+/* nel corpo delle schede (Interrogazione, Appunti, Ripasso, Piano): pulsanti e campi alti 40, testo 13 */
+[data-look="nuovo"] #screen-universita .uni-parte .uni-add-btn,
+[data-look="nuovo"] #screen-universita .uni-parte .ps-ghost {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 var(--sp-4); font-size: var(--fs-md);
+}
+[data-look="nuovo"] #screen-universita .uni-parte .card-head .uni-add-btn { min-height: 40px; padding: 0 var(--sp-3); }   /* 40: area di tocco (npm run qualita) */
+[data-look="nuovo"] #screen-universita .uni-parte select,
+[data-look="nuovo"] #screen-universita .uni-parte input:not([type="checkbox"]):not([type="radio"]) { min-height: 40px; }
+
+/* ---------- Orario ---------- */
+@media (min-width: 641px) {
+  [data-look="nuovo"] #screen-universita .uni-range { gap: var(--sp-3); font-size: var(--fs-md); }
+  [data-look="nuovo"] #screen-universita .uni-range label { gap: var(--sp-2); }
+  [data-look="nuovo"] #screen-universita .uni-range input[type="date"] { height: 32px; padding: 0 var(--sp-2); font-size: var(--fs-md); border-radius: var(--r-xs); }
+}
+@media (max-width: 640px) {
+  /* sul telefono le due date erano alte 30 px: area di tocco da 40, come il resto */
+  [data-look="nuovo"] #screen-universita .uni-range input[type="date"] { min-height: 40px; }
+}
+[data-look="nuovo"] #screen-universita .uni-grid-hour-label { font-size: var(--fs-xs); }
+[data-look="nuovo"] #screen-universita .uni-grid-block-subject { font-size: var(--fs-sm); }
+[data-look="nuovo"] #screen-universita .uni-agenda-dayname {
+  text-transform: none; letter-spacing: 0; font-size: var(--fs-md); font-weight: var(--fw-forte);
+}
+
+/* ---------- Importa il piano di studi da testo (dic 2026, components/ImportaPiano.js) ---------- */
+.uni-popover.imp-piano { width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; }
+.imp-piano .imp-voce span { min-width: 0; overflow-wrap: anywhere; }
+.imp-piano .imp-nota { margin: 0; font-size: var(--fs-sm); color: var(--text-dim); line-height: 1.45; }
+.imp-piano .imp-testo {
+  width: 100%; min-height: 180px; resize: vertical; padding: 10px 12px; border-radius: 10px;
+  background: var(--bg-sunken); border: 1px solid var(--border); color: var(--text); font: inherit; font-size: var(--fs-md); line-height: 1.4;
+}
+.imp-piano .imp-errore { margin: 0; font-size: var(--fs-sm); color: var(--red); }
+.imp-piano .imp-lista { display: flex; flex-direction: column; gap: 4px; }
+.imp-piano .imp-lista h4 { margin: 10px 0 2px; font-size: var(--fs-sm); font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.04em; }
+.imp-piano .imp-voce { display: flex; align-items: flex-start; gap: 10px; min-height: 40px; padding: 8px 4px; border-bottom: 1px solid var(--border); font-size: var(--fs-md); line-height: 1.4; cursor: pointer; }
+.imp-piano .imp-voce input { width: 20px; height: 20px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--accent); }
+.imp-piano .imp-voce.tolta span { opacity: 0.45; text-decoration: line-through; }
+.imp-piano .imp-dubbi { margin: 4px 0 0; padding: 10px 12px 10px 28px; border-radius: 10px; background: var(--bg-sunken); font-size: var(--fs-sm); color: var(--text-dim); }
+.imp-piano .uni-popover-actions button { min-height: 40px; }

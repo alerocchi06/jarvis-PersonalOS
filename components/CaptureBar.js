@@ -9,69 +9,11 @@ import { speakSmart, unlockAudioPlayback } from "@/lib/speech";
 import VoiceLive from "@/components/VoiceLive";
 import { MOVABLE_DESTINATIONS, UNDOABLE_DESTINATIONS } from "@/lib/captureDestinations";
 import { APP } from "@/lib/app";
+import { avvisaNonSalvato } from "@/lib/avviso";
+import { normalizza, aggiungiPronta } from "@/lib/catturePronte";
 
-const DESTINATION_LABELS = {
-  task: "Task",
-  persone: "Persone",
-  finanze: "Finanze",
-  nutrizione: "Nutrizione",
-  salute: "Salute",
-  obiettivi: "Obiettivi",
-  memoria: "Memoria",
-  debiti: "Debiti e crediti",
-  calendario: "Calendario",
-};
-
-// Solo per quello che Jarvis dice a voce (spokenText, mai mostrato a
-// schermo) — l'utente scrive in italiano, la conferma a schermo resta in
-// italiano (DESTINATION_LABELS sopra), ma quello che sente detto ad alta
-// voce è in inglese: gli piace di più su questa voce (ElevenLabs) che
-// sull'italiano ci fa un accento marcato.
-const SPOKEN_DESTINATION_LABELS = {
-  task: "tasks",
-  persone: "people",
-  finanze: "finances",
-  nutrizione: "nutrition",
-  salute: "health",
-  obiettivi: "goals",
-  memoria: "memory",
-  debiti: "debts and credits",
-  calendario: "calendar",
-};
-
-// Le liste vivono in lib/captureDestinations.js (le usano anche le rotte):
-// qui servono solo a decidere se mostrare "Annulla" e "Sposta", la
-// sicurezza vera sta nelle rotte.
-
-// Spunti rapidi sopra la barra quando è a fuoco e vuota — come i
-// suggerimenti degli assistenti che si vedono in giro, ma con le frasi
-// vere che Jarvis capisce. Cambiano con l'ora: la mattina il peso e la
-// colazione, la sera la cena. Un tocco mette il pezzo di frase e lascia
-// il cursore alla fine: si finisce di scrivere, mai inviato da solo.
-function quickChipsFor(hour) {
-  const chips = [];
-  if (hour >= 5 && hour < 11) {
-    chips.push({ label: "⚖️ Peso", text: "Pesato " });
-    chips.push({ label: "🥐 Colazione", text: "A colazione ho mangiato " });
-  } else if (hour >= 11 && hour < 15) {
-    chips.push({ label: "🍝 Pranzo", text: "A pranzo ho mangiato " });
-  } else if (hour >= 18 && hour < 24) {
-    chips.push({ label: "🍽️ Cena", text: "A cena ho mangiato " });
-  } else {
-    chips.push({ label: "🍎 Spuntino", text: "Ho mangiato " });
-  }
-  chips.push({ label: "💶 Spesa", text: "Ho speso " });
-  chips.push({ label: "🛒 Lista", text: "Compra " });
-  chips.push({ label: "✅ Task", text: "Devo " });
-  chips.push({ label: "📅 Evento", text: "Appuntamento " });
-  chips.push({ label: "🤝 Debito", text: "Devo dare " });
-  chips.push({ label: "❓ Domanda", text: "Quanto " });
-  return chips;
-}
-
-// Caratteri, non parole — una frase come "gelato 15 euro" resta ben sotto,
-// una nota vocale dettata di getto la supera quasi sempre.
-const MULTI_CAPTURE_MIN_LENGTH = 60;
+import { DESTINATION_LABELS, SPOKEN_DESTINATION_LABELS, quickChipsFor, MULTI_CAPTURE_MIN_LENGTH } from "@/lib/captureTesti";
+import CaptureProposte from "@/components/CaptureProposte";
 
 
 // I quattro stati della barra di cattura — Parte 4: riposo, ascolto,
@@ -94,6 +36,30 @@ export default function CaptureBar() {
   const [emailSentMsg, setEmailSentMsg] = useState(null);
   const [pulsing, setPulsing] = useState(false);
   const [focused, setFocused] = useState(false);
+  // Catture pronte e automazioni suggerite (dic 2026, idee 8 e 224, lib/catturePronte.js): le pronte restano su questo
+  // dispositivo; le frasi che scrivi spesso si leggono una volta sola, al primo tocco sulla barra (mai all'apertura).
+  const [pronte, setPronte] = useState([]);
+  const [suggerite, setSuggerite] = useState([]);
+  const suggeriteLette = useRef(false);
+  useEffect(() => {
+    try { const v = JSON.parse(localStorage.getItem("jarvis:catture-pronte") || "[]"); if (Array.isArray(v)) setPronte(v.filter((x) => typeof x === "string")); } catch {}
+  }, []);
+  useEffect(() => {
+    if (!focused || suggeriteLette.current) return;
+    suggeriteLette.current = true;
+    fetch("/api/capture/ripetute", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => setSuggerite(d?.ripetute || [])).catch(() => {});
+  }, [focused]);
+  function salvaPronte(lista) {
+    setPronte(lista);
+    try { localStorage.setItem("jarvis:catture-pronte", JSON.stringify(lista)); } catch {}
+  }
+  function scartaSuggerita(testo) {
+    try {
+      const v = JSON.parse(localStorage.getItem("jarvis:pronte-scartate") || "[]");
+      localStorage.setItem("jarvis:pronte-scartate", JSON.stringify([...(Array.isArray(v) ? v : []), normalizza(testo)].slice(-50)));
+    } catch {}
+    setSuggerite((prev) => prev.filter((x) => normalizza(x.testo) !== normalizza(testo)));
+  }
   // Chiesto solo quando la cattura è un evento che di solito richiede un
   // biglietto (classify.js, richiedeDocumento) — non per ogni appuntamento.
   const [ticketPrompt, setTicketPrompt] = useState(null); // { appointmentId, eventTitle } | null
@@ -693,7 +659,9 @@ export default function CaptureBar() {
           spokenText = "I couldn't write the email, try again.";
         }
       } else {
-        const label = `→ ${DESTINATION_LABELS[data.destinazione] || data.destinazione}`;
+        // Jarvis dice quando è incerto (dic 2026, idea 13): se il classificatore era poco sicuro lo scrive accanto alla
+        // destinazione, anche quando non c'è un'alternativa in cui spostarla (allora c'è Annulla, o la si sposta dalla scheda).
+        const label = `→ ${DESTINATION_LABELS[data.destinazione] || data.destinazione}${data.sicurezza === "bassa" ? " · non ne sono sicuro" : ""}`;
         setResultLabel(label);
         if (data.recordId && UNDOABLE_DESTINATIONS.includes(data.destinazione)) {
           clearTimeout(undoTimerRef.current);
@@ -819,6 +787,7 @@ export default function CaptureBar() {
     if (!multiCapturePrompt || multiCaptureStatus === "saving") return;
     setMultiCaptureStatus("saving");
     let count = 0;
+    const falliti = [];
     // Una alla volta, mai in parallelo: ogni /api/capture fa un giro
     // leggi-tutto-modifica-riscrivi-tutto su updateState() (vedi
     // lib/store.js), non una scrittura atomica su una riga sola. Due
@@ -832,13 +801,16 @@ export default function CaptureBar() {
         body: JSON.stringify({ text: fragment }),
       }).catch(() => null);
       if (res?.ok) count += 1;
+      else falliti.push(fragment);
     }
     setMultiCaptureStatus("idle");
     setMultiCapturePrompt(null);
-    setText("");
-    setResultLabel(`✅ ${count} di ${multiCapturePrompt.fragments.length} registrate`);
-    setStatus("done");
-    notifyCapture();
+    // Quelle non salvate tornano nella barra, così non si perdono e si possono rimandare: prima il "✅ 1 di 3" le buttava via.
+    setText(falliti.join(". "));
+    setResultLabel(`${falliti.length ? "⚠️" : "✅"} ${count} di ${multiCapturePrompt.fragments.length} registrate`);
+    setStatus(falliti.length ? "error" : "done");
+    if (falliti.length) avvisaNonSalvato(falliti.length === 1 ? "una cattura" : `${falliti.length} catture`);
+    if (count) notifyCapture();
     resetTimerRef.current = setTimeout(() => {
       setStatus("idle");
       setResultLabel(null);
@@ -906,7 +878,11 @@ export default function CaptureBar() {
       setResultLabel("↩️ Annullato");
       notifyCapture();
     } catch {
-      setResultLabel("Non sono riuscito ad annullare — riprova dalla scheda");
+      // L'annullamento rifiutato: la cattura è ancora salvata, quindi torna il pulsante "Annulla" per riprovare.
+      avvisaNonSalvato("l'annullamento");
+      setUndoState(u);
+      undoTimerRef.current = setTimeout(() => setUndoState(null), 8000);
+      return;
     }
     clearTimeout(resetTimerRef.current);
     resetTimerRef.current = setTimeout(() => setResultLabel(null), 2200);
@@ -1003,6 +979,14 @@ export default function CaptureBar() {
   const dotClass = status === "processing" ? "busy" : status === "error" ? "error" : "";
   const showChips = focused && !text && status === "idle" && !answer;
 
+  // un tocco su un chip: la × di una pronta la toglie; "rendi pronta" la salva (la × accanto la scarta); gli altri riempiono la barra
+  function usaChip(chip, target) {
+    const x = target?.closest?.(".capture-chip-x");
+    if (chip.tipo === "pronta" && x) { salvaPronte(pronte.filter((p) => p !== chip.text)); return; }
+    if (chip.tipo === "suggerita") { if (x) scartaSuggerita(chip.text); else salvaPronte(aggiungiPronta(pronte, chip.text)); return; }
+    applyChip(chip);
+  }
+
   function applyChip(chip) {
     setText(chip.text);
     // Il tocco sul chip toglie il fuoco dall'input — lo si rimette, con
@@ -1033,7 +1017,16 @@ export default function CaptureBar() {
       />
       {showChips && (
         <div className="capture-chips" role="list">
-          {quickChipsFor(new Date().getHours()).map((chip, i) => (
+          {[
+            ...pronte.map((t) => ({ label: `⚡ ${t}`, text: t, tipo: "pronta" })),
+            ...(() => {
+              let scartate = [];
+              try { scartate = JSON.parse(localStorage.getItem("jarvis:pronte-scartate") || "[]"); } catch {}
+              const una = suggerite.find((x) => !pronte.some((p) => normalizza(p) === normalizza(x.testo)) && !scartate.includes(normalizza(x.testo)));
+              return una ? [{ label: `＋ rendi pronta «${una.testo}»${una.giorno ? ` · la scrivi spesso di ${una.giorno}` : ""}`, text: una.testo, tipo: "suggerita" }] : [];
+            })(),
+            ...quickChipsFor(new Date().getHours()),
+          ].map((chip, i) => (
             <button
               key={chip.label}
               type="button"
@@ -1042,17 +1035,18 @@ export default function CaptureBar() {
               style={{ "--i": i }}
               // mousedown, non click: il click arriva dopo il blur
               // dell'input, che avrebbe già tolto i chip dal DOM.
-              onMouseDown={(e) => { e.preventDefault(); applyChip(chip); }}
+              onMouseDown={(e) => { e.preventDefault(); usaChip(chip, e.target); }}
               onTouchStart={(e) => { chipTouchXRef.current = e.touches[0].clientX; }}
               onTouchEnd={(e) => {
                 // Un dito che ha fatto scorrere la fila di lato non è un
                 // tocco sul chip: si applica solo se è rimasto quasi fermo.
                 if (Math.abs(e.changedTouches[0].clientX - chipTouchXRef.current) > 8) return;
                 e.preventDefault();
-                applyChip(chip);
+                usaChip(chip, document.elementFromPoint(e.changedTouches[0].clientX, e.changedTouches[0].clientY));
               }}
             >
               {chip.label}
+              {(chip.tipo === "pronta" || chip.tipo === "suggerita") && <span className="capture-chip-x" aria-label={chip.tipo === "pronta" ? "Togli dalle pronte" : "Non proporla più"}>×</span>}
             </button>
           ))}
         </div>
@@ -1094,229 +1088,43 @@ export default function CaptureBar() {
       )}
       {resultLabel && !undoState && <div className="result-toast" role="status">{resultLabel}</div>}
       {emailSentMsg && <div className="result-toast" role="status">{emailSentMsg}</div>}
-      {ticketPrompt && (
-        <div className="ticket-prompt">
-          <input
-            ref={ticketFileRef}
-            type="file"
-            accept="image/*,application/pdf"
-            style={{ display: "none" }}
-            onChange={handleTicketFileChange}
-          />
-          {ticketStatus === "idle" && (
-            <>
-              <span>Vuoi caricare i biglietti per «{ticketPrompt.eventTitle}»?</span>
-              <button type="button" onClick={handleTicketYes}>Sì</button>
-              <button type="button" className="ghost" onClick={handleTicketNo}>No</button>
-            </>
-          )}
-          {ticketStatus === "uploading" && <span>Carico…</span>}
-          {ticketStatus === "done" && <span>✅ Biglietto salvato — lo trovi nel riepilogo del giorno</span>}
-          {ticketStatus === "error" && (
-            <>
-              <span>⚠️ Caricamento fallito</span>
-              <button type="button" onClick={handleTicketYes}>Riprova</button>
-              <button type="button" className="ghost" onClick={handleTicketNo}>Annulla</button>
-            </>
-          )}
-        </div>
-      )}
-      {movePrompt && (
-        <div className="move-prompt">
-          {moveStatus === "idle" && (
-            <>
-              <span>
-                Non ero sicurissimo — l'ho messo in <b>{DESTINATION_LABELS[movePrompt.oldDestinazione]}</b>, ma potrebbe
-                essere <b>{DESTINATION_LABELS[movePrompt.newDestinazione]}</b>.
-              </span>
-              <button type="button" onClick={handleMoveConfirm}>Sposta</button>
-              <button type="button" className="ghost" onClick={handleMoveDismiss}>Va bene così</button>
-            </>
-          )}
-          {moveStatus === "moving" && <span>Sposto…</span>}
-          {moveStatus === "done" && <span>✅ Spostato in {DESTINATION_LABELS[movePrompt.newDestinazione]}</span>}
-          {moveStatus === "error" && (
-            <>
-              <span>⚠️ Spostamento fallito</span>
-              <button type="button" onClick={handleMoveConfirm}>Riprova</button>
-              <button type="button" className="ghost" onClick={handleMoveDismiss}>Annulla</button>
-            </>
-          )}
-        </div>
-      )}
-      {bookingPrompt && (
-        <div className="booking-prompt">
-          {(bookingStatus === "idle" || bookingStatus === "saving") && callState === "idle" && (
-            <>
-              <span>Prenotare «{bookingPrompt.title}»?</span>
-              {bookingPrompt.contact && (
-                <>
-                  <a href={bookingPrompt.contact.waUrl} target="_blank" rel="noopener noreferrer" className="booking-link">
-                    Scrivi su WhatsApp
-                  </a>
-                  <a href={bookingPrompt.contact.telUrl} className="booking-link">
-                    Chiama
-                  </a>
-                  {bookingPrompt.contact.canCall && callState === "idle" && (
-                    <button type="button" className="booking-link" onClick={() => setCallState("confirm")}>
-                      Fai chiamare da me
-                    </button>
-                  )}
-                </>
-              )}
-              <a href={bookingPrompt.mapsUrl} target="_blank" rel="noopener noreferrer" className="booking-link">
-                Apri su Google Maps
-              </a>
-              <a href={bookingPrompt.openTableUrl} target="_blank" rel="noopener noreferrer" className="booking-link ghost">
-                Cerca su OpenTable
-              </a>
-              <button type="button" className="ghost" onClick={handleBookingConfirm} disabled={bookingStatus === "saving"}>
-                {bookingStatus === "saving" ? "…" : "Solo un promemoria"}
-              </button>
-              <button type="button" className="ghost" onClick={handleBookingDismiss} title="Chiudi" aria-label="Chiudi">✕</button>
-            </>
-          )}
-          {bookingPrompt.contact?.canCall && callState !== "idle" && (
-            <>
-              {callState === "confirm" && (
-                <>
-                  <span>
-                    Chiamo {bookingPrompt.contact.name} per {bookingPrompt.contact.partySize}{" "}
-                    {bookingPrompt.contact.partySize === 1 ? "persona" : "persone"}? Dirò che sono un assistente virtuale.
-                  </span>
-                  <button type="button" onClick={handleCallStart}>Sì, chiama</button>
-                  <button type="button" className="ghost" onClick={() => setCallState("idle")}>No</button>
-                </>
-              )}
-              {callState === "calling" && <span>📞 Avvio la chiamata…</span>}
-              {callState === "started" && <span>📞 Sto chiamando {bookingPrompt.contact.name} — ti scrivo l'esito con una notifica</span>}
-              {(callState === "started" || callState === "error") && (
-                <button type="button" className="ghost" onClick={handleBookingDismiss} title="Chiudi" aria-label="Chiudi">✕</button>
-              )}
-              {callState === "error" && (
-                <>
-                  <span>⚠️ {callError}</span>
-                  <button type="button" onClick={handleCallStart}>Riprova</button>
-                </>
-              )}
-            </>
-          )}
-          {bookingStatus === "done" && <span>✅ Promemoria creato tra i task</span>}
-          {bookingStatus === "error" && (
-            <>
-              <span>⚠️ Non ci sono riuscito</span>
-              <button type="button" onClick={handleBookingConfirm}>Riprova</button>
-              <button type="button" className="ghost" onClick={handleBookingDismiss}>Annulla</button>
-            </>
-          )}
-        </div>
-      )}
-      {flightPrompt && (
-        <div className="booking-prompt">
-          <span>Cercare i voli?</span>
-          <a href={flightPrompt.url} target="_blank" rel="noopener noreferrer" className="booking-link">
-            Apri su Google Voli
-          </a>
-          <button type="button" className="ghost" onClick={handleFlightDismiss} title="Chiudi" aria-label="Chiudi">✕</button>
-        </div>
-      )}
-      {tripPrompt && (
-        <div className="booking-prompt">
-          <span>Organizzare il viaggio a {tripPrompt.destinazione}?</span>
-          <a href={tripPrompt.flightUrl} target="_blank" rel="noopener noreferrer" className="booking-link">
-            ✈️ Voli
-          </a>
-          <a href={tripPrompt.hotelUrl} target="_blank" rel="noopener noreferrer" className="booking-link ghost">
-            🏨 Hotel
-          </a>
-          <a href={tripPrompt.activitiesUrl} target="_blank" rel="noopener noreferrer" className="booking-link ghost">
-            🗺️ Cose da fare
-          </a>
-          <button type="button" className="ghost" onClick={handleTripDismiss} title="Chiudi" aria-label="Chiudi">✕</button>
-        </div>
-      )}
-      {multiCapturePrompt && (
-        <div className="multi-capture-prompt">
-          {multiCaptureStatus === "idle" ? (
-            <>
-              <span className="multi-capture-label">Ho sentito {multiCapturePrompt.fragments.length} cose distinte:</span>
-              <ul className="multi-capture-list">
-                {multiCapturePrompt.fragments.map((f, i) => (
-                  <li key={i}>{f}</li>
-                ))}
-              </ul>
-              <div className="multi-capture-actions">
-                <button type="button" onClick={handleMultiCaptureConfirm}>Registrale separatamente</button>
-                <button type="button" className="ghost" onClick={handleMultiCaptureDismiss}>No, è una sola cosa</button>
-              </div>
-            </>
-          ) : (
-            <span>Registro…</span>
-          )}
-        </div>
-      )}
-      {emailDraft && (
-        <div className="email-draft-panel">
-          <button className="answer-close" onClick={() => setEmailDraft(null)} title="Chiudi">✕</button>
-          <div className="email-draft-label">Bozza email — controllala prima di mandarla</div>
-          <label className="email-draft-field">
-            <span>A</span>
-            <input
-              type="email"
-              value={emailDraft.destinatario}
-              onChange={(e) => setEmailDraft((d) => ({ ...d, destinatario: e.target.value }))}
-            />
-          </label>
-          <label className="email-draft-field">
-            <span>Oggetto</span>
-            <input
-              type="text"
-              value={emailDraft.oggetto}
-              onChange={(e) => setEmailDraft((d) => ({ ...d, oggetto: e.target.value }))}
-            />
-          </label>
-          <textarea
-            className="email-draft-body"
-            value={emailDraft.corpo}
-            onChange={(e) => setEmailDraft((d) => ({ ...d, corpo: e.target.value }))}
-            rows={6}
-          />
-          <div className="email-draft-actions">
-            <button type="button" onClick={handleSendEmail} disabled={sendingEmail}>
-              {sendingEmail ? "Mando…" : "Manda"}
-            </button>
-            <button type="button" className="ghost" onClick={() => setEmailDraft(null)} disabled={sendingEmail}>
-              Annulla
-            </button>
-          </div>
-        </div>
-      )}
-      {answer && (
-        <div className="answer-panel">
-          <button className="answer-close" onClick={() => setAnswer(null)} title="Chiudi">✕</button>
-          {answerAgent && <div className="answer-agent">{answerAgent}</div>}
-          <div className="answer-text">{answer}</div>
-          {/* Copia o condividi la risposta: foglio del telefono dove c'è,
-              altrimenti appunti. */}
-          <div className="answer-actions">
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  if (navigator.share) await navigator.share({ text: answer });
-                  else {
-                    await navigator.clipboard.writeText(answer);
-                    setAnswerCopied(true);
-                    setTimeout(() => setAnswerCopied(false), 1500);
-                  }
-                } catch {}
-              }}
-            >
-              {answerCopied ? "Copiata ✓" : "↗ Copia"}
-            </button>
-          </div>
-        </div>
-      )}
+      <CaptureProposte
+        ticketPrompt={ticketPrompt}
+        ticketFileRef={ticketFileRef}
+        handleTicketFileChange={handleTicketFileChange}
+        ticketStatus={ticketStatus}
+        handleTicketYes={handleTicketYes}
+        handleTicketNo={handleTicketNo}
+        movePrompt={movePrompt}
+        moveStatus={moveStatus}
+        handleMoveConfirm={handleMoveConfirm}
+        handleMoveDismiss={handleMoveDismiss}
+        bookingPrompt={bookingPrompt}
+        bookingStatus={bookingStatus}
+        callState={callState}
+        setCallState={setCallState}
+        handleCallStart={handleCallStart}
+        callError={callError}
+        handleBookingConfirm={handleBookingConfirm}
+        handleBookingDismiss={handleBookingDismiss}
+        flightPrompt={flightPrompt}
+        handleFlightDismiss={handleFlightDismiss}
+        tripPrompt={tripPrompt}
+        handleTripDismiss={handleTripDismiss}
+        multiCapturePrompt={multiCapturePrompt}
+        multiCaptureStatus={multiCaptureStatus}
+        handleMultiCaptureConfirm={handleMultiCaptureConfirm}
+        handleMultiCaptureDismiss={handleMultiCaptureDismiss}
+        emailDraft={emailDraft}
+        setEmailDraft={setEmailDraft}
+        handleSendEmail={handleSendEmail}
+        sendingEmail={sendingEmail}
+        answer={answer}
+        setAnswer={setAnswer}
+        answerAgent={answerAgent}
+        answerCopied={answerCopied}
+        setAnswerCopied={setAnswerCopied}
+      />
     </div>
   );
 }

@@ -39,7 +39,7 @@ function monthLabel(monthKey) {
 // Sulla casella "Debiti" (type === "debito") si vedono anche le persone
 // vere di Debiti e crediti, non solo le voci scritte a mano nell'istantanea
 // — prima le due cose restavano scollegate: un saldo con Anna o
-// una persona con un saldo esisteva solo nella scheda Debiti e crediti, qui restava
+// Luigi esisteva solo nella scheda Debiti e crediti, qui restava
 // "Nessuna voce" finché non scattava una sincronizzazione a parte. Un
 // saldo negativo (l'utente deve) resta debito vero e proprio, uno positivo
 // (l'utente deve ricevere) si vede comunque qui — è comunque denaro che

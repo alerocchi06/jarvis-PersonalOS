@@ -30,7 +30,7 @@ export async function POST(request) {
   // somma — per soldi già destinati a qualcosa (es. accantonati per un
   // acquisto) che non è onesto contare come patrimonio libero.
   //
-  // I saldi di Debiti e crediti (le persone con un saldo) non sono tra le
+  // I saldi di Debiti e crediti (Anna, Luigi...) non sono tra le
   // categorie scritte qui — vivono nella loro tabella, mostrati per nome
   // nella casella Debiti (ScreenFinanze.js). Senza sommarli qui, ogni
   // salvataggio manuale del patrimonio azzererebbe silenziosamente

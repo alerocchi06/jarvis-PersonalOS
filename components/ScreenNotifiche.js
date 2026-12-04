@@ -2,31 +2,40 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { TIPI_NOTIFICA, schedaDi } from "@/lib/notificaTesto";
-import { getTodayKey, getDateKey } from "@/lib/date";
+import { getTodayKey } from "@/lib/date";
+import { cachedFetch } from "@/lib/fetchCache";
+import { avvisiAdesso, arrivatiPerGiorno } from "@/lib/avvisiAdesso";
 
-// La pagina Notifiche (13 nov 2026): qui sta il testo INTERO di ricerche, incarichi e posta; sul telefono arriva solo una riga che
-// apre questa pagina. Aprendola, le notifiche vengono segnate come lette (il pallino sparisce).
-function quando(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const giorno = getDateKey(d);
-  const ora = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
-  const oggi = getTodayKey();
-  const ieri = getDateKey(new Date(Date.now() - 86400000));
-  if (giorno === oggi) return `oggi, ${ora}`;
-  if (giorno === ieri) return `ieri, ${ora}`;
-  return `${new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "short" }).format(d)}, ${ora}`;
-}
+// La pagina Notifiche, rifatta il 4 dic 2026 ("così com'è è inutile": era solo un archivio di riassunti della posta, metà dei
+// quali dicevano "nessuna email importante"). Ora due parti:
+//  - ADESSO: le poche cose che contano in questo momento (lib/avvisiAdesso.js): prossimo impegno, biglietto di oggi, esami vicini,
+//    task in ritardo, mail urgenti delle ultime ore. Ogni carta porta dove serve. Nessuna AI, dati che l'app legge già.
+//  - ARRIVATI: gli avvisi salvati (ricerche, incarichi, posta, biglietti) divisi per giorno, senza i riassunti vuoti; le schede
+//    in alto compaiono solo per i tipi che ci sono davvero. Aprendo la pagina gli avvisi vengono segnati come letti.
+const ora = (iso) => new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
 
-export default function ScreenNotifiche({ active, onLette }) {
-  const [dati, setDati] = useState({ notifiche: [], daLeggere: 0, tabella: true, caricato: false });
+export default function ScreenNotifiche({ active, onLette, onChangeScreen }) {
+  const [dati, setDati] = useState({ notifiche: [], tabella: true, caricato: false });
+  const [contesto, setContesto] = useState({ eventi: [], tasks: [], esami: [] });
   const [scheda, setScheda] = useState("tutte");
   const [aperta, setAperta] = useState(null);
+  const [adesso, setAdesso] = useState(() => Date.now());
 
   const carica = useCallback(async () => {
+    setAdesso(Date.now());
+    // il contesto per "Adesso": le stesse letture (in cache) della Home e del calendario, nessuna chiamata in più se sono fresche
+    Promise.all([
+      cachedFetch("/api/calendar", { ttlMs: 60000 }).catch(() => null),
+      cachedFetch("/api/tasks", { ttlMs: 60000 }).catch(() => null),
+      cachedFetch("/api/profile", { ttlMs: 5 * 60000 }).catch(() => null),
+    ]).then(([cal, tasks, prof]) => setContesto({
+      eventi: cal?.events || [],
+      tasks: Array.isArray(tasks) ? tasks : tasks?.tasks || [],
+      esami: prof?.profile?.university?.exams || [],
+    }));
     try {
       const d = await fetch("/api/notifiche", { cache: "no-store" }).then((r) => r.json());
-      setDati({ notifiche: d.notifiche || [], daLeggere: d.daLeggere || 0, tabella: d.tabella !== false, caricato: true });
+      setDati({ notifiche: d.notifiche || [], tabella: d.tabella !== false, caricato: true });
       if ((d.daLeggere || 0) > 0) {
         // aprendo la pagina le segna lette; il pallino in alto si aggiorna
         fetch("/api/notifiche", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(() => onLette?.()).catch(() => {});
@@ -37,37 +46,79 @@ export default function ScreenNotifiche({ active, onLette }) {
   }, [onLette]);
 
   useEffect(() => { if (active) carica(); }, [active, carica]);
+  // "tra 40 min" resta giusto se la pagina resta aperta
+  useEffect(() => {
+    if (!active) return undefined;
+    const id = setInterval(() => setAdesso(Date.now()), 60000);
+    return () => clearInterval(id);
+  }, [active]);
 
-  const lista = dati.notifiche.filter((n) => scheda === "tutte" || schedaDi(n.tipo) === scheda);
+  const oggi = getTodayKey();
+  const carte = avvisiAdesso({ ...contesto, notifiche: dati.notifiche, adesso, oggi });
+  const presenti = new Set(dati.notifiche.map((n) => schedaDi(n.tipo)));
+  const schede = [{ id: "tutte", etichetta: "Tutto" }, ...TIPI_NOTIFICA.filter((t) => presenti.has(t.id))];
+  const giorni = arrivatiPerGiorno(dati.notifiche.filter((n) => scheda === "tutte" || schedaDi(n.tipo) === scheda), oggi);
+
+  function apriCarta(c) {
+    if (c.notifica) { setScheda("tutte"); setAperta(c.notifica); document.getElementById(`notif-${c.notifica}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    if (c.schermata) onChangeScreen?.(c.schermata);
+  }
 
   return (
     <section id="screen-notifiche" className={`screen${active ? " active" : ""}`}>
       <header className="corpo-testa">
-        <h1 className="home-frase">{!dati.caricato ? " " : dati.notifiche.length ? "Quello che è arrivato" : "Niente di nuovo"}</h1>
+        <h1 className="home-frase">{!dati.caricato ? " " : carte.length ? (carte.length === 1 ? "Una cosa per adesso" : `${carte.length} cose per adesso`) : "Tutto tranquillo"}</h1>
       </header>
       <div className="grid">
-        <div className="card c12 notif">
-          <div className="notif-schede" role="tablist" aria-label="Tipo di notifica">
-            {[{ id: "tutte", etichetta: "Tutte" }, ...TIPI_NOTIFICA].map((s) => (
-              <button key={s.id} type="button" role="tab" aria-selected={scheda === s.id} className={`notif-scheda${scheda === s.id ? " on" : ""}`} onClick={() => setScheda(s.id)}>{s.etichetta}</button>
+        <div className="card c12 notif notif-adesso" aria-label="Adesso">
+          <h2 className="notif-sezione">Adesso</h2>
+          {dati.caricato && carte.length === 0 && <p className="dim notif-vuoto">Niente che richieda la tua attenzione in questo momento.</p>}
+          <div className="notif-carte">
+            {carte.map((c) => (
+              <button key={c.id} type="button" className={`notif-carta${c.icona === "🚨" ? " urgente" : ""}`} onClick={() => apriCarta(c)}>
+                <span className="notif-carta-icona" aria-hidden="true">{c.icona}</span>
+                <span className="notif-carta-testi">
+                  <span className="notif-carta-titolo">{c.titolo}</span>
+                  {c.dettaglio && <span className="notif-carta-dettaglio">{c.dettaglio}</span>}
+                </span>
+                <span className="notif-carta-vai" aria-hidden="true">›</span>
+              </button>
             ))}
           </div>
-          {!dati.tabella && <p className="dim notif-vuoto">Manca ancora la tabella delle notifiche nel database (migrazione 063): le notifiche arrivano sul telefono ma qui non si salvano.</p>}
-          {dati.tabella && dati.caricato && lista.length === 0 && <p className="dim notif-vuoto">Niente qui. Le ricerche finite, gli incarichi pronti e le mail importanti compariranno in questa pagina.</p>}
-          <ul className="notif-lista">
-            {lista.map((n) => {
-              const aperto = aperta === n.id;
-              return (
-                <li key={n.id} className={`notif-voce tipo-${schedaDi(n.tipo)}${n.tipo === "posta_urgente" ? " urgente" : ""}`}>
-                  <button type="button" className="notif-testa" onClick={() => setAperta(aperto ? null : n.id)} aria-expanded={aperto}>
-                    <span className="notif-titolo">{n.titolo}</span>
-                    <span className="notif-quando dim">{quando(n.creata)}</span>
-                  </button>
-                  {n.testo && <p className={`notif-testo${aperto ? " aperto" : ""}`}>{n.testo}</p>}
-                </li>
-              );
-            })}
-          </ul>
+        </div>
+
+        <div className="card c12 notif">
+          <div className="notif-arrivati-testa">
+            <h2 className="notif-sezione">Arrivati</h2>
+            {schede.length > 2 && (
+              <div className="notif-schede" role="tablist" aria-label="Tipo di avviso">
+                {schede.map((s) => (
+                  <button key={s.id} type="button" role="tab" aria-selected={scheda === s.id} className={`notif-scheda${scheda === s.id ? " on" : ""}`} onClick={() => setScheda(s.id)}>{s.etichetta}</button>
+                ))}
+              </div>
+            )}
+          </div>
+          {!dati.tabella && <p className="dim notif-vuoto">Manca ancora la tabella delle notifiche nel database (migrazione 063): gli avvisi arrivano sul telefono ma qui non si salvano.</p>}
+          {dati.tabella && dati.caricato && giorni.length === 0 && <p className="dim notif-vuoto">Niente di arrivato. Qui finiscono le mail importanti, i biglietti da controllare, le ricerche finite e gli incarichi pronti.</p>}
+          {giorni.map((g) => (
+            <div key={g.giorno} className="notif-giorno">
+              <h3 className="notif-giorno-titolo">{g.etichetta}</h3>
+              <ul className="notif-lista">
+                {g.voci.map((n) => {
+                  const aperto = aperta === n.id;
+                  return (
+                    <li key={n.id} id={`notif-${n.id}`} className={`notif-voce tipo-${schedaDi(n.tipo)}${n.tipo === "posta_urgente" ? " urgente" : ""}`}>
+                      <button type="button" className="notif-testa" onClick={() => setAperta(aperto ? null : n.id)} aria-expanded={aperto}>
+                        <span className="notif-titolo">{n.titolo}</span>
+                        <span className="notif-quando dim">{ora(n.creata)}</span>
+                      </button>
+                      {n.testo && <p className={`notif-testo${aperto ? " aperto" : ""}`}>{n.testo}</p>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </div>
       </div>
     </section>

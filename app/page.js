@@ -1,23 +1,28 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import TopBar, { SCREENS } from "@/components/TopBar";
 import JarvisHome from "@/components/ScreenHome";
 import Profilo2Home from "@/components/profilo2/ScreenHomeProfilo2";
 import { APP, haFunzione } from "@/lib/app";
+import { bloccaTocchi, installaGuardiaTocchi } from "@/lib/toccoFantasma";
+import { installaScrittureInFila } from "@/lib/scrittureInFila";
 
 // Ogni app ha la sua Home: Jarvis quella nuova (frase e riquadri), Profilo2 la sua con l'anello rosa (components/profilo2/).
-const ScreenHome = APP.id === "profilo2" ? Profilo2Home : JarvisHome;   // Profilo3 ha la stessa Home di Jarvis (dal 20 nov 2026), con le sue funzioni
+// scelta alla BUILD (process.env.NEXT_PUBLIC_APP è scritto nel codice da next.config.mjs): la Home dell'altra app resta fuori
+// dal codice scaricato, invece di viaggiare per niente a ogni apertura
+const ScreenHome = process.env.NEXT_PUBLIC_APP === "profilo2" ? Profilo2Home : JarvisHome;   // Profilo3 ha la stessa Home di Jarvis (dal 20 nov 2026), con le sue funzioni
 import CaptureBar from "@/components/CaptureBar";
 import PullToRefresh from "@/components/PullToRefresh";
 import OfflineBanner from "@/components/OfflineBanner";
 import OfflinePrecarica from "@/components/OfflinePrecarica";
 import NetworkErrorBanner from "@/components/NetworkErrorBanner";
 import UsageQuotaBanner from "@/components/UsageQuotaBanner";
+import AvvisoNonSalvato from "@/components/AvvisoNonSalvato";
 import PendingBookingBanner from "@/components/PendingBookingBanner";
 import QuickActionPrompt from "@/components/QuickActionPrompt";
-import { APP_READY_EVENT } from "@/lib/useAutoRefresh";
+import { APP_READY_EVENT, notifyCapture } from "@/lib/useAutoRefresh";
 import { useKeyboardInset } from "@/lib/useKeyboardInset";
 import { clearStaleBuildReloadFlag } from "@/lib/staleBuild";
 
@@ -59,15 +64,9 @@ export default function Home() {
   // Apertura riuscita: il prossimo aggiornamento potrà ricaricare di nuovo
   // (vedi app/error.js e lib/staleBuild.js).
   useEffect(clearStaleBuildReloadFlag, []);
-  // La schermata aperta l'ultima volta torna alla riapertura — come le
-  // sezioni della Home. "home" è il valore di partenza sia sul server sia
-  // al primo render del client: leggerlo subito da localStorage nel
-  // useState (come prima) faceva sì che quel primo render del client
-  // uscisse diverso dall'HTML del server ogni volta che l'ultima
-  // schermata non era Home, un mismatch di idratazione di React (errore
-  // 418, riproducibile ad ogni apertura). Il valore salvato si applica
-  // invece in un useLayoutEffect qui sotto, dopo l'idratazione — prima
-  // che il browser disegni il fotogramma, quindi senza lampeggio visibile.
+  // Si parte sempre dalla Home (dic 2026, vedi più sotto il ritorno dopo una
+  // lunga pausa). Mai leggere localStorage dentro questo useState: il primo
+  // render del client deve uguagliare l'HTML del server (errore 418).
   const [activeScreen, setActiveScreen] = useState("home");
   // La Modalità Jarvis (schermo intero): si apre dal pulsante in alto, da ⌘J o da un evento.
   const [jarvisModeOpen, setJarvisModeOpen] = useState(false);
@@ -122,21 +121,24 @@ export default function Home() {
   const [dataReady, setDataReady] = useState(false);
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
 
-  // Applica qui, subito dopo l'idratazione e prima che il browser disegni
-  // il fotogramma (useLayoutEffect, non useEffect), la schermata salvata
-  // da una visita precedente — vedi il commento su activeScreen più sopra.
-  useLayoutEffect(() => {
-    let saved;
-    try {
-      saved = localStorage.getItem("jarvis:screen");
-    } catch {
-      return;
+  // Dic 2026, scelta dell'utente: l'app parte SEMPRE dalla Home. Prima qui si
+  // ripristinava l'ultima schermata aperta (localStorage "jarvis:screen");
+  // tolto. Restano solo i salti espliciti con ?screen= (ritorno da Google,
+  // scorciatoie dell'icona), gestiti più sotto.
+  //
+  // E se l'app resta in sottofondo a lungo e poi la riapri (sul telefono non
+  // si chiude davvero: torna dov'era), dopo TORNA_HOME_MS si riparte dalla
+  // Home come a un'apertura nuova; per una pausa breve resti dov'eri.
+  useEffect(() => {
+    const TORNA_HOME_MS = 15 * 60 * 1000;
+    let nascostaDa = null;
+    function onVis() {
+      if (document.visibilityState === "hidden") { nascostaDa = Date.now(); return; }
+      if (nascostaDa !== null && Date.now() - nascostaDa >= TORNA_HOME_MS) setActiveScreen("home");
+      nascostaDa = null;
     }
-    if (!["corpo", "crm", "universita", "finanze", "review", "incarichi", "agenti", "notifiche", "news"].includes(saved)) return;
-    if (["universita", "incarichi", "agenti", "notifiche", "news"].includes(saved) && !haFunzione(saved)) return;
-    setActiveScreen(saved);
-    setMountedScreens((prev) => (prev.has(saved) ? prev : new Set(prev).add(saved)));
-    setDataReady(true);
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
   const [showSplash, setShowSplash] = useState(true);
   const appReady = dataReady && minTimeElapsed;
@@ -169,12 +171,18 @@ export default function Home() {
   }, [appReady]);
 
   // Il CODICE delle altre schermate (non il loro montaggio, che costava
-  // scatti — vedi sotto) si scarica in anticipo appena la Home è pronta e
-  // il thread è libero: così il primo tocco su Task/Finanze/Review apre
-  // subito invece di aspettare un download. Solo rete, niente lavoro sul
-  // thread principale, e i file restano in cache del Service Worker.
+  // scatti — vedi sotto) si scarica in anticipo, così il primo tocco su
+  // Task/Finanze/Review apre subito invece di aspettare un download; i file
+  // restano in cache del Service Worker. Non subito, però: import() scarica
+  // E ESEGUE il codice (~450 KB), e farlo mentre la Home disegna i suoi dati
+  // le rubava rete e processore nel momento peggiore, sui telefoni lenti.
+  // Quindi 3 s dopo che la Home è pronta, quando il telefono è libero; mai
+  // con il risparmio dati o su rete lentissima (le schermate si scaricano
+  // comunque quando le apri). Fase 3, intervento 3.
   useEffect(() => {
     if (!appReady) return undefined;
+    const rete = navigator.connection;
+    if (rete?.saveData || /(^|-)2g$/.test(rete?.effectiveType || "")) return undefined;
     const run = () => {
       import("@/components/ScreenCRM");
       import("@/components/ScreenUniversita");
@@ -185,15 +193,22 @@ export default function Home() {
       import("@/components/ScreenIncarichi");
       import("@/components/ScreenAgenti");
     };
-    if (typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(run, { timeout: 4000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = setTimeout(run, 2500);
-    return () => clearTimeout(id);
+    let idle = null;
+    const attesa = setTimeout(() => {
+      if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(run, { timeout: 4000 });
+      else run();
+    }, 3000);
+    return () => { clearTimeout(attesa); if (idle !== null) window.cancelIdleCallback?.(idle); };
   }, [appReady]);
 
+  // La guardia contro il "tocco fantasma" (lib/toccoFantasma.js): una volta sola, per tutta la pagina.
+  useEffect(() => installaGuardiaTocchi(), []);
+  // ogni salvataggio voluto dall'utente fa rileggere tutte le schede (aggiornamento istantaneo, dic 2026)
+  useEffect(() => installaScrittureInFila({ dopoScrittura: notifyCapture }), []);
+
   function activateScreen(screen) {
+    // un secondo tocco ravvicinato non deve cadere sulla pagina che sta per aprirsi (un articolo di News, un campo…)
+    bloccaTocchi();
     setActiveScreen(screen);
     // Impostazioni no: ci si entra per una cosa precisa, non è una
     // schermata dove si "sta".
@@ -372,7 +387,7 @@ export default function Home() {
         {mountedScreens.has("settings") && <ScreenSettings active={activeScreen === "settings"} />}
         {haFunzione("incarichi") && mountedScreens.has("incarichi") && <ScreenIncarichi active={activeScreen === "incarichi"} />}
         {haFunzione("news") && mountedScreens.has("news") && <ScreenNews active={activeScreen === "news"} />}
-        {haFunzione("notifiche") && mountedScreens.has("notifiche") && <ScreenNotifiche active={activeScreen === "notifiche"} />}
+        {haFunzione("notifiche") && mountedScreens.has("notifiche") && <ScreenNotifiche active={activeScreen === "notifiche"} onChangeScreen={activateScreen} />}
         {haFunzione("agenti") && mountedScreens.has("agenti") && <ScreenAgenti active={activeScreen === "agenti"} />}
         {haFunzione("agenti") && jarvisModeOpen && <JarvisMode initialAgent={jarvisAgente} onClose={() => setJarvisModeOpen(false)} />}
       </div>
@@ -383,6 +398,7 @@ export default function Home() {
       <OfflinePrecarica />
       <NetworkErrorBanner />
       <UsageQuotaBanner />
+      <AvvisoNonSalvato />
       <PullToRefresh />
       {showSplash && (
         <div className={`app-splash${appReady ? " app-splash-hidden" : ""}`} aria-hidden="true">

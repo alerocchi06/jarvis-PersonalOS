@@ -19,6 +19,9 @@ import ContaSu from "./ContaSu";
 import { haFunzione } from "@/lib/app";
 import { partiPasto, scelteComplete, testoDelPasto } from "@/lib/dietaScelte";
 import { IconCalendar, IconList, IconBook, IconHeart, IconCheck, IconFlame, IconTarget, IconDroplet, IconFork, IconMoon } from "./icons";
+import { avvisaNonSalvato } from "@/lib/avviso";
+import { bloccaTocchi } from "@/lib/toccoFantasma";
+import { quandoBreve } from "@/lib/contiAllaRovescia";
 
 // La cima della Home: una frase grande che dice com'è la giornata, e quattro riquadri — ognuno con la
 // SUA forma, non quattro numeri uguali: il prossimo impegno con la linea del giorno, i task che si
@@ -43,7 +46,7 @@ function LineaDelGiorno({ eventi }) {
 }
 
 export default function HomeRiquadri({ dati, onChangeScreen }) {
-  const { ok, oggi, nome, citta, eventiOggi, prossimo, daFare, ritardo, haPiano, studio, carte, sum, segnaFatto, esame, giorniAdEsame, focus, striscia, record, settimana, obiettivoKcal, acqua, aggiungiAcqua, salvaFocus, vociStudio, segnaStudio, dieta, gym, pasti, taskFatti, domaniPrimo } = dati;
+  const { ok, oggi, nome, citta, eventiOggi, prossimo, daFare, ritardo, haPiano, studio, carte, sum, segnaFatto, esame, giorniAdEsame, focus, striscia, record, settimana, obiettivoKcal, acqua, aggiungiAcqua, salvaFocus, vociStudio, segnaStudio, dieta, gym, pasti, taskFatti, domaniPrimo, traguardi } = dati;
   const meteo = useWeather(citta);
   const [privato, setPrivato] = useState(false);
   const [modificaFocus, setModificaFocus] = useState(false);
@@ -96,12 +99,14 @@ export default function HomeRiquadri({ dati, onChangeScreen }) {
   const data = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Rome" }).format(new Date());
 
   async function spunta(t) {
+  // la scheda sparisce e la successiva sale sotto il dito: un secondo tocco rapido non deve spuntare anche quella
+  bloccaTocchi();
     segnaFatto(t.id, true);
     try {
       const r = await fetch(`/api/tasks/${t.id}/complete`, { method: "POST" });
       if (!r.ok) throw new Error("no");
       notifyCapture();
-    } catch { segnaFatto(t.id, false); }
+    } catch { segnaFatto(t.id, false); avvisaNonSalvato("il task fatto"); }
   }
 
   // "L'ho mangiato": registra il pasto come previsto dalla dieta, con le stesse regole della scheda Cibo (stima compresa). Si segna subito.
@@ -116,7 +121,7 @@ export default function HomeRiquadri({ dati, onChangeScreen }) {
       const r = await fetch("/api/nutrition/estimate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ description: testoDelPasto(pasto.testo, scelteHome[chiave], chiave), dietTotalKcal: dieta?.target?.kcal, dietMealKey: chiave }) });
       if (!r.ok) throw new Error("no");
       notifyCapture();
-    } catch { setSegnati((s) => ({ ...s, [`${oggi}|${chiave}`]: false })); }
+    } catch { setSegnati((s) => ({ ...s, [`${oggi}|${chiave}`]: false })); avvisaNonSalvato("il pasto"); }
     finally { setInCorso(null); }
   }
   const apriCibo = () => vaiAlCibo(onChangeScreen);
@@ -152,12 +157,28 @@ export default function HomeRiquadri({ dati, onChangeScreen }) {
         <span className="rq-et"><IconCalendar /> Prossimo impegno</span>
         {!ok ? <span className="rq-grande rq-attesa">…</span> : prossimo ? (
           <>
-            <span className="rq-grande"><ContaSu valore={prossimo.allDay ? "Tutto il giorno" : soloOra(prossimo.start)} /></span>
-            <span className="rq-testo">{titoloBreve(prossimo.title)}</span>
-            <span className="rq-nota">{prossimo.allDay ? (formatLocal(prossimo.start) || "").split(",")[0] : fra(prossimo.start)}</span>
+            {/* un impegno di tutto il giorno non ha un'ora da mettere in grande: in grande va il suo nome, "tutto il giorno" sotto */}
+            {prossimo.allDay ? (
+              <>
+                <span className="rq-grande rq-grande-testo">{titoloBreve(prossimo.title)}</span>
+                <span className="rq-nota">Tutto il giorno · {(formatLocal(prossimo.start) || "").split(",")[0]}</span>
+              </>
+            ) : (
+              <>
+                <span className="rq-grande"><ContaSu valore={soloOra(prossimo.start)} /></span>
+                <span className="rq-testo">{titoloBreve(prossimo.title)}</span>
+                <span className="rq-nota">{fra(prossimo.start)}</span>
+              </>
+            )}
           </>
         ) : <><span className="rq-grande">Libero</span><span className="rq-nota">Nessun impegno in arrivo.</span></>}
         {ok && eventiOggi.length > 0 && <LineaDelGiorno eventi={eventiOggi} />}
+        {/* il conto alla rovescia (idea 36, lib/contiAllaRovescia.js): esami, viaggi, eventi con biglietto */}
+        {ok && traguardi?.length > 0 && (
+          <span className="rq-nota rq-conti" aria-label="Conto alla rovescia">
+            {traguardi.map((t, i) => <span key={i} className="rq-conto">⏳ {t.tipo === "esame" ? "Esame " : ""}{titoloBreve(t.titolo)} <b>{quandoBreve(t.giorni)}</b></span>)}
+          </span>
+        )}
       </div>
     ),
     pasto: (cls) => pasto && (

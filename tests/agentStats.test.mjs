@@ -34,3 +34,8 @@ test("il testo di /agenti dice dove gira ognuno e cosa ha fatto", () => {
   assert.match(text, /usa di più: spese, debiti/);
   assert.match(text, /\/finanze quanto ho speso/);
 });
+
+test("salute, posta ed esecutore non risultano mai gratis, anche se l'agente lo permetterebbe", () => {
+  const r = summarizeAgents([{ id: "salute", nome: "Salute", gratis: true }, { id: "posta", nome: "Posta", gratis: true }, { id: "sport", nome: "Sport", gratis: true }], []);
+  assert.deepEqual(r.map((a) => a.gratis), [false, false, true]);
+});

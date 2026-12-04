@@ -20,11 +20,12 @@ export async function POST(request) {
     return NextResponse.json({ error: "carica prima la tua dieta" }, { status: 400 });
   }
 
-  const items = await extractShoppingList(profile.dietPlan, profile.gymSchedule || {}, skipDays);
-  if (!items) {
+  const risultato = await extractShoppingList(profile.dietPlan, profile.gymSchedule || {}, skipDays);
+  if (!risultato) {
     return NextResponse.json({ error: "non sono riuscito a preparare la lista" }, { status: 502 });
   }
 
+  const { items, cache } = risultato;
   const shoppingList = items.map((item) => ({
     id: crypto.randomUUID(),
     name: item.name,
@@ -42,7 +43,8 @@ export async function POST(request) {
 
   const updated = await updateState((state) => ({
     ...state,
-    profile: { ...state.profile, shoppingList },
+    // la memoria delle risposte per testo vive dentro la dieta (si azzera da sola quando la dieta cambia)
+    profile: { ...state.profile, dietPlan: { ...state.profile.dietPlan, ingredientiCache: cache }, shoppingList },
   }));
 
   return NextResponse.json({ shoppingList: updated.profile.shoppingList });

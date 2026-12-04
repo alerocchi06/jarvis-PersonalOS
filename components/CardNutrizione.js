@@ -15,6 +15,9 @@ import Ico from "./Ico";
 import SceltaPasto from "./SceltaPasto";
 import ContaSu from "./ContaSu";
 import { partiPasto, scelteComplete, testoDelPasto } from "@/lib/dietaScelte";
+import { salvaCampoProfilo } from "@/lib/profiloSalva";
+import { avvisaNonSalvato } from "@/lib/avviso";
+import { useDueTocchi } from "@/lib/dueTocchi";
 
 // Colore della barra a sinistra di ogni pasto, dedotto dall'orario — non
 // c'è un campo "colazione/pranzo/cena" salvato, ma la fascia si vede
@@ -101,19 +104,18 @@ export default function CardNutrizione({ active }) {
     if (!key || savingFavorite) return;
     setSavingFavorite(key);
     const already = isFavorite(meal);
-    const next = already
-      ? savedRecipes.filter((r) => (r.name || "").trim().toLowerCase() !== key)
-      : [...savedRecipes, { name: meal.name, calories: meal.calories, protein: meal.protein, carbs: meal.carbs, fat: meal.fat }];
-    setSavedRecipes(next);
+    // il cambio si rifà sulle ricette appena rilette (lib/profiloSalva.js): una ricetta salvata da un altro dispositivo non si perde
+    const cambia = (lista) => {
+      const l = Array.isArray(lista) ? lista : [];
+      const senza = l.filter((r) => (r.name || "").trim().toLowerCase() !== key);
+      return already ? senza : [...senza, { name: meal.name, calories: meal.calories, protein: meal.protein, carbs: meal.carbs, fat: meal.fat }];
+    };
+    setSavedRecipes(cambia(savedRecipes));
     try {
-      const res = await fetch("/api/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ savedRecipes: next }),
-      });
-      if (!res.ok) throw new Error("scrittura fallita");
+      setSavedRecipes(await salvaCampoProfilo("savedRecipes", cambia));
     } catch {
       setSavedRecipes(savedRecipes);
+      avvisaNonSalvato("la ricetta preferita");
     } finally {
       setSavingFavorite(null);
     }
@@ -121,15 +123,11 @@ export default function CardNutrizione({ active }) {
   async function removeFavorite(name) {
     const key = (name || "").trim().toLowerCase();
     const prev = savedRecipes;
-    const next = savedRecipes.filter((r) => (r.name || "").trim().toLowerCase() !== key);
-    setSavedRecipes(next);
-    fetch("/api/profile", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ savedRecipes: next }),
-    }).then((res) => {
-      if (!res.ok) setSavedRecipes(prev);
-    }).catch(() => setSavedRecipes(prev));
+    const cambia = (lista) => (Array.isArray(lista) ? lista : []).filter((r) => (r.name || "").trim().toLowerCase() !== key);
+    setSavedRecipes(cambia(savedRecipes));
+    salvaCampoProfilo("savedRecipes", cambia)
+      .then((nuove) => setSavedRecipes(nuove))
+      .catch(() => { setSavedRecipes(prev); avvisaNonSalvato("la ricetta tolta"); });
   }
   async function addFavorite(item) {
     if (addingFavorite) return;
@@ -431,8 +429,8 @@ export default function CardNutrizione({ active }) {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
-    });
-    if (!res.ok) return;
+    }).catch(() => null);
+    if (!res?.ok) { avvisaNonSalvato("la modifica al pasto"); return; }
     const data = await res.json();
     if (data.meals) setMeals(data.meals);
   }
@@ -452,8 +450,8 @@ export default function CardNutrizione({ active }) {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ calorieGoal: num }),
-    });
-    if (!res.ok) setCalorieGoal(previous);
+    }).catch(() => null);
+    if (!res?.ok) { setCalorieGoal(previous); avvisaNonSalvato("l'obiettivo di calorie"); }
   }
 
   // Ottimistico: il pasto sparisce dalla lista subito, la cancellazione
@@ -461,12 +459,17 @@ export default function CardNutrizione({ active }) {
   // (richiesta + lettura della risposta) solo per vedere sparire una riga.
   // Se la scrittura fallisse, il prossimo giro di useAutoRefresh (90s)
   // rimette il pasto al suo posto da solo.
+  const dueTocchi = useDueTocchi();   // conferma a due tocchi (lib/dueTocchi.js), al posto di window.confirm
   function removeMeal(id, name, e) {
     e.stopPropagation();
-    if (!window.confirm(`Rimuovere «${name}»?`)) return;
+    if (!dueTocchi.chiedi(`pasto-${id}`)) return;
     if (editingId === id) setEditingId(null);
+    const prima = meals;
     setMeals((prev) => prev.filter((m) => m.id !== id));
-    fetch(`/api/nutrition/meals/${id}`, { method: "DELETE" }).catch(() => {});
+    // se il server non lo cancella, il pasto torna subito (non fra 90 secondi) e lo si dice
+    fetch(`/api/nutrition/meals/${id}`, { method: "DELETE" })
+      .then((r) => { if (!r.ok) throw new Error("fallito"); })
+      .catch(() => { setMeals(prima); avvisaNonSalvato("il pasto tolto"); });
   }
 
   function handleMacroChange(field, value) {
@@ -872,7 +875,7 @@ export default function CardNutrizione({ active }) {
                   {isFavorite(m) ? "★" : "☆"}
                 </button>
               )}
-              <button type="button" className="meal-remove" onClick={(e) => removeMeal(m.id, m.name, e)} aria-label="Rimuovi pasto" title="Rimuovi pasto">✕</button>
+              <button type="button" className={`meal-remove${dueTocchi.armato === `pasto-${m.id}` ? " in-conferma" : ""}`} onClick={(e) => removeMeal(m.id, m.name, e)} aria-label={dueTocchi.armato === `pasto-${m.id}` ? "Tocca di nuovo per togliere" : "Rimuovi pasto"} title="Rimuovi pasto">{dueTocchi.armato === `pasto-${m.id}` ? "Togli?" : "✕"}</button>
             </div>
             {editingId === m.id && editValues && (
               <div className="meal-edit">

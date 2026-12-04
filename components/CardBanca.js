@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { notifyCapture } from "@/lib/useAutoRefresh";
+import { useDueTocchi } from "@/lib/dueTocchi";
 
 function fmt(n, currency = "EUR") {
   return new Intl.NumberFormat("it-IT", { style: "currency", currency, maximumFractionDigits: 2 }).format(n);
@@ -80,8 +81,9 @@ export default function CardBanca({ active }) {
     }
   }
 
+  const dueTocchi = useDueTocchi();   // conferma a due tocchi (lib/dueTocchi.js), al posto di window.confirm
   async function disconnect() {
-    if (!window.confirm("Scollegare il conto? Le spese già importate restano.")) return;
+    if (!dueTocchi.chiedi("banca")) return;
     setBusy("disconnect");
     try {
       await fetch("/api/bank/status", { method: "DELETE" });
@@ -98,7 +100,7 @@ export default function CardBanca({ active }) {
   return (
     <div className="card c12" id="card-banca">
       <div className="card-head">
-        <h3 className="card-title">Conto {conn?.aspspName || "la tua banca"}</h3>
+        <h3 className="card-title">Conto {conn?.aspspName || "la banca"}</h3>
         {conn && (
           <button type="button" className="refresh-btn" onClick={sync} disabled={busy !== null || expired}>
             {busy === "sync" ? "aggiorno…" : "↻ Sincronizza ora"}
@@ -118,9 +120,9 @@ export default function CardBanca({ active }) {
 
       {status.configured && !conn && (
         <>
-          <p className="bank-note">Collega la tua banca: leggo saldo e movimenti (mai per fare pagamenti) e li metto in Soldi e nelle Spese.</p>
+          <p className="bank-note">Collega la banca: leggo saldo e movimenti (mai per fare pagamenti) e li metto in Soldi e nelle Spese.</p>
           <button type="button" className="refresh-btn bank-connect" onClick={connect} disabled={busy !== null}>
-            {busy === "connect" ? "apro la banca…" : "Collega la tua banca"}
+            {busy === "connect" ? "apro la banca…" : "Collega la banca"}
           </button>
         </>
       )}
@@ -177,7 +179,7 @@ export default function CardBanca({ active }) {
             {expired && (
               <button type="button" className="refresh-btn" onClick={connect} disabled={busy !== null}>Ricollega</button>
             )}
-            <button type="button" className="bank-unlink" onClick={disconnect} disabled={busy !== null}>Scollega il conto</button>
+            <button type="button" className={`bank-unlink${dueTocchi.armato === "banca" ? " in-conferma" : ""}`} onClick={disconnect} disabled={busy !== null}>{dueTocchi.armato === "banca" ? "Sicuro? Le spese già importate restano" : "Scollega il conto"}</button>
           </div>
         </>
       )}

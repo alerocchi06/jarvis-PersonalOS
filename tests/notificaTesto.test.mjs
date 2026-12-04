@@ -4,7 +4,7 @@ import { testoBreve, rigaNotifica, schedaDi, TIPI_NOTIFICA } from "../lib/notifi
 
 test("testoBreve: un testo corto resta com'è, uno lungo si taglia su una parola con i puntini", () => {
   assert.equal(testoBreve("Ricerca pronta"), "Ricerca pronta");
-  const lungo = "Le migliori opzioni per una pizzeria in centro vicino alla stazione con prezzi bassi e orari lunghi la sera";
+  const lungo = "Le migliori opzioni per una pizzeria a Milano vicino al Università con prezzi bassi e orari lunghi la sera";
   const r = testoBreve(lungo, 50);
   assert.ok(r.length <= 50, r);
   assert.ok(r.endsWith("…"));
@@ -18,7 +18,7 @@ test("testoBreve: a capo e spazi doppi diventano uno spazio; vuoto resta vuoto",
 });
 
 test("rigaNotifica: dice cosa è pronto, non il contenuto", () => {
-  assert.equal(rigaNotifica("ricerca", { titolo: "Pizzerie in centro" }), "Ricerca pronta: Pizzerie in centro");
+  assert.equal(rigaNotifica("ricerca", { titolo: "Pizzerie a Milano" }), "Ricerca pronta: Pizzerie a Milano");
   assert.equal(rigaNotifica("incarico", { titolo: "Bozza per Marco" }), "Incarico: Bozza per Marco");
   assert.equal(rigaNotifica("posta_urgente", { titolo: "Poste: pagamento" }), "Mail urgente: Poste: pagamento");
   assert.equal(rigaNotifica("posta", { conteggio: 1 }), "1 mail importante");
@@ -29,5 +29,6 @@ test("rigaNotifica: dice cosa è pronto, non il contenuto", () => {
 test("le mail urgenti stanno nella scheda della posta", () => {
   assert.equal(schedaDi("posta_urgente"), "posta");
   assert.equal(schedaDi("ricerca"), "ricerca");
-  assert.deepEqual(TIPI_NOTIFICA.map((t) => t.id), ["ricerca", "incarico", "posta"]);
+  assert.deepEqual(TIPI_NOTIFICA.map((t) => t.id), ["ricerca", "incarico", "posta", "esame", "sera"]);
+  assert.equal(schedaDi("biglietto"), "posta", "i biglietti da controllare stanno con la posta");
 });

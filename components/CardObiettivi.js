@@ -5,6 +5,8 @@ import { useAutoRefresh, notifyCapture } from "@/lib/useAutoRefresh";
 import { cachedFetch } from "@/lib/fetchCache";
 import { IconTarget } from "./icons";
 import Sparkline from "./Sparkline";
+import { avvisaNonSalvato } from "@/lib/avviso";
+import { useDueTocchi } from "@/lib/dueTocchi";
 
 function fmtEuro(n) {
   return `€ ${Math.round(n).toLocaleString("it-IT")}`;
@@ -96,24 +98,27 @@ export default function CardObiettivi({ active }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ section: "week", text: trimmed, targetAmount: amount }),
       });
-      const data = await res.json();
-      if (res.ok) {
-        setGoals(data.week || []);
-        notifyCapture();
-      }
+      const data = await res.json().catch(() => ({}));
+      // se non salva, il modulo resta com'era (prima si svuotava lo stesso e quello che avevi scritto spariva) e lo si dice
+      if (!res.ok) { avvisaNonSalvato("l'obiettivo"); return; }
+      setGoals(data.week || []);
+      notifyCapture();
       setText("");
       setTargetAmount("");
       setAdding(false);
+    } catch {
+      avvisaNonSalvato("l'obiettivo");
     } finally {
       setSubmitting(false);
     }
   }
 
+  const dueTocchi = useDueTocchi();   // conferma a due tocchi (lib/dueTocchi.js), al posto di window.confirm
   async function handleRemove(id) {
     const goal = goals.find((g) => g.id === id);
-    if (!window.confirm(`Eliminare l'obiettivo «${goal?.text || ""}»?`)) return;
-    const res = await fetch(`/api/goals/${id}`, { method: "DELETE" });
-    if (!res.ok) return;
+    if (!dueTocchi.chiedi(`goal-${id}`) || !goal) return;
+    const res = await fetch(`/api/goals/${id}`, { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) { avvisaNonSalvato("l'obiettivo eliminato"); return; }
     const data = await res.json();
     setGoals(data.week || []);
     notifyCapture();
@@ -143,7 +148,7 @@ export default function CardObiettivi({ active }) {
               <div className="goal-savings">
                 <div className="goal-savings-top">
                   <span className="goal-savings-text">{g.text}</span>
-                  <button type="button" className="goal-remove" onClick={() => handleRemove(g.id)} aria-label="Elimina obiettivo">✕</button>
+                  <button type="button" className={`goal-remove${dueTocchi.armato === `goal-${g.id}` ? " in-conferma" : ""}`} onClick={() => handleRemove(g.id)} aria-label={dueTocchi.armato === `goal-${g.id}` ? "Tocca di nuovo per eliminare" : "Elimina obiettivo"}>{dueTocchi.armato === `goal-${g.id}` ? "Elimina?" : "✕"}</button>
                 </div>
                 <div className="goal-savings-bar">
                   <div className="goal-savings-fill" style={{ width: `${pct}%` }} />

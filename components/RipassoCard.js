@@ -24,7 +24,9 @@ export default function RipassoCard({ university, persist, subjects }) {
   const materie = [...new Set([...subjects, ...(university.exams || []).map((e) => e.subject)].filter(Boolean))];
   const corrente = sessione ? carte.find((c) => c.id === sessione.coda[0]) : null;
 
-  const salva = (lista) => persist({ ...university, ripasso: lista.slice(0, 300) });
+  // le carte si cambiano sopra l'elenco appena riletto (persist con una funzione, vedi ScreenUniversita): una carta ripassata o
+  // aggiunta da un altro dispositivo non si perde
+  const cambiaCarte = (cambia) => persist((u) => ({ ...u, ripasso: cambia(u.ripasso || []).slice(0, 300) }));
 
   function importa() {
     const esistenti = new Set(carte.map((c) => `${c.materia}|${c.testo.toLowerCase()}`));
@@ -35,13 +37,14 @@ export default function RipassoCard({ university, persist, subjects }) {
       if (!esistenti.has(k)) { esistenti.add(k); nuove.push(nuovaCarta({ id: crypto.randomUUID(), materia: e.subject, testo: topic.text, oggi: t })); }
     }
     setMsg(nuove.length ? `Aggiunte ${nuove.length} carte dagli argomenti d'esame.` : "Nessun argomento nuovo da importare.");
-    if (nuove.length) salva([...carte, ...nuove]);
+    if (nuove.length) cambiaCarte((lista) => { const gia = new Set(lista.map((c) => `${c.materia}|${c.testo.toLowerCase()}`)); return [...lista, ...nuove.filter((c) => !gia.has(`${c.materia}|${c.testo.toLowerCase()}`))]; });
   }
   function aggiungi(e) {
     e.preventDefault();
     const m = nuovo.materia || materie[0];
     if (!m || !nuovo.testo.trim()) return;
-    salva([...carte, nuovaCarta({ id: crypto.randomUUID(), materia: m, testo: nuovo.testo, oggi: t })]);
+    const carta = nuovaCarta({ id: crypto.randomUUID(), materia: m, testo: nuovo.testo, oggi: t });
+    cambiaCarte((lista) => [...lista, carta]);
     setNuovo({ materia: nuovo.materia, testo: "" });
   }
   async function vai() {
@@ -58,7 +61,7 @@ export default function RipassoCard({ university, persist, subjects }) {
       const res = await fetch("/api/ripasso", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ materia: c.materia, argomento: c.testo }) });
       const d = await res.json();
       const qa = d.domanda ? { d: d.domanda, r: d.risposta } : null;
-      persist({ ...university, ripasso: lista.map((x) => (x.id === id ? { ...x, qa } : x)) });
+      cambiaCarte((fresche) => fresche.map((x) => (x.id === id ? { ...x, qa } : x)));
     } catch {} finally { setCarica(false); }
   }
   async function vota(g) {
@@ -68,7 +71,7 @@ export default function RipassoCard({ university, persist, subjects }) {
     const coda = sessione.coda.slice(1);
     // chi hai sbagliato torna alla fine della sessione di oggi
     const nuovaCoda = g === 1 ? [...coda, c.id] : coda;
-    salva(lista);
+    cambiaCarte((fresche) => fresche.map((x) => (x.id === c.id ? aggiornata : x)));
     setMostra(false);
     if (!nuovaCoda.length || (g === 1 && coda.length === 0 && sessione.fatte > 40)) { setSessione(null); setMsg("Ripasso finito per oggi. Ottimo lavoro!"); return; }
     setSessione({ coda: nuovaCoda, fatte: sessione.fatte + 1 });

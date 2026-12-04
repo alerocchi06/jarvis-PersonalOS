@@ -1,0 +1,42 @@
+/* ==========================================================================
+   Review — ritocco estetico (restyling a reparti, 26 nov 2026), con i token di look-struttura.css.
+   Vale per tutte e tre le app. Selettori da #screen-review: vincono su look-review.css, look-nuovo.css e sui file
+   delle schede (settimana, letture, viaggi, documenti) senza !important; le stesse schede altrove non si toccano.
+
+   Cosa cambia e perché:
+   - Schede: raggi 22 → 24 (20 sul telefono), margini interni 24 (erano 26).
+   - Comandi nelle intestazioni ("Apri", "Condividi", "+ libro", "+ viaggio", "Carica un documento") erano pillole da
+     26–28 px con testo da 11–12: ora 32 px e 13, come nelle altre pagine.
+   - La tua settimana: le tessere avevano angoli da 12 dentro una scheda da 24, le etichette ("task chiusi", "spesi") e
+     le frecce erano a 11 px, la riga sotto il titolo pure. Ora tessere da 16, testo da 12–13.
+   - "Confronta con un altro periodo" era alto 14 px: ora la riga si tocca su 40 px.
+   - "Posta dei documenti" era l'unico titolo con un'icona davanti: tolta, come negli altri titoli.
+   - Chiudi la giornata: "0/4 abitudini · 0 kcal · € 0" da 12 a 13 px.
+   ========================================================================== */
+
+/* ---------- Schede ---------- */
+[data-look="nuovo"] #screen-review .review-grid > .card { padding: var(--sp-6); border-radius: var(--r-xl); }
+@media (max-width: 640px) {
+  [data-look="nuovo"] #screen-review .review-grid > .card { padding: var(--sp-5); border-radius: var(--r-lg); }
+}
+[data-look="nuovo"] #screen-review #card-documenti .card-title > svg { display: none; }
+
+/* ---------- Comandi nelle intestazioni ---------- */
+[data-look="nuovo"] #screen-review .card-head .refresh-btn,
+[data-look="nuovo"] #screen-review .card-head .letture-add-btn,
+[data-look="nuovo"] #screen-review .card-head .viaggi-add-btn {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--sp-3);   /* 40: area di tocco (npm run qualita) */
+  font-size: var(--fs-md); font-weight: var(--fw-medio);
+}
+
+/* ---------- La tua settimana ---------- */
+[data-look="nuovo"] #screen-review #card-settimana .card-head + .dim { font-size: var(--fs-md); }
+[data-look="nuovo"] #screen-review #card-settimana .week-stat { border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); }
+[data-look="nuovo"] #screen-review #card-settimana .week-label,
+[data-look="nuovo"] #screen-review #card-settimana .week-delta { font-size: var(--fs-sm); }
+[data-look="nuovo"] #screen-review #card-settimana .week-compare-toggle {
+  display: inline-flex; align-items: center; min-height: 40px; font-size: var(--fs-md);
+}
+
+/* ---------- Chiudi la giornata ---------- */
+[data-look="nuovo"] #screen-review .closeday-glance { font-size: var(--fs-md); }

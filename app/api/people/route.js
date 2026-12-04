@@ -3,8 +3,9 @@ import { readPeople, upsertPerson, readContattiMessaggi } from "@/lib/store";
 import { normalizzaNumero } from "@/lib/messaggiMac";
 
 // A ogni persona con un numero si aggiunge, se il Mac li ha mandati, l'ultimo scambio di messaggi (campo "messaggi").
-async function conMessaggi(people) {
-  const stat = await readContattiMessaggi().catch(() => ({}));
+// statPronte: le statistiche già chieste in parallelo alle persone (GET), per non fare due viaggi al database uno dopo l'altro.
+async function conMessaggi(people, statPronte) {
+  const stat = await (statPronte || readContattiMessaggi().catch(() => ({})));
   if (!Object.keys(stat).length) return people;
   return people.map((p) => {
     const m = stat[normalizzaNumero(p.phone || "")];
@@ -13,8 +14,8 @@ async function conMessaggi(people) {
 }
 
 export async function GET() {
-  const people = await readPeople();
-  return NextResponse.json(await conMessaggi(people));
+  const [people, stat] = await Promise.all([readPeople(), readContattiMessaggi().catch(() => ({}))]);
+  return NextResponse.json(await conMessaggi(people, Promise.resolve(stat)));
 }
 
 // Una riga per nome — compleanno e numero di telefono, niente da collegare

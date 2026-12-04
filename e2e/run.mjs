@@ -197,6 +197,44 @@ if (!cookie) {
     await ctx.close();
   });
 
+  // Fase 3: il pacchetto delle letture della Home deve dare ESATTAMENTE gli stessi dati delle letture fatte una per una
+  await test("il pacchetto /api/insieme dà gli stessi dati delle letture singole", async () => {
+    const { ctx } = await page(auth);
+    const elenco = ["/api/profile?light=1", "/api/profile", "/api/tasks", "/api/habits", "/api/habits/history", "/api/today-summary", "/api/streak", "/api/nutrition"];
+    const res = await ctx.request.get(`${BASE}/api/insieme?${elenco.map((u) => `u=${encodeURIComponent(u)}`).join("&")}`);
+    ok(res.status() === 200, `pacchetto: ${res.status()}`);
+    ok(/domande/.test(res.headers()["server-timing"] || ""), "manca Server-Timing con il numero di domande");
+    const { risultati } = await res.json();
+    for (const u of elenco) {
+      const solo = await (await ctx.request.get(`${BASE}${u}`)).json();
+      ok(risultati[u]?.ok, `${u}: non riuscita nel pacchetto`);
+      ok(JSON.stringify(risultati[u].data) === JSON.stringify(solo), `${u}: dati diversi dalla lettura singola`);
+    }
+    await ctx.close();
+  });
+
+  // Il trascinamento nel piano di studio (computer, API nativa): crea la bozza, "Annulla tutto" la butta. I salvataggi sono
+  // bloccati: la prova non cambia mai i tuoi dati.
+  await test("piano di studio: una voce trascinata su un altro giorno finisce nella bozza, e Annulla tutto la toglie", async () => {
+    const { ctx, p } = await page({ ...auth, viewport: { width: 1280, height: 900 } });
+    await ctx.route("**/api/profile", (r) => (r.request().method() === "GET" ? r.continue() : r.abort()));
+    await p.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+    await p.waitForSelector("#capture-input", { timeout: 20000 });
+    await p.evaluate(() => { localStorage.setItem("jarvis:screen", "universita"); localStorage.removeItem("jarvis:bozza-piano"); });
+    await p.reload({ waitUntil: "domcontentloaded" });
+    await p.waitForSelector(".ps-cal", { timeout: 20000 });
+    const sorgente = p.locator(".ps-cal .ps-day:not(.past) [data-trascinabile][draggable=true]").first();
+    if (!(await sorgente.count())) { console.log("    (piano non scritto a mano: niente da trascinare, salto)"); await ctx.close(); return; }
+    const meta = p.locator(".ps-cal .ps-day:not(.past):not(.today) .ps-meta.ps-pomeriggio[data-zona]").last();
+    await sorgente.dragTo(meta);
+    await p.waitForSelector(".dz-bozza", { timeout: 5000 });
+    ok(/Modifiche non salvate \(1\)/.test(await p.locator(".dz-bozza").innerText()), "la bozza non dice 1 modifica");
+    await p.getByRole("button", { name: "Annulla tutto" }).click();
+    await p.waitForSelector(".dz-bozza", { state: "detached", timeout: 5000 });
+    ok(await p.evaluate(() => localStorage.getItem("jarvis:bozza-piano") === null), "la bozza è rimasta salvata sul telefono");
+    await ctx.close();
+  });
+
   // Le schermate rifatte (nov 2026): con i TUOI dati veri controlliamo cose che non dipendono dai numeri — la frase in
   // cima c'è e non è vuota, la pagina non è finita nel riquadro d'errore, niente scroll orizzontale, e i pezzi
   // principali ci sono. Cattura i difetti che le pagine di prova con dati inventati non vedevano (testo che va a capo,
@@ -270,7 +308,7 @@ if (!cookie) {
       await p.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
       await p.waitForSelector("#capture-input", { timeout: 20000 });
       await p.evaluate(() => window.dispatchEvent(new Event("jarvis:open-mode")));
-      await p.fill('input[aria-label="Scrivi a Jarvis"]', "Quando gioca la mia squadra?");
+      await p.fill('input[aria-label="Scrivi a Jarvis"]', "Quando gioca la Inter?");
       await p.keyboard.press("Enter");
       await p.waitForSelector(".jm-answer-agent", { timeout: 60000 });
       ok(/Sport/.test(await p.locator(".jm-answer-agent").innerText()), "non ha risposto Sport");

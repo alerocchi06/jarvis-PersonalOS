@@ -13,8 +13,8 @@ test("il piano: da 2 a 5 domande vere, numerate, da fare", () => {
 });
 
 test("il passo: telefono, sito https e mail validati; il resto scartato", () => {
-  const r = sanificaPasso({ sintesi: "Due studi vicini.", opzioni: ["Studio Rossi, via Roma 1", "Studio Bianchi"], telefono: "011 123 4567", sito: "https://www.example.com/prenota", email: "info@example.com" });
-  assert.deepEqual(r.contatti, { telefono: "011 123 4567", sito: "https://www.example.com/prenota", email: "info@example.com", luogo: null });
+  const r = sanificaPasso({ sintesi: "Due studi vicini.", opzioni: ["Studio Rossi, via Roma 1", "Studio Bianchi"], telefono: "011 123 4567", sito: "https://www.studiorossi.it/prenota", email: "info@studiorossi.it" });
+  assert.deepEqual(r.contatti, { telefono: "011 123 4567", sito: "https://www.studiorossi.it/prenota", email: "info@studiorossi.it", luogo: null });
   const strano = sanificaPasso({ sintesi: "x", telefono: "chiama subito", sito: "javascript:alert(1)", email: "non-una-mail" });
   assert.deepEqual(strano.contatti, { telefono: null, sito: null, email: null, luogo: null });
   assert.equal(sanificaPasso({ sito: "http://insicuro.it" }), null);          // niente testo e niente opzioni: non serve a niente
@@ -36,14 +36,14 @@ test("avanzamento e prossimo passo", () => {
 
 test("contatti e azioni pronte: senza doppioni, solo collegamenti sicuri", () => {
   const contatti = (c) => ({ sintesi: "x", opzioni: [], contatti: { telefono: null, sito: null, email: null, ...c } });
-  const r = nuovaRicerca("x", { passi: [{ id: 1, domanda: "a", stato: "fatto", risultato: contatti({ telefono: "011 123 4567", sito: "https://www.a.it/x", luogo: "Studio A" }) }, { id: 2, domanda: "b", stato: "fatto", risultato: contatti({ telefono: "011 123 4567", email: "info@example.com" }) }] });
-  assert.deepEqual(contattiTrovati(r), { telefoni: [{ valore: "011 123 4567", luogo: "Studio A" }], siti: [{ valore: "https://www.a.it/x", luogo: "Studio A" }], email: [{ valore: "info@example.com", luogo: null }] });
+  const r = nuovaRicerca("x", { passi: [{ id: 1, domanda: "a", stato: "fatto", risultato: contatti({ telefono: "011 123 4567", sito: "https://www.a.it/x", luogo: "Studio A" }) }, { id: 2, domanda: "b", stato: "fatto", risultato: contatti({ telefono: "011 123 4567", email: "info@a.it" }) }] });
+  assert.deepEqual(contattiTrovati(r), { telefoni: [{ valore: "011 123 4567", luogo: "Studio A" }], siti: [{ valore: "https://www.a.it/x", luogo: "Studio A" }], email: [{ valore: "info@a.it", luogo: null }] });
   const az = azioniPronte(r);
   assert.deepEqual(az.map((a) => a.tipo), ["chiama", "sito", "email"]);
   assert.equal(az[0].href, "tel:0111234567");
   assert.equal(az[0].etichetta, "Chiama 011 123 4567 (Studio A)");
   assert.equal(az[1].etichetta, "Apri a.it (Studio A)");
-  assert.equal(az[2].valore, "info@example.com");
+  assert.equal(az[2].valore, "info@a.it");
 });
 
 test("il rapporto finale", () => {

@@ -21,9 +21,9 @@ test("ogni dominio va al suo agente", () => {
   assert.equal(routeQuestion("Cosa dice la mia memoria su domani?"), "persone");
   assert.equal(routeQuestion("Quando è il prossimo esame di analisi?"), "universita");
   assert.equal(routeQuestion("Che libro sto leggendo?"), "interessi");
-  assert.equal(routeQuestion("Quando gioca la mia squadra?"), "sport");
+  assert.equal(routeQuestion("Quando gioca la Inter?"), "sport");
   assert.equal(routeQuestion("Quando c'è la prossima gara di Formula 1?"), "sport");
-  assert.equal(routeQuestion("Quando aprono i biglietti di Inter-Milan?"), "ricerca");
+  assert.equal(routeQuestion("Quando aprono i biglietti di Inter-Roma?"), "ricerca");
   assert.equal(routeQuestion("Che tempo fa domani?"), "ricerca");
 });
 
@@ -60,7 +60,7 @@ test("la guardia dei soldi: riconosce frasi e cifre, e toglie i dati finanziari 
   assert.equal(looksFinancial("Quanto ho speso oggi?"), true);
   assert.equal(looksFinancial("ho pagato 15 euro"), true);
   assert.equal(looksFinancial("€20 a Marco"), true);
-  assert.equal(looksFinancial("Quando gioca la mia squadra?"), false);
+  assert.equal(looksFinancial("Quando gioca la Inter?"), false);
   const res = { content: [{ type: "text", text: JSON.stringify([{ testo: "chiamare Anna" }, { testo: "pagare affitto 500 euro" }, { tipo: "spesa", testo: "pizza" }]) }] };
   const out = JSON.parse(redactFinancial(res).content[0].text);
   assert.equal(out[0].testo, "chiamare Anna");

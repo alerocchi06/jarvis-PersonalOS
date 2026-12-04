@@ -14,3 +14,22 @@
 [data-look="nuovo"] .notif-quando { font-size: 12px; }
 [data-look="nuovo"] .notif-testo { margin: 4px 0 0; font-size: 14px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 [data-look="nuovo"] .notif-testo.aperto { display: block; -webkit-line-clamp: unset; overflow: visible; }
+
+/* Rifatta il 4 dic 2026: "Adesso" (carte che portano dove serve) e "Arrivati" per giorno */
+[data-look="nuovo"] .notif-sezione { margin: 0 0 12px; font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-dim); }
+[data-look="nuovo"] .notif-carte { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+[data-look="nuovo"] .notif-carta {
+  display: grid; grid-template-columns: 32px minmax(0, 1fr) 16px; align-items: center; gap: 10px; min-height: 64px; padding: 12px 14px;
+  border: 1px solid var(--border); border-radius: 16px; background: var(--bg-sunken); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+[data-look="nuovo"] .notif-carta:hover { background: var(--bg-card-hover); }
+[data-look="nuovo"] .notif-carta.urgente { border-color: color-mix(in srgb, #ff6b5e 55%, var(--border)); }
+[data-look="nuovo"] .notif-carta-icona { font-size: 22px; line-height: 1; text-align: center; }
+[data-look="nuovo"] .notif-carta-testi { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+[data-look="nuovo"] .notif-carta-titolo { font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
+[data-look="nuovo"] .notif-carta-dettaglio { font-size: 13px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-look="nuovo"] .notif-carta-vai { color: var(--text-dim); font-size: 20px; }
+[data-look="nuovo"] .notif-arrivati-testa { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+[data-look="nuovo"] .notif-giorno + .notif-giorno { margin-top: 16px; }
+[data-look="nuovo"] .notif-giorno-titolo { margin: 4px 2px 8px; font-size: 14px; font-weight: 650; color: var(--text-dim); text-transform: capitalize; }
+[data-look="nuovo"] .notif-voce.tipo-posta.urgente .notif-titolo::before { background: #ff6b5e; }

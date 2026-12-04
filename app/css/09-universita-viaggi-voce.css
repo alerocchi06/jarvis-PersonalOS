@@ -312,7 +312,7 @@
 .settings-row-arrow { color: var(--text-faint); font-size: 24px; line-height: 1; }
 .settings-cat-bar { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
 .settings-cat-bar h3 { margin: 0; font-size: 18px; }
-.settings-cat[hidden], .settings-cat[data-empty="1"], .settings-cat .card[hidden] { display: none; }
+.settings-cat[data-empty="1"] { display: none; }   /* [hidden] lo copre la regola unica in css/01-base.css */
 .settings-cat + .settings-cat { margin-top: 20px; }
 
 /* ---- Azione rapida aperta toccando una notifica (iPhone) ---- */
@@ -413,7 +413,7 @@
 body { -webkit-user-select: text; user-select: text; }
 button, .app-tabbar, #topbar nav, .ios-segmented { -webkit-user-select: none; user-select: none; }
 
-/* Soldi: scheda del conto collegato (la tua banca). */
+/* Soldi: scheda del conto collegato (la banca). */
 #card-banca .bank-note { margin: 0; font-size: var(--fs-md); line-height: 1.5; }
 #card-banca .bank-note p { margin: 0 0 6px; }
 #card-banca code { font-size: var(--fs-xs); word-break: break-all; }
@@ -746,7 +746,6 @@ button, .app-tabbar, #topbar nav, .ios-segmented { -webkit-user-select: none; us
 .uni-linguette { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0 0 14px; }
 .uni-linguette button { min-height: 42px; border-radius: 12px; border: 1px solid var(--border); background: transparent; color: var(--text-dim); font: inherit; font-size: 14px; font-weight: 600; }
 .uni-linguette button.on { background: var(--accent); color: var(--ink, #14110d); border-color: var(--accent); }
-.uni-schede > [hidden] { display: none !important; }
 .uni-parte:not([hidden]) { display: contents; }
 @media (max-width: 700px) {
   /* piano: solo i giorni con qualcosa da fare e da oggi in poi, ogni passo è una riga larga da toccare */
@@ -825,6 +824,12 @@ button, .app-tabbar, #topbar nav, .ios-segmented { -webkit-user-select: none; us
 .ps-sg.oggi { border-color: var(--accent); }
 .ps-sg.sel { background: var(--accent); color: var(--ink, #14110d); }
 .ps-sg.sel .ps-sg-g { color: inherit; opacity: .75; }
+/* sul giorno selezionato (arancio) un pallino corallo spariva: un contorno scuro lo tiene visibile */
+.ps-sg.sel .ps-mc-p i { box-shadow: 0 0 0 1.5px var(--ink, #14110d); }
+/* sotto una voce: dove è finita (saltata) o da dove viene (spostata) */
+.ps-item .ps-sposta { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 500; color: var(--text-faint); }
+/* avviso di salvataggio fallito in Università */
+.uni-avviso { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; font-size: 13px; background: color-mix(in srgb, #e5655a 16%, transparent); border: 1px solid color-mix(in srgb, #e5655a 45%, transparent); display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .ps-sg.fuori { opacity: .4; }
 .ps-sg.libero { border-style: dashed; border-color: var(--border-strong, var(--border)); }
 .ps-mc-p i.esame { background: #e5655a; }
@@ -853,3 +858,5 @@ button, .app-tabbar, #topbar nav, .ios-segmented { -webkit-user-select: none; us
   #screen-universita .pianostudio .ps-m-togli { order: 1; margin-left: 0; }
   #screen-universita .pianostudio .ps-f:has(.ps-esame-in) { flex: 1 1 100%; }
 }
+/* sul telefono la voce è una riga: la scritta va in fondo a destra */
+.ps-mese-giorno .ps-item .ps-sposta { margin: 0 0 0 auto; padding-left: 6px; white-space: nowrap; }

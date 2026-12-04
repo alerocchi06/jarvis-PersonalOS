@@ -72,7 +72,7 @@ test("i messaggi fuori finestra, le email e il futuro lontano si scartano", () =
 test("il server accetta solo la forma giusta", () => {
   const ok = validaStats({ contatti: [
     { numero: "333 1234567", ultimoAt: "2026-11-12T10:00:00Z", ultimoDaMe: true, scambi: 12, rispostaMediaMin: 4 },
-    { numero: "x@example.com", ultimoAt: "2026-11-12T10:00:00Z", scambi: 1 },
+    { numero: "x@y.it", ultimoAt: "2026-11-12T10:00:00Z", scambi: 1 },
     { numero: "+393331234567", ultimoAt: "non-una-data", scambi: 1 },
     { numero: "+393331234568", ultimoAt: "2026-11-12T10:00:00Z", scambi: -4, rispostaMediaMin: 99999, testo: "ciao" },
   ] });

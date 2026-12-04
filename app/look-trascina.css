@@ -1,0 +1,134 @@
+/* Trascina e rilascia (lib/useTrascina.js): piano di studio e "La tua giornata". */
+
+/* ciò che si trascina: niente selezione del testo né menu del tocco lungo su iPhone */
+[data-trascinabile] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+@media (hover: hover) { [data-trascinabile][draggable="true"] { cursor: grab; } }
+[data-trascinabile][draggable="true"]:active { cursor: grabbing; }
+
+/* la copia che segue il dito */
+.dz-fantasma { opacity: .92; transform: scale(1.04) rotate(-1.5deg); box-shadow: 0 10px 28px rgba(0, 0, 0, .35); border-radius: 10px; transition: none; }
+
+/* durante il trascinamento tutte le zone si fanno vedere, quella sotto il cursore si accende verde (va bene) o rossa (no) */
+.dz-attiva { outline: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: -2px; transition: background-color .12s, outline-color .12s; }
+.dz-sopra.dz-ok { outline: 2px solid var(--green); background-color: color-mix(in srgb, var(--green) 14%, transparent) !important; }
+.dz-sopra.dz-no { outline: 2px solid var(--red); background-color: color-mix(in srgb, var(--red) 12%, transparent) !important; position: relative; }
+/* il motivo del "no", scritto sopra la zona */
+.dz-sopra.dz-no[data-motivo]::after {
+  content: attr(data-motivo); position: absolute; left: 50%; top: 2px; transform: translateX(-50%); z-index: 5;
+  padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap;
+  background: var(--red); color: #1a0d07; pointer-events: none;
+}
+
+/* dopo il rilascio: un lampo verde o rosso */
+.dz-esito-ok { animation: dz-lampo-ok 1.2s ease-out; }
+.dz-esito-no { animation: dz-lampo-no 1.2s ease-out; }
+@keyframes dz-lampo-ok { from { box-shadow: inset 0 0 0 2px var(--green), 0 0 0 3px color-mix(in srgb, var(--green) 35%, transparent); } to { box-shadow: none; } }
+@keyframes dz-lampo-no { 0%, 30% { box-shadow: inset 0 0 0 2px var(--red); transform: translateX(0); } 10% { transform: translateX(-3px); } 20% { transform: translateX(3px); } to { box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .dz-esito-ok, .dz-esito-no { animation-duration: .01s; } .dz-fantasma { transform: none; } }
+
+/* la barra delle modifiche non ancora salvate (piano di studio e giornata) */
+.dz-bozza { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 20; margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+  background: var(--bg-raised, #1d1c19); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 8px 24px rgba(0, 0, 0, .3); font-size: 13px; }
+.dz-bozza ul { margin: 6px 0 8px; padding-left: 18px; color: var(--text-faint); }
+.dz-bozza li { margin: 2px 0; }
+.dz-bozza-azioni { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.dz-bozza-azioni button { min-height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--border, rgba(255,255,255,.14)); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.dz-bozza-azioni button.primario { background: var(--accent); border-color: var(--accent); color: #1a0d07; }
+.dz-bozza-errore { color: var(--red); margin: 4px 0 6px; }
+
+/* il cestino che compare mentre si trascina una voce del piano */
+.dz-cestino { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 900;
+  padding: 12px 22px; border-radius: 999px; background: var(--bg-raised, #1d1c19); border: 1.5px dashed var(--red); color: var(--red); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.dz-cestino.dz-sopra { background: var(--red); color: #1a0d07; outline: none; }
+
+@media (pointer: coarse) { .dz-bozza-azioni button { min-height: 40px; } }
+
+/* ---- piano di studio: la voce con la matita, le zone di rilascio, la scheda della voce */
+#screen-universita .pianostudio .ps-voce { position: relative; display: block; }
+#screen-universita .pianostudio .ps-voce.in-viaggio { opacity: .35; }
+#screen-universita .pianostudio .ps-voce-mod {
+  position: absolute; top: 1px; right: 1px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px;
+  background: var(--bg-raised, #1d1c19); color: var(--text-faint); font-size: 11px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity .12s;
+}
+#screen-universita .pianostudio .ps-voce:hover .ps-voce-mod,
+#screen-universita .pianostudio .ps-voce-mod:focus-visible { opacity: 1; }
+/* mentre si trascina, anche la mattina o il pomeriggio vuoti di un giorno sono un bersaglio visibile */
+#screen-universita .pianostudio .ps-meta.dz-attiva { display: flex; min-height: 26px; border-radius: 6px; }
+/* sul telefono: la matita sempre visibile, grande quanto un dito, accanto alla voce */
+.ps-mese-giorno .ps-voce { display: flex !important; gap: 6px; align-items: stretch; }
+.ps-mese-giorno .ps-voce .ps-item { flex: 1; min-width: 0; }
+.ps-mese-giorno .ps-voce-mod { position: static !important; opacity: 1 !important; width: 44px !important; height: auto !important; min-height: 44px; border-radius: 10px !important; font-size: 15px !important; border: 1px solid var(--border, rgba(255,255,255,.12)) !important; }
+.ps-trascina-nota { font-size: 12px; margin: 2px 0 0; }
+.ps-sg.dz-sopra { transform: translateY(-2px); }
+/* le frecce: fermarsi sopra cambia settimana (non è un "no") */
+.ps-mese-nav .dz-sopra.dz-no { outline-color: var(--accent); background-color: var(--accent-dim, rgba(255,122,77,.15)) !important; }
+.ps-mese-nav .dz-sopra.dz-no::after { display: none; }
+
+.ps-scheda-fondo { position: fixed; inset: 0; z-index: 950; background: rgba(0, 0, 0, .5); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.ps-scheda { width: min(440px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 16px; border-radius: 16px; background: var(--bg-raised, #1d1c19); border: 1px solid var(--border, rgba(255,255,255,.12)); box-shadow: 0 18px 50px rgba(0,0,0,.45); font-size: 14px; }
+.ps-scheda-testa { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 15px; }
+.ps-scheda-parte { padding: 12px 0; border-top: 1px solid var(--border, rgba(255,255,255,.08)); }
+.ps-scheda-parte:first-of-type { border-top: 0; }
+.ps-scheda h4 { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-faint); }
+.ps-scheda .dim { margin: 0 0 8px; font-size: 12.5px; }
+.ps-scheda-riga { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ps-scheda-riga input, .ps-scheda-riga select { flex: 1 1 140px; min-height: 38px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--border, rgba(255,255,255,.14)); background: transparent; color: var(--text); font: inherit; }
+.ps-scheda-riga button { min-height: 38px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--border, rgba(255,255,255,.14)); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.ps-scheda-riga button.primario { background: var(--accent); border-color: var(--accent); color: #1a0d07; }
+.ps-scheda button:disabled { opacity: .45; cursor: default; }
+.ps-meta-cursore { width: 100%; height: 32px; accent-color: var(--green); cursor: grab; }
+.ps-meta-cursore:active { cursor: grabbing; }
+.ps-meta-esito { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; font-size: 13px; }
+.ps-meta-fatta { color: var(--green); font-weight: 600; }
+.ps-meta-resto { color: var(--text-faint); }
+.ps-scheda-togli { width: 100%; min-height: 40px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--red) 55%, transparent); background: transparent; color: var(--red); font: inherit; font-weight: 600; cursor: pointer; }
+@media (pointer: coarse) { .ps-scheda-riga input, .ps-scheda-riga select, .ps-scheda-riga button { min-height: 44px; } .ps-meta-cursore { height: 44px; } }
+
+/* ---- "La tua giornata": le voci di studio si trascinano sui tratti liberi */
+#card-daily-planner .bar-row.in-bozza { outline: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 1px; border-radius: 8px; }
+#card-daily-planner .daily-planner-gap.dz-attiva { opacity: 1; min-height: 40px; border-radius: 8px; }
+#card-daily-planner .daily-planner-gap.dz-sopra.dz-ok::after { content: "lascia qui"; margin-left: 8px; font-size: 11px; font-weight: 700; color: var(--green); }
+.daily-planner-senzaora { margin: 6px 0; padding: 10px 12px; border-radius: 8px; font-size: 12.5px; color: var(--text-faint); text-align: center; border: 1px dashed var(--border, rgba(255,255,255,.2)); }
+
+/* ---- piano di studio: traccia sul giorno saltato, anteprima, "salvato", elenchi, settimane chiuse */
+.ps-traccia { display: block; margin-top: 3px; padding: 3px 6px; border-radius: 6px; font-size: 11px; line-height: 1.3; color: var(--text-faint); border: 1px dashed var(--border, rgba(255,255,255,.18)); }
+.ps-mese-giorno .ps-traccia { font-size: 12.5px; padding: 8px 10px; border-radius: 10px; }
+.dz-anteprima { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 901; width: min(360px, calc(100vw - 32px));
+  padding: 10px 12px; border-radius: 12px; background: var(--bg-raised, #1d1c19); border: 1px solid var(--border, rgba(255,255,255,.14)); box-shadow: 0 10px 30px rgba(0,0,0,.4); font-size: 12.5px; pointer-events: none; }
+.dz-anteprima ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-faint); }
+.dz-salvato { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-color: color-mix(in srgb, var(--green) 55%, transparent); }
+.ps-elenco-voce { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--border, rgba(255,255,255,.14)); cursor: pointer; }
+.ps-elenco-voce input { accent-color: var(--green); width: 16px; height: 16px; }
+.ps-scheda-fila { width: 100%; min-height: 40px; margin-bottom: 8px; border-radius: 9px; border: 1px solid var(--border, rgba(255,255,255,.14)); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.ps-sett-chiusa.dz-sopra.dz-no { outline-color: var(--accent); background-color: var(--accent-dim, rgba(255,122,77,.15)) !important; }
+.ps-sett-chiusa.dz-sopra.dz-no::after { display: none; }
+@media (pointer: coarse) { .ps-elenco-voce { min-height: 44px; } }
+
+/* ---- area A (estensione): avanzamento per materia, filtro, nuova voce, incolla */
+.ps-avanzamento { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 10px 0; }
+.ps-av { display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; border-radius: 10px; text-align: left; font: inherit; font-size: 12.5px; color: var(--text); cursor: pointer;
+  background: color-mix(in srgb, var(--bar-color, var(--border)) 10%, transparent); border: 1px solid color-mix(in srgb, var(--bar-color, var(--border)) 35%, transparent); }
+.ps-av.on { border-color: var(--bar-color); box-shadow: 0 0 0 1.5px var(--bar-color) inset; }
+.ps-av-testa { display: flex; justify-content: space-between; gap: 6px; }
+.ps-av-barra { height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; }
+.ps-av-barra i { display: block; height: 100%; background: var(--bar-color, var(--accent)); }
+.ps-av-sotto { font-size: 11px; color: var(--text-faint); }
+.ps-filtro { margin: 0 0 8px; font-size: 12.5px; color: var(--text-faint); }
+#screen-universita .pianostudio .ps-day { position: relative; }
+#screen-universita .pianostudio .ps-nuova { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; padding: 0; border-radius: 6px; border: 1px dashed var(--border, rgba(255,255,255,.25)); background: transparent; color: var(--text-faint); font: inherit; font-size: 13px; line-height: 1; cursor: pointer; opacity: 0; }
+#screen-universita .pianostudio .ps-day:hover .ps-nuova, #screen-universita .pianostudio .ps-nuova:focus-visible { opacity: 1; }
+.ps-mese-gazioni { display: inline-flex; gap: 6px; }
+.ps-incolla textarea { width: 100%; box-sizing: border-box; margin: 6px 0 8px; padding: 10px; border-radius: 10px; border: 1px solid var(--border, rgba(255,255,255,.14)); background: transparent; color: var(--text); font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+.ps-incolla-anteprima { list-style: none; margin: 0 0 10px; padding: 0; max-height: 200px; overflow: auto; font-size: 12.5px; }
+.ps-incolla-anteprima li { padding: 3px 0; }
+.ps-incolla-anteprima li.si { color: var(--green); }
+.ps-incolla-anteprima li.no { color: var(--red); }
+@media (pointer: coarse) { #screen-universita .pianostudio .ps-nuova { opacity: 1; width: 28px; height: 28px; } }
+@media (max-width: 700px) {
+  .ps-avanzamento { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+  .ps-av { padding: 6px 8px; font-size: 12px; gap: 4px; }
+  .ps-av-testa { flex-direction: column; gap: 0; }
+  .ps-av-sotto { font-size: 10.5px; }
+  .ps-mese-gazioni .ps-ghost { white-space: nowrap; }
+  .ps-mese-gtesta { flex-wrap: wrap; gap: 6px; }
+}

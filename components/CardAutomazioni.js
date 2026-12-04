@@ -6,6 +6,8 @@ import { cachedFetch, clearFetchCache } from "@/lib/fetchCache";
 import { EVENTI, CONDIZIONI, AZIONI, MAX_REGOLE, validaRegola } from "@/lib/automazioni";
 import { IconBolt } from "./icons";
 import { APP } from "@/lib/app";
+import { salvaCampoProfilo } from "@/lib/profiloSalva";
+import { unisciElenco } from "@/lib/unisciElenco";
 
 // Le tue regole "se… allora…" (nov 2026): quando succede una cosa nell'app (una spesa, un task chiuso, un'abitudine fatta,
 // il peso o il sonno registrati) ne succede un'altra: un task per oggi o una nota in memoria. Niente notifiche, niente
@@ -30,10 +32,10 @@ export default function CardAutomazioni({ active }) {
   async function salvaElenco(prossimo) {
     setStato({ salvo: true, errore: null });
     try {
-      const res = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ automationRules: prossimo }) });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error || "salvataggio fallito");
-      setRegole(d.profile?.automationRules || prossimo);
+      // solo le differenze (regole tolte, accese/spente, nuove) sopra l'elenco appena riletto (lib/unisciElenco.js): una regola
+      // cambiata da un altro dispositivo non si perde
+      const prima = regole || [];
+      setRegole(await salvaCampoProfilo("automationRules", (fresche) => unisciElenco(prima, prossimo, Array.isArray(fresche) ? fresche : [])));
       clearFetchCache();
       setStato({ salvo: false, errore: null });
       return true;

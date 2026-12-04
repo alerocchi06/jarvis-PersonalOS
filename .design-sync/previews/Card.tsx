@@ -2,7 +2,7 @@ import React from "react";
 import { Card, Badge, Button } from "jarvis-ui";
 
 export const Saluto = () => (
-  <Card title="Buongiorno, Marco" sub="mercoledì 16 settembre · 10:17">
+  <Card title="Buongiorno, Mario" sub="mercoledì 16 settembre · 10:17">
     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
       <span style={{ color: "var(--orange)", fontSize: 12 }}>🔥 Striscia di 8 giorni</span>
       <Badge tone="record">🏆 record</Badge>

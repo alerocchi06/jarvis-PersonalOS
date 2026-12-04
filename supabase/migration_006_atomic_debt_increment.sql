@@ -6,7 +6,7 @@
 -- potevano correre in parallelo: la seconda leggeva il saldo prima che
 -- la prima avesse scritto, e la sua scrittura vinceva per ultima
 -- cancellando l'effetto della prima. È successo davvero il 30 agosto
--- Un saldo che si azzerava con una sola cattura (scrittura concorrente): ora l'incremento è atomico.
+-- 2026 — il conto di Luigi, 180€, azzerato a 30€ da una cattura sola.
 -- Qui l'incremento lo fa Postgres in un colpo solo (un upsert con
 -- ON CONFLICT), che si serializza da sé anche sotto richieste
 -- concorrenti.
