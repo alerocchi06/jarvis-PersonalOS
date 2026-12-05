@@ -83,3 +83,12 @@
 #card-dizionario .dizionario-lista li .dim { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #card-dizionario .dizionario-togli { min-width: 40px; min-height: 40px; border: 0; background: transparent; color: var(--text-dim); font-size: 18px; cursor: pointer; }
 #card-dizionario .dizionario-vuoto { font-size: 13px; margin: 0; }
+
+/* Jarvis con Siri (5 dic 2026, components/CardSiri.js): i passi dei due Comandi rapidi, chiusi finché non li apri */
+#card-settings-siri .siri-intro { margin: 0 0 10px; line-height: 1.5; }
+#card-settings-siri .siri-passi { margin-top: 10px; }
+#card-settings-siri .siri-passi summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-weight: 600; }
+#card-settings-siri .siri-passi ol { margin: 4px 0 0; padding-left: 20px; line-height: 1.55; font-size: 13px; }
+#card-settings-siri .siri-passi li { margin-bottom: 6px; }
+#card-settings-siri code { font-size: 12px; padding: 1px 4px; border-radius: 4px; background: var(--surface-2, rgba(127,127,127,.12)); overflow-wrap: anywhere; }
+#card-settings-siri .siri-nota { margin: 10px 0 0; font-size: 12px; line-height: 1.5; }

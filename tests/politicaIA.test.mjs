@@ -39,3 +39,8 @@ test("import del piano di studi: prima l'AI gratuita, Anthropic solo come pezza 
   assert.ok(src.indexOf("chiediGratis(") < src.indexOf("new Anthropic("), "prova prima il gratuito");
   assert.ok(/looksSensitive\(/.test(src), "un testo sensibile non va al gratuito");
 });
+
+test("Siri: gli screenshot si leggono solo con Anthropic (possono contenere qualsiasi cosa personale)", () => {
+  const src = readFileSync(new URL("../lib/siriScreenshot.js", import.meta.url), "utf8");
+  assert.ok(/new Anthropic\(/.test(src) && !/chiediGratis|GROQ/.test(src), "lo screenshot non passa dall'AI gratuita");
+});

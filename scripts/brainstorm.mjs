@@ -16,6 +16,10 @@ const iC = args.indexOf("--contesto");
 const contesto = iC >= 0 ? args.splice(iC, 2)[1] : "";
 // --file a,b,c: il codice da allegare, preso dalla COPIA PUBBLICA già ripulita (~/Developer/jarvis-public, la stessa di GitHub):
 // così a Gemini e Groq non arriva mai niente di personale. Groq (piano gratuito) ha un tetto di token al minuto: riceve meno codice.
+// --grande: proposte grandi e ragionate (il calibro di "collegare WhatsApp", "app nativa"), non 3 righe brevi.
+// --valuta: il turno contiene le proposte di tutti; ognuno dà i voti e sceglie.
+const grande = args.includes("--grande"); if (grande) args.splice(args.indexOf("--grande"), 1);
+const valuta = args.includes("--valuta"); if (valuta) args.splice(args.indexOf("--valuta"), 1);
 const iF = args.indexOf("--file");
 const file = iF >= 0 ? args.splice(iF, 2)[1].split(",").map((x) => x.trim()).filter(Boolean) : [];
 const PUBBLICA = `${process.env.HOME}/Developer/jarvis-public/`;
@@ -33,11 +37,19 @@ con piano di studio, posta con riepilogo, agenti AI per argomento che rispondono
 pagina; AI gratuita per le cose semplici, Claude per soldi/salute/posta; l'utente NON vuole altri promemoria che arrivano da soli;
 preferisce poche cose fatte bene a tante nuove; è un'app per una persona sola (più due amici con versioni proprie).`;
 
-const istruzioni = (chi, altro) => `Sei ${chi} e partecipi a un brainstorming con Claude (che sviluppa Jarvis) e ${altro}.
-${JARVIS}
-Rispondi in italiano, breve e concreto: al massimo 3 idee in ordine di importanza (una riga ciascuna, con il perché; se c'è codice,
+const MODO_BREVE = `Rispondi in italiano, breve e concreto: al massimo 3 idee in ordine di importanza (una riga ciascuna, con il perché; se c'è codice,
 indica file e funzione e cosa cambieresti), poi 1 cosa che NON faresti. Se vedi un bug vero nel codice, mettilo come prima idea.
 Niente introduzioni, niente elenchi lunghi.`;
+const MODO_GRANDE = `Pensa a fondo, con calma. Proponi 3 cambiamenti GRANDI per Jarvis (il calibro di: collegarlo a WhatsApp, farlo diventare
+un'app nativa, farlo parlare con Siri o col Mac, sincronizzarlo con altri servizi), non ritocchi. Per ognuno, in italiano semplice:
+titolo; cosa cambia per l'utente nella vita vera; come si fa tecnicamente (pezzi, servizi, API, gratis o a pagamento); quanto lavoro;
+cosa deve fare l'utente di persona (account, soldi, permessi); rischi; i primi 3 passi. Ordina dal più utile. Rispetta le regole sopra.`;
+const MODO_VALUTA = `Ti vengono date le proposte di tutti (Claude, Gemini, Groq). Valutale tutte, comprese le tue, in italiano semplice:
+per ognuna un voto da 1 a 10 su utilità vera, fattibilità e costo, e una riga sul perché (segnala se viola una regola o se è già fatta).
+Poi scegli le 3 da costruire per prime, in ordine, e quella da scartare. Sii severo e onesto.`;
+const istruzioni = (chi, altro) => `Sei ${chi} e partecipi a un brainstorming con Claude (che sviluppa Jarvis) e ${altro}.
+${JARVIS}
+${valuta ? MODO_VALUTA : grande ? MODO_GRANDE : MODO_BREVE}`;
 
 const testo = (max) => `${contesto ? `Nei turni precedenti:\n${contesto}\n\n` : ""}Turno di adesso: ${domanda}${allegati.length ? `\n\nIl codice (cita file e funzione quando proponi qualcosa):\n${codice(max)}` : ""}`;
 
@@ -71,7 +83,7 @@ async function groq() {
     const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: m, max_tokens: 2000, temperature: 0.8, messages: [{ role: "system", content: istruzioni("Groq", "Gemini") }, { role: "user", content: testo(9000) }] }),
+      body: JSON.stringify({ model: m, max_tokens: grande || valuta ? 6000 : 2000, temperature: 0.8, messages: [{ role: "system", content: istruzioni("Groq", "Gemini") }, { role: "user", content: testo(9000) }] }),
       signal: AbortSignal.timeout(90000),
     });
     const d = await r.json();

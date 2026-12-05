@@ -6,12 +6,13 @@ import { improntaAttuale } from "@/lib/sessioneImpronta";
 // portare né il cookie né il segreto: il login (altrimenti non potresti mai
 // entrare), le sue API, il webhook di Telegram (bussa Telegram, non tu), i
 // cron (bussa la piattaforma di hosting), /api/mac (bussa il programma sul
-// tuo Mac, con un segreto suo — vedi lib/macAuth.js) e /api/link/ping insieme a ogni
+// tuo Mac, con un segreto suo — vedi lib/macAuth.js), /api/siri (il Comando rapido
+// dell'iPhone, con SIRI_TOKEN) e /api/link/ping insieme a ogni
 // rotta di sincronizzazione (/api/link/*-sync — debiti, appuntamenti,
 // task, e quelle che verranno) — bussa un altro Jarvis collegato, non
 // questa istanza. Ognuna di queste si protegge da sola, con il proprio
 // segreto — vedi i commenti nelle rispettive rotte.
-const EXCLUDED_PREFIXES = ["/login", "/api/auth", "/api/telegram/webhook", "/api/whatsapp/webhook", "/api/cron", "/api/link/ping", "/api/phone/turn", "/api/phone/status", "/api/widget", "/api/mcp", "/api/mac"];
+const EXCLUDED_PREFIXES = ["/login", "/api/auth", "/api/telegram/webhook", "/api/whatsapp/webhook", "/api/cron", "/api/link/ping", "/api/phone/turn", "/api/phone/status", "/api/widget", "/api/mcp", "/api/mac", "/api/siri"];
 
 function isExcluded(pathname) {
   if (pathname.startsWith("/api/link/") && pathname.endsWith("-sync")) return true;

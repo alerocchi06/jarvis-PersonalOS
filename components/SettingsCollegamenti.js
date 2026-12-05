@@ -2,6 +2,7 @@
 
 import CardAltreCaselle from "./CardAltreCaselle";
 import CardStatoCollegamenti from "./CardStatoCollegamenti";
+import CardSiri from "./CardSiri";
 import InfoButton from "./InfoButton";
 import { IconCalendar, IconExternalLink, IconLink, IconPlug, IconTicket } from "./icons";
 import { APP, haFunzione } from "@/lib/app";
@@ -13,6 +14,7 @@ export default function SettingsCollegamenti({ EXTERNAL_LINKS, active, cat, conn
     <div className="settings-cat" hidden={!searching && cat !== "collegamenti"}>
       <div className="grid">
         <CardStatoCollegamenti attivo={active && cat === "collegamenti"} />
+        <CardSiri />
         {haFunzione("google") && <CardAltreCaselle attivo={active && cat === "collegamenti"} esito={googleAuthMessage} />}
         <div className="card c6" id="card-settings-links">
           <div className="card-head"><h3 className="card-title"><IconPlug className="settings-title-icon" aria-hidden="true" />Servizi esterni</h3></div>

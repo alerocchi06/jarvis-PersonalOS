@@ -61,5 +61,9 @@ export async function GET() {
     haFunzione("palestra") ? impostato("lyfta", "Lyfta", lyftaConfigurata(), "Impostato: allenamenti copiati ogni sera") : null,
     haFunzione("universita") ? impostato("orario", "Ateneo", orarioConfigurato(), "Impostato: orario ed esami copiati ogni notte") : null,
   ]) if (v) voci.push(v);
+  // Siri (5 dic 2026, app/api/siri): chiusa finché sul server non c'è la sua chiave.
+  voci.push(process.env.SIRI_TOKEN
+    ? { id: "siri", nome: "Siri", stato: "ok", testo: "Impostato: i Comandi rapidi possono parlare con te" }
+    : { id: "siri", nome: "Siri", stato: "spento", testo: "Spento: serve la chiave SIRI_TOKEN sul server (vedi la scheda sotto)" });
   return NextResponse.json({ voci, controllatoAlle: new Date().toISOString() });
 }
