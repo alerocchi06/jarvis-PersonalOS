@@ -21,7 +21,8 @@ import CardPattiPersi from "./CardPattiPersi";
 import TaskPannello from "./TaskPannello";
 import TaskVistaPersone from "./TaskVistaPersone";
 import TitoloGrande from "./TitoloGrande";
-import TaskRiquadri from "./TaskRiquadri";
+import TaskRiquadri, { RIQUADRI } from "./TaskRiquadri";
+import { IconUser, IconFolder, IconCalendar, IconLink } from "./icons";
 import { haFunzione } from "@/lib/app";
 
 export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
@@ -30,7 +31,18 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   const [view, setView] = useState("kanban");
   const [viewLoaded, setViewLoaded] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
-  const [rimanda, setRimanda] = useState(null);   // il task di cui si sceglie il giorno (components/RimandaScelta.js)
+  const [rimanda, setRimanda] = useState(null);
+  // nuova struttura (5 dic 2026, uguale al prototipo): Task a pagine come Promemoria. null = la pagina principale (riquadri, grafico,
+  // le mie liste); "oggi" | "programmati" | "ritardo" = un elenco con i cerchi da spuntare; "tutti" | "persone" | "progetti" | "periodo" =
+  // le viste complete di prima (Urgenza, Persona, Progetto, Periodo); "condivise" = le liste condivise. Ritoccare Task riporta all'inizio.
+  const s2 = haFunzione("struttura2");
+  const [pagina, setPagina] = useState(null);
+  useEffect(() => {
+    if (!s2) return undefined;
+    const ritocca = (e) => { if (e.detail === "crm") setPagina(null); };
+    window.addEventListener("jarvis:ritocca", ritocca);
+    return () => window.removeEventListener("jarvis:ritocca", ritocca);
+  }, [s2]);   // il task di cui si sceglie il giorno (components/RimandaScelta.js)
   const [form, setForm] = useState(null);
   // Cronometro del pannello (item 35) — solo mentre lo tieni aperto, non
   // sopravvive a una ricarica: uno strumento leggero per capire se le tue
@@ -742,14 +754,63 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
     }
   }
 
+  const NOMI = { oggi: "Oggi", programmati: "Programmati", tutti: "Tutti", ritardo: "In ritardo", persone: "Persone", progetti: "Progetti", periodo: "Per periodo", condivise: "Liste condivise" };
+  const VISTA_DI = { tutti: "kanban", persone: "persona", progetti: "progetto", periodo: "periodo" };
+  function apriPagina(id) {
+    if (VISTA_DI[id]) setView(VISTA_DI[id]);
+    setPagina(id);
+    window.scrollTo({ top: 0 });
+  }
+  const radice = s2 && !pagina;
+  const conViste = !s2 || Boolean(VISTA_DI[pagina]);
+  const elenco = s2 && ["oggi", "programmati", "ritardo"].includes(pagina) ? tasks.filter((t) => !t.completedAt && RIQUADRI.find((r) => r.id === pagina).conta(t)) : null;
+  const LISTE = [
+    { id: "persone", Icon: IconUser, colore: "#3b6fd6" },
+    { id: "progetti", Icon: IconFolder, colore: "#8a5cd1" },
+    { id: "periodo", Icon: IconCalendar, colore: "#e8622f" },
+    { id: "condivise", Icon: IconLink, colore: "#248a3d" },
+  ];
+
   return (
     <section id="screen-crm" className={`screen${active ? " active" : ""}`}>
-      <TitoloGrande>Task</TitoloGrande>
-      <header className="corpo-testa">
-        <h1 className="home-frase">{tasksLoaded ? frase : " "}</h1>
-      </header>
-      {/* nuova struttura (5 dic 2026, tappa 3): i riquadri come Promemoria e i task aperti della settimana */}
-      {haFunzione("struttura2") && tasksLoaded && <TaskRiquadri tasks={tasks} />}
+      {s2 && pagina ? (
+        <div className="corpo-pagina-testa">
+          <button type="button" className="corpo-indietro" onClick={() => { setPagina(null); window.scrollTo({ top: 0 }); }}>‹ Task</button>
+          <h2 className="corpo-pagina-titolo">{NOMI[pagina]}</h2>
+        </div>
+      ) : <TitoloGrande>Task</TitoloGrande>}
+      {!s2 && (
+        <header className="corpo-testa">
+          <h1 className="home-frase">{tasksLoaded ? frase : " "}</h1>
+        </header>
+      )}
+      {/* nuova struttura: i riquadri come Promemoria, il grafico dei task aperti e le mie liste */}
+      {radice && tasksLoaded && <TaskRiquadri tasks={tasks} onApri={apriPagina} />}
+      {radice && (
+        <>
+          <h2 className="oggi2-sezione task-liste-titolo">Le mie liste</h2>
+          <div className="corpo-righe" role="list" aria-label="Le mie liste">
+            {LISTE.map((l) => (
+              <button key={l.id} type="button" role="listitem" className="corpo-riga" onClick={() => apriPagina(l.id)}>
+                <span className="corpo-riga-icona" style={{ background: l.colore }} aria-hidden="true"><l.Icon /></span>
+                <span className="corpo-riga-testo"><b>{NOMI[l.id]}</b></span>
+                <span className="corpo-riga-freccia" aria-hidden="true">›</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {elenco && (
+        <div className="oggi2-gruppo task-elenco" role="list" aria-label={NOMI[pagina]}>
+          {elenco.length === 0 ? <div className="oggi2-voce"><span className="oggi2-voce-testo oggi2-vuoto">{pagina === "ritardo" ? "Niente in ritardo: bene così." : "Niente qui."}</span></div> : elenco.map((t) => (
+            <div key={t.id} className="oggi2-voce" role="listitem">
+              <button type="button" className="oggi2-cerchio" onClick={() => completeById(t.id)} aria-label={`Segna fatto: ${t.title}`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><polyline points="5 12 10 17 19 8" /></svg></button>
+              <button type="button" className={`task-elenco-titolo${t.fascia === "in-ritardo" ? " oggi2-ritardo" : ""}`} onClick={() => setSelectedId(t.id)}>{t.title}</button>
+            </div>
+          ))}
+        </div>
+      )}
+      {s2 && pagina === "condivise" && <div className="grid lc-posto"><CardListeCondivise active={active} /></div>}
       {pendingComplete && !pendingDelete && (
         <div className="undo-toast crm-undo" role="status">
           <span>Fatto · «{pendingComplete.title}»</span>
@@ -763,7 +824,8 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
         </div>
       )}
       {/* patti con te stesso persi (dic 2026, components/CardPattiPersi.js): compare solo se ce n'è uno */}
-      <CardPattiPersi tasks={tasks} setTasks={setTasks} />
+      {(!s2 || radice) && <CardPattiPersi tasks={tasks} setTasks={setTasks} />}
+      {conViste && (<>
       <div className="crm-toolbar">
         <div className="view-switch">
           <button className={view === "kanban" ? "active" : ""} onClick={(e) => { setView("kanban"); scrollTabIntoView(e.currentTarget); }}>Urgenza</button>
@@ -865,6 +927,8 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
         </div>
       )}
 
+      </>)}
+
       {selectedTask && form && <TaskPannello applyTagSuggestion={applyTagSuggestion} appointmentDate={appointmentDate} appointmentTime={appointmentTime} convertToAppointment={convertToAppointment} convertingToAppointment={convertingToAppointment} focusMinutes={focusMinutes} focusRunning={focusRunning} focusSeconds={focusSeconds} form={form} handleComplete={handleComplete} handleDelete={handleDelete} handleTimerStop={handleTimerStop} panelRef={panelRef} saveForm={saveForm} schedulingAppointment={schedulingAppointment} selectedId={selectedId} setAppointmentDate={setAppointmentDate} setAppointmentTime={setAppointmentTime} setFocusDuration={setFocusDuration} setFocusImmersive={setFocusImmersive} setFocusRunning={setFocusRunning} setFocusSeconds={setFocusSeconds} setForm={setForm} setRimanda={setRimanda} setSchedulingAppointment={setSchedulingAppointment} setSelectedId={setSelectedId} setTagFocused={setTagFocused} setTimerStartedAt={setTimerStartedAt} sheetDragRef={sheetDragRef} tagFocused={tagFocused} tagSuggestionsFor={tagSuggestionsFor} tasks={tasks} timerStartedAt={timerStartedAt} toggleChecklist={toggleChecklist} />}
 
       {focusImmersive && (
@@ -898,9 +962,9 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
         </div>
       )}
       {/* liste condivise con i Jarvis collegati (idea 28, components/CardListeCondivise.js) */}
-      <div className="grid lc-posto"><CardListeCondivise active={active} /></div>
+      {!s2 && <div className="grid lc-posto"><CardListeCondivise active={active} /></div>}
       {/* chi ha le mie cose (dic 2026, components/CardPrestiti.js): compare solo se c'è qualcosa in prestito */}
-      <div className="grid lc-posto"><CardPrestiti active={active} /></div>
+      {(!s2 || radice) && <div className="grid lc-posto"><CardPrestiti active={active} /></div>}
       {rimanda && (
         <div className="uni-popover-backdrop" onClick={() => setRimanda(null)}>
           <div onClick={(e) => e.stopPropagation()}>

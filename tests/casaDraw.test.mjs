@@ -91,3 +91,13 @@ test("il gatto è felice se le abitudini di oggi sono fatte, triste se a sera no
   assert.equal(umoreGatto({ done: 0, total: 0 }, 20), null);
   assert.equal(umoreGatto(undefined, 20), null);
 });
+
+test("il ritratto accanto al titolo: dentro il suo riquadro, anche il cuoco col cappello", async () => {
+  const { ritrattoRects } = await import("../lib/casaDraw.js");
+  for (const chi of ["pianificatore", "finanze", "salute", "generale", "cuoco"]) {
+    const r = ritrattoRects(chi);
+    assert.ok(r.length > 10, chi);
+    for (const [x, y, w, h] of r) assert.ok(x >= 0 && y >= 0 && x + w <= 11 && y + h <= 18, `${chi}: ${x},${y},${w},${h}`);
+  }
+  assert.deepEqual(ritrattoRects("nessuno"), []);
+});

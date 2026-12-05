@@ -8,7 +8,8 @@ import { buildBookingMessage, buildWhatsAppUrl, normalizePhone, buildOpenTableUr
 import { speakSmart, unlockAudioPlayback } from "@/lib/speech";
 import VoiceLive from "@/components/VoiceLive";
 import { MOVABLE_DESTINATIONS, UNDOABLE_DESTINATIONS } from "@/lib/captureDestinations";
-import { APP } from "@/lib/app";
+import { APP, haFunzione } from "@/lib/app";
+import FacciaJarvis from "./FacciaJarvis";
 import { avvisaNonSalvato } from "@/lib/avviso";
 import { normalizza, aggiungiPronta } from "@/lib/catturePronte";
 
@@ -1001,14 +1002,15 @@ export default function CaptureBar() {
   }
 
   return (
-    <div id="capture-bar" className={pulsing ? "pulse" : ""}>
-      <span className={`status-dot ${dotClass}`}></span>
+    <div id="capture-bar" className={`${pulsing ? "pulse" : ""}${text.trim() ? " con-testo" : ""}`}>
+      {/* nuova struttura (5 dic 2026, come il prototipo): al posto del pallino la faccina di Jarvis, che dice lo stato con la sua classe */}
+      {haFunzione("struttura2") ? <span className={`cb-faccia ${dotClass}`}><FacciaJarvis piccola /></span> : <span className={`status-dot ${dotClass}`}></span>}
       <input
         ref={inputRef}
         id="capture-input"
         type="text"
         aria-label="Cattura — scrivi o parla"
-        placeholder={telefono ? "Scrivi o parla…" : "Scrivi o parla — es. «ho pagato 340 euro di commercialista»"}
+        placeholder={haFunzione("struttura2") ? `Scrivi o parla a ${APP.nome}…` : telefono ? "Scrivi o parla…" : "Scrivi o parla — es. «ho pagato 340 euro di commercialista»"}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={handleKeyDown}

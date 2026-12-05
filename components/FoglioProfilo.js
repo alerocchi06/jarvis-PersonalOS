@@ -34,9 +34,9 @@ export default function FoglioProfilo({ aperto, onClose, onChangeScreen, availab
   function vai(id) {
     onClose();
     if (id === "calendario") {
-      // il calendario vive in Oggi: ci si va e si scorre fino alla sua scheda
+      // il calendario vive in Oggi, nel foglio della giornata (5 dic 2026): ci si va e lo si apre
       onChangeScreen("home");
-      setTimeout(() => document.getElementById("card-calendario")?.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
+      setTimeout(() => window.dispatchEvent(new Event("jarvis:apri-giornata")), 150);
       return;
     }
     onChangeScreen(id);

@@ -18,6 +18,8 @@ import { partiPasto, scelteComplete, testoDelPasto } from "@/lib/dietaScelte";
 import { salvaCampoProfilo } from "@/lib/profiloSalva";
 import { avvisaNonSalvato } from "@/lib/avviso";
 import { useDueTocchi } from "@/lib/dueTocchi";
+import { haFunzione } from "@/lib/app";
+import CiboSettimana from "./CiboSettimana";
 
 // Colore della barra a sinistra di ogni pasto, dedotto dall'orario — non
 // c'è un campo "colazione/pranzo/cena" salvato, ma la fascia si vede
@@ -63,6 +65,10 @@ export default function CardNutrizione({ active }) {
   const [registeringScan, setRegisteringScan] = useState(false);
   // Tre viste, una alla volta: Oggi (cosa hai mangiato), Dieta (il piano), Spesa (la lista). Si ricorda l'ultima aperta.
   const [vista, setVista] = useState("oggi");
+  // nuova struttura (5 dic 2026, uguale al prototipo): il Diario con l'anello delle calorie, la settimana e i pasti per fascia
+  // (una riga per Colazione, Pranzo, Merenda, Cena: un tocco apre i pasti di quella fascia). Il resto resta, più in basso.
+  const s2 = haFunzione("struttura2");
+  const [fasciaAperta, setFasciaAperta] = useState(null);
   useEffect(() => {
     try { const s = localStorage.getItem("jarvis:cibo-vista"); if (s === "dieta" || s === "spesa") setVista(s); } catch {}
   }, []);
@@ -522,17 +528,110 @@ export default function CardNutrizione({ active }) {
     { calories: 0, protein: 0, carbs: 0, fat: 0 }
   );
 
+  // la riga di un pasto (tocco = modifica, stella = preferito, × = cancella): nell'elenco di oggi e dentro le fasce del Diario
+  const rigaPasto = (m) => (
+          <div key={m.id}>
+            <div
+              className={`meal-row meal-row-${mealBand(m.time)}`}
+              role="button"
+              tabIndex={0}
+              onClick={() => (editingId === m.id ? setEditingId(null) : openEdit(m))}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); editingId === m.id ? setEditingId(null) : openEdit(m); } }}
+            >
+              <span className="meal-time">
+                {new Date(m.time).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}
+              </span>
+              <span className="meal-name">{m.name}</span>
+              {/* Fuori dal nome, non dentro: il nome si tronca coi puntini e
+                  l'etichetta, che stava in coda, spariva con lui su ogni
+                  nome un po' lungo (sul telefono: sempre). */}
+              {m.estimated && <span className="meal-estimated">stima</span>}
+              <span className="meal-kcal" title={m.calories == null ? "Calorie non stimate — tocca il pasto per scriverle" : undefined}>
+                {m.calories == null ? "—" : m.calories} kcal
+              </span>
+              {m.calories != null && (
+                <button
+                  type="button"
+                  className={`meal-favorite${isFavorite(m) ? " active" : ""}`}
+                  onClick={(e) => { e.stopPropagation(); toggleFavorite(m); }}
+                  aria-label={isFavorite(m) ? "Togli dai preferiti" : "Salva tra i preferiti"}
+                  title={isFavorite(m) ? "Togli dai preferiti" : "Salva tra i preferiti"}
+                  disabled={savingFavorite === (m.name || "").trim().toLowerCase()}
+                >
+                  {isFavorite(m) ? "★" : "☆"}
+                </button>
+              )}
+              <button type="button" className={`meal-remove${dueTocchi.armato === `pasto-${m.id}` ? " in-conferma" : ""}`} onClick={(e) => removeMeal(m.id, m.name, e)} aria-label={dueTocchi.armato === `pasto-${m.id}` ? "Tocca di nuovo per togliere" : "Rimuovi pasto"} title="Rimuovi pasto">{dueTocchi.armato === `pasto-${m.id}` ? "Togli?" : "✕"}</button>
+            </div>
+            {editingId === m.id && editValues && (
+              <div className="meal-edit">
+                <label>Kcal<input type="number" value={editValues.calories} onChange={(e) => handleCaloriesChange(e.target.value)} /></label>
+                <label>Prot.<input type="number" value={editValues.protein} onChange={(e) => handleMacroChange("protein", e.target.value)} onBlur={commitMacroChange} /></label>
+                <label>Carb.<input type="number" value={editValues.carbs} onChange={(e) => handleMacroChange("carbs", e.target.value)} onBlur={commitMacroChange} /></label>
+                <label>Grassi<input type="number" value={editValues.fat} onChange={(e) => handleMacroChange("fat", e.target.value)} onBlur={commitMacroChange} /></label>
+              </div>
+            )}
+          </div>
+);
+  const FASCE_PASTI = [["colazione", "Colazione"], ["pranzo", "Pranzo"], ["spuntino", "Merenda"], ["cena", "Cena"]];
+  const percKcal = calorieGoal > 0 ? Math.min(1, totals.calories / calorieGoal) : 0;
+
   return (
-    <div className="card c4" id="card-nutrizione">
-      <div className="card-head">
-        <h3 className="card-title"><IconFork />Cibo</h3>
-      </div>
+    <div className={`card c4${s2 ? " cb-s2" : ""}`} id="card-nutrizione">
+      {!s2 && (
+        <div className="card-head">
+          <h3 className="card-title"><IconFork />Cibo</h3>
+        </div>
+      )}
       <div className="cb-viste" role="tablist" aria-label="Cibo">
-        {[["oggi", "Oggi"], ["dieta", "Dieta"], ["spesa", "Spesa"]].map(([id, nome]) => (
+        {[["oggi", s2 ? "Diario" : "Oggi"], ["dieta", "Dieta"], ["spesa", "Spesa"]].map(([id, nome]) => (
           <button key={id} type="button" role="tab" aria-selected={vista === id} className={vista === id ? "on" : ""} onClick={() => scegliVista(id)}>{nome}</button>
         ))}
       </div>
       {vista !== "oggi" ? <DietaSpesa active={active} vista={vista} /> : (<>
+      {s2 && (
+        <div className="cb2-anello-scheda">
+          <svg className="cb2-anello" viewBox="0 0 80 80" role="img" aria-label={`${totals.calories} kcal mangiate${calorieGoal > 0 ? ` su ${calorieGoal}` : ""}`}>
+            <circle cx="40" cy="40" r="33" className="cb2-anello-fondo" />
+            {percKcal > 0 && <circle cx="40" cy="40" r="33" className={`cb2-anello-pieno${totals.calories > calorieGoal && calorieGoal > 0 ? " sopra" : ""}`} strokeDasharray={`${(percKcal * 2 * Math.PI * 33).toFixed(1)} 999`} transform="rotate(-90 40 40)" />}
+            <text x="40" y="40" textAnchor="middle" className="cb2-anello-num privacy-sensitive">{Math.round(totals.calories).toLocaleString("it-IT")}</text>
+            <text x="40" y="54" textAnchor="middle" className="cb2-anello-et">kcal</text>
+          </svg>
+          <div className="cb2-anello-testi">
+            <b>{vacationActive ? "Modalità vacanza" : "Obiettivo giornaliero"}</b>
+            {editingGoal ? (
+              <input type="number" className="kcal-goal-input" autoFocus value={goalValue} onChange={(e) => setGoalValue(e.target.value)} onBlur={commitGoal} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} aria-label="Obiettivo di calorie" />
+            ) : (
+              <button type="button" className="cb2-obiettivo privacy-sensitive" onClick={openGoalEdit} title="Cambia obiettivo giornaliero">
+                {calorieGoal > 0 && !vacationActive
+                  ? `${Math.round(totals.calories).toLocaleString("it-IT")} di ${calorieGoal.toLocaleString("it-IT")} kcal — ${totals.calories > calorieGoal ? `${Math.round(totals.calories - calorieGoal).toLocaleString("it-IT")} in più` : `${Math.round(calorieGoal - totals.calories).toLocaleString("it-IT")} rimanenti`}`
+                  : calorieGoal > 0 ? `${Math.round(totals.calories).toLocaleString("it-IT")} kcal oggi, nessuna pressione` : "Imposta un obiettivo"}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {s2 && <CiboSettimana active={active} />}
+      {s2 && (
+        <div className="cb2-fasce">
+          {FASCE_PASTI.map(([id, nome]) => {
+            const pasti = meals.filter((m) => mealBand(m.time) === id);
+            const kcal = pasti.reduce((t, m) => t + (m.calories || 0), 0);
+            const aperta = fasciaAperta === id;
+            return (
+              <div key={id} className={`cb2-fascia${aperta ? " aperta" : ""}`}>
+                <button type="button" className="cb2-fascia-riga" aria-expanded={aperta} onClick={() => setFasciaAperta(aperta ? null : id)} disabled={!pasti.length}>
+                  <b>{nome}</b>
+                  <span className="cb2-fascia-kcal privacy-sensitive">{pasti.length ? `${Math.round(kcal).toLocaleString("it-IT")} kcal` : "—"}</span>
+                  {pasti.length > 0 && <svg className="oggi2-freccia" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18" /></svg>}
+                </button>
+                {aperta && <div className="meal-list cb2-fascia-pasti">{pasti.map(rigaPasto)}</div>}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {s2 && <div className="cb-idee-et cb2-aggiungi-et">Aggiungi un pasto</div>}
       <input
         ref={fileInputRef}
         type="file"
@@ -609,7 +708,7 @@ export default function CardNutrizione({ active }) {
       )}
       {/* I numeri, in chiaro: il grande è quello che serve per decidere (quante calorie ancora disponibili, o di quante si è sopra);
           sotto la barra, quante ne hai mangiate e l'obiettivo (toccalo per cambiarlo). In vacanza niente pressione: solo il totale. */}
-      {(() => {
+      {!s2 && (() => {
         const sopra = calorieGoal > 0 && totals.calories > calorieGoal;
         const perc = calorieGoal > 0 ? Math.min(100, Math.round((totals.calories / calorieGoal) * 100)) : 0;
         const obiettivo = editingGoal ? (
@@ -682,7 +781,7 @@ export default function CardNutrizione({ active }) {
           ciascuno); nel Classico il contenitore è "display: contents" e
           restano uno sotto l'altro come prima. */}
       {/* La settimana: sette barre (una per giorno completo) con la linea dell'obiettivo, e una frase in parole semplici */}
-      {!vacationActive && (() => {
+      {!s2 && !vacationActive && (() => {
         const s = settimanaCibo(righeSett, getTodayKey(), calorieGoal);
         const frase = fraseSettimana(s);
         if (!frase) return null;
@@ -840,54 +939,14 @@ export default function CardNutrizione({ active }) {
         </div>
       )}
 
+      {/* nella nuova struttura i pasti stanno nelle righe delle fasce, in cima */}
+      {!s2 && (<>
       <div className="cb-idee-et">Pasti di oggi</div>
       <div className="meal-list">
         {meals.length === 0 && <span className="dim" style={{ fontSize: "12px" }}>Nessun pasto oggi</span>}
-        {meals.map((m) => (
-          <div key={m.id}>
-            <div
-              className={`meal-row meal-row-${mealBand(m.time)}`}
-              role="button"
-              tabIndex={0}
-              onClick={() => (editingId === m.id ? setEditingId(null) : openEdit(m))}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); editingId === m.id ? setEditingId(null) : openEdit(m); } }}
-            >
-              <span className="meal-time">
-                {new Date(m.time).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}
-              </span>
-              <span className="meal-name">{m.name}</span>
-              {/* Fuori dal nome, non dentro: il nome si tronca coi puntini e
-                  l'etichetta, che stava in coda, spariva con lui su ogni
-                  nome un po' lungo (sul telefono: sempre). */}
-              {m.estimated && <span className="meal-estimated">stima</span>}
-              <span className="meal-kcal" title={m.calories == null ? "Calorie non stimate — tocca il pasto per scriverle" : undefined}>
-                {m.calories == null ? "—" : m.calories} kcal
-              </span>
-              {m.calories != null && (
-                <button
-                  type="button"
-                  className={`meal-favorite${isFavorite(m) ? " active" : ""}`}
-                  onClick={(e) => { e.stopPropagation(); toggleFavorite(m); }}
-                  aria-label={isFavorite(m) ? "Togli dai preferiti" : "Salva tra i preferiti"}
-                  title={isFavorite(m) ? "Togli dai preferiti" : "Salva tra i preferiti"}
-                  disabled={savingFavorite === (m.name || "").trim().toLowerCase()}
-                >
-                  {isFavorite(m) ? "★" : "☆"}
-                </button>
-              )}
-              <button type="button" className={`meal-remove${dueTocchi.armato === `pasto-${m.id}` ? " in-conferma" : ""}`} onClick={(e) => removeMeal(m.id, m.name, e)} aria-label={dueTocchi.armato === `pasto-${m.id}` ? "Tocca di nuovo per togliere" : "Rimuovi pasto"} title="Rimuovi pasto">{dueTocchi.armato === `pasto-${m.id}` ? "Togli?" : "✕"}</button>
-            </div>
-            {editingId === m.id && editValues && (
-              <div className="meal-edit">
-                <label>Kcal<input type="number" value={editValues.calories} onChange={(e) => handleCaloriesChange(e.target.value)} /></label>
-                <label>Prot.<input type="number" value={editValues.protein} onChange={(e) => handleMacroChange("protein", e.target.value)} onBlur={commitMacroChange} /></label>
-                <label>Carb.<input type="number" value={editValues.carbs} onChange={(e) => handleMacroChange("carbs", e.target.value)} onBlur={commitMacroChange} /></label>
-                <label>Grassi<input type="number" value={editValues.fat} onChange={(e) => handleMacroChange("fat", e.target.value)} onBlur={commitMacroChange} /></label>
-              </div>
-            )}
-          </div>
-        ))}
+        {meals.map(rigaPasto)}
       </div>
+      </>)}
 
       </>)}
     </div>

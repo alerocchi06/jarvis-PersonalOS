@@ -589,3 +589,23 @@ export function IconExternalLink(props) {
     </svg>
   );
 }
+
+// Il portafoglio (5 dic 2026, nuova struttura): l'icona di Soldi nella barra, come nel prototipo.
+export function IconWallet(props) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="3" y="6" width="18" height="13" rx="2.5" />
+      <path d="M3 10h18" />
+      <path d="M16.5 14.5h1.5" />
+    </svg>
+  );
+}
+
+// La cartella (5 dic 2026, nuova struttura): la riga "Progetti" delle liste di Task, come nel prototipo.
+export function IconFolder(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
+    </svg>
+  );
+}

@@ -97,6 +97,9 @@ if (!existsSync(CHROME)) {
 
   await prova("pagina Task: il task in ritardo è in cima a Oggi, in rosso", async () => {
     await p.goto(`${BASE}/?screen=crm`, { waitUntil: "domcontentloaded" });
+    // nuova struttura (Jarvis): la vista completa dei task sta nella pagina "Tutti", aperta dal suo riquadro
+    await p.waitForSelector(".crm-card, .task-tile", { timeout: 30000 });
+    if (await p.locator(".task-tile").count()) await p.locator(".task-tile", { hasText: "Tutti" }).click();
     await p.waitForSelector(".crm-card", { timeout: 30000 });
     const prima = await p.locator(".crm-card").first().innerText();
     ok(/bolletta/i.test(prima) && /in ritardo/i.test(prima), `prima carta: ${prima.replace(/\n/g, " ")}`);
@@ -125,8 +128,10 @@ if (!existsSync(CHROME)) {
   });
   await prova("Home: conto alla rovescia", async () => {
     await p.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
-    await p.waitForSelector(".rq-conti", { timeout: 30000 });
-    ok(/Fisica 1/.test(await p.locator(".rq-conti").innerText()), "manca l'esame nel conto alla rovescia");
+    // nuova struttura (Jarvis): il prossimo traguardo è la riga in cima alla Home (.oggi2-riga); altrove il riquadro coi conti
+    await p.waitForSelector(".rq-conti, .oggi2-riga", { timeout: 30000 });
+    if (await p.locator(".oggi2-riga").count()) ok(/(tra \d+ giorni|domani|oggi)$/.test((await p.locator(".oggi2-riga").innerText()).trim()), "la riga del traguardo non dice quando");
+    else ok(/Fisica 1/.test(await p.locator(".rq-conti").innerText()), "manca l'esame nel conto alla rovescia");
   });
   await prova("nessun errore nelle pagine", async () => ok(errori.length === 0, errori.slice(0, 3).join(" | ")));
   await browser.close();

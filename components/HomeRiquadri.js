@@ -23,6 +23,10 @@ import { avvisaNonSalvato } from "@/lib/avviso";
 import { bloccaTocchi } from "@/lib/toccoFantasma";
 import { quandoBreve } from "@/lib/contiAllaRovescia";
 import FacciaJarvis from "./FacciaJarvis";
+import { rigaTraguardo, oreSonno, sonnoRecente, tappeDelGiorno } from "@/lib/oggiTesti";
+import { cachedFetch } from "@/lib/fetchCache";
+
+const Chevron = () => <svg className="oggi2-freccia" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18" /></svg>;
 
 // La cima della Home: una frase grande che dice com'è la giornata, e quattro riquadri — ognuno con la
 // SUA forma, non quattro numeri uguali: il prossimo impegno con la linea del giorno, i task che si
@@ -46,7 +50,7 @@ function LineaDelGiorno({ eventi }) {
   );
 }
 
-export default function HomeRiquadri({ dati, onChangeScreen }) {
+export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata }) {
   const { ok, oggi, nome, citta, eventiOggi, prossimo, daFare, ritardo, haPiano, studio, carte, sum, segnaFatto, esame, giorniAdEsame, focus, striscia, record, settimana, obiettivoKcal, acqua, aggiungiAcqua, salvaFocus, vociStudio, segnaStudio, dieta, gym, pasti, taskFatti, domaniPrimo, traguardi } = dati;
   const meteo = useWeather(citta);
   const [privato, setPrivato] = useState(false);
@@ -55,7 +59,14 @@ export default function HomeRiquadri({ dati, onChangeScreen }) {
   const [fase, setFase] = useState(null);       // il momento del giorno: si decide sul telefono (ora e fuso), non sul server
   const [segnati, setSegnati] = useState({});   // pasti segnati da qui e non ancora tornati dal server
   const [inCorso, setInCorso] = useState(null);
-  const [giroChiuso, setGiroChiuso] = useState(true);   // il giro del mattino: una volta al giorno, chiuso con un tocco (parte chiuso per non lampeggiare)
+  const [giroChiuso, setGiroChiuso] = useState(true);
+  // il sonno di stanotte per i tre numeri di Oggi (solo nuova struttura): /api/health, già in memoria se Corpo o Cibo l'hanno letto
+  const [sonno, setSonno] = useState(null);
+  useEffect(() => {
+    if (!haFunzione("struttura2") || !oggi) return;
+    const ieri = new Date(Date.parse(`${oggi}T12:00:00Z`) - 86400000).toISOString().slice(0, 10);
+    cachedFetch("/api/health", { ttlMs: 10 * 60000 }).then((h) => setSonno(sonnoRecente(h?.rows, oggi, ieri))).catch(() => {});
+  }, [oggi]);   // il giro del mattino: una volta al giorno, chiuso con un tocco (parte chiuso per non lampeggiare)
   useEffect(() => {
     setPrivato(getPrivacyMode());
     const on = () => setPrivato(getPrivacyMode());
@@ -287,9 +298,14 @@ export default function HomeRiquadri({ dati, onChangeScreen }) {
     ),
   };
 
-  // nuova struttura (5 dic 2026, scelta dell'utente sul telefono): in cima solo il fumetto di Jarvis, come nel prototipo.
-  // Via il focus e la serie dei giorni; data e meteo scendono in una riga sottile sotto i riquadri.
+  // nuova struttura (5 dic 2026): Oggi uguale al prototipo approvato dall'utente. Il fumetto di Jarvis, la riga del prossimo traguardo,
+  // il riquadro vermiglio del prossimo impegno (la sera: il primo di domani), "Da fare oggi" con i cerchi da spuntare, "La tua giornata"
+  // (gli orari su una linea; un tocco apre la giornata intera e il calendario) e i tre numeri del corpo. Data e meteo in fondo, sottili.
   if (haFunzione("struttura2")) {
+    const tr = ok && traguardi?.length ? traguardi[0] : null;
+    const sera = f === "notte" && domani;
+    const tappe = ok ? tappeDelGiorno(eventiOggi, Date.now()) : [];
+    const apriGiornata = () => onApriGiornata?.();
     return (
       <>
         <header className="home-testa home-testa-sola">
@@ -304,8 +320,58 @@ export default function HomeRiquadri({ dati, onChangeScreen }) {
             <button type="button" className="giro-ok" onClick={chiudiGiro}>Ho visto</button>
           </section>
         )}
-        <div className="rq-griglia" data-fase={f}>
-          {ordine.map((id, i) => tessere[id]?.(POSTO[i]))}
+        <div className="oggi2">
+          {tr && (
+            <button type="button" className="oggi2-gruppo oggi2-riga" onClick={() => (tr.tipo === "esame" && haFunzione("universita") ? onChangeScreen?.("universita") : apriGiornata())}>
+              <span className="oggi2-riga-testo">{rigaTraguardo({ ...tr, titolo: titoloBreve(tr.titolo) })}</span><Chevron />
+            </button>
+          )}
+          <button type="button" className="oggi2-arancione" onClick={apriGiornata}>
+            {!ok ? <span className="oggi2-ora">…</span> : sera ? (
+              <><span className="oggi2-etichetta">Domani</span><span className="oggi2-ora">{domani.ora}</span><span className="oggi2-titolo">{titoloBreve(domani.titolo)}</span></>
+            ) : prossimo ? (
+              prossimo.allDay ? (
+                <><span className="oggi2-etichetta">Prossimo impegno · tutto il giorno</span><span className="oggi2-ora oggi2-ora-testo">{titoloBreve(prossimo.title)}</span><span className="oggi2-titolo">{(formatLocal(prossimo.start) || "").split(",")[0]}</span></>
+              ) : (
+                <><span className="oggi2-etichetta">Prossimo impegno{impegnoOggi ? "" : ` · ${fra(prossimo.start)}`}</span><span className="oggi2-ora">{soloOra(prossimo.start)}</span><span className="oggi2-titolo">{titoloBreve(prossimo.title)}</span></>
+              )
+            ) : (
+              <><span className="oggi2-etichetta">Prossimo impegno</span><span className="oggi2-ora oggi2-ora-testo">Libero</span><span className="oggi2-titolo">Nessun impegno in arrivo</span></>
+            )}
+          </button>
+
+          <h2 className="oggi2-sezione">Da fare oggi</h2>
+          <div className="oggi2-gruppo">
+            {!ok ? <div className="oggi2-voce"><span className="oggi2-voce-testo">…</span></div> : daFare.length === 0 ? (
+              <div className="oggi2-voce"><span className="oggi2-voce-testo oggi2-vuoto">Niente da fare: bene così.</span></div>
+            ) : daFare.slice(0, 3).map((t) => (
+              <div key={t.id} className="oggi2-voce">
+                <button type="button" className="oggi2-cerchio" onClick={() => spunta(t)} aria-label={`Segna fatto: ${t.title}`}><IconCheck /></button>
+                <span className={`oggi2-voce-testo${t.fascia === "in-ritardo" ? " oggi2-ritardo" : ""}`}>{t.title}</span>
+              </div>
+            ))}
+            <button type="button" className="oggi2-voce oggi2-tutti" onClick={() => onChangeScreen?.("crm")}>
+              <span className="oggi2-voce-testo">{ok && daFare.length > 3 ? `Mostra tutti (${daFare.length})` : "Mostra tutti"}</span><Chevron />
+            </button>
+          </div>
+
+          <button type="button" className="oggi2-gruppo oggi2-giornata" onClick={apriGiornata}>
+            <span className="oggi2-giornata-testa"><span className="oggi2-sezione">La tua giornata</span><Chevron /></span>
+            {tappe.length ? (
+              <span className="oggi2-binario">
+                {tappe.map(({ evento, adesso }) => (
+                  <span key={evento.start + evento.title} className={`oggi2-tappa${adesso ? " adesso" : ""}`}><span className="oggi2-tappa-ora">{soloOra(evento.start)}</span><i aria-hidden="true" /></span>
+                ))}
+              </span>
+            ) : <span className="oggi2-giornata-vuota">{ok ? "Nessun impegno con un orario oggi" : "…"}</span>}
+          </button>
+
+          <button type="button" className="oggi2-gruppo oggi2-numeri" onClick={() => onChangeScreen?.("corpo")} aria-label="Corpo oggi: calorie, acqua e sonno">
+            <span className={`oggi2-numero${privato ? " rq-sfocato" : ""}`}><b className="privacy-sensitive">{ok ? `${Number(sum?.kcal || 0).toLocaleString("it-IT")} kcal` : "…"}</b><small>Calorie</small></span>
+            <span className={`oggi2-numero${privato ? " rq-sfocato" : ""}`}><b className="privacy-sensitive">{acqua ? acqua.valore : "—"}</b><small>Bicchieri d&apos;acqua</small></span>
+            <span className={`oggi2-numero${privato ? " rq-sfocato" : ""}`}><b className="privacy-sensitive">{oreSonno(sonno)}</b><small>Sonno</small></span>
+            <Chevron />
+          </button>
         </div>
         <p className="home-piede">
           <span>{nome ? `${nome} · ` : ""}{data}{ok && fase ? ` · ${NOME_FASE[fase]}` : ""}</span>

@@ -46,7 +46,7 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
   const tel = useTelefono();
   // sul telefono le ultime tre schede (Abitudini, Sport, F1) sono tre tasti: se ne apre una alla volta, e si monta solo allora
   const [aperta, setAperta] = useState(null);
-  useBodyScrollLock(!!(tel && aperta));
+  useBodyScrollLock(!!((tel || haFunzione("struttura2")) && aperta));
   const dati = useHomeDati(active);
   // sulle stanze, un'etichetta con il numero che conta (solo dove non c'è privacy da proteggere)
   const badge = {};
@@ -141,6 +141,41 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
           </div>}
         </div>
   );
+
+  // nuova struttura (5 dic 2026): Oggi uguale al prototipo. La casa, poi la cima della Home (HomeRiquadri: fumetto, prossimo impegno,
+  // da fare, la tua giornata, i numeri del corpo) e tre tasti per Abitudini, Sport e F1. La giornata intera e il calendario non stanno
+  // più sulla pagina: si aprono in un foglio toccando "La tua giornata" (o Calendario nel profilo). Le notizie stanno in News, nel profilo.
+  const s2 = haFunzione("struttura2");
+  useEffect(() => {
+    if (!s2) return undefined;
+    const apri = () => setAperta("giornata");
+    window.addEventListener("jarvis:apri-giornata", apri);
+    return () => window.removeEventListener("jarvis:apri-giornata", apri);
+  }, [s2]);
+  if (s2) {
+    const altre = [["abitudini", "Abitudini"], ["sport", "Sport"], ["f1", "F1"]].filter(([id]) => (id === "sport" ? !hiddenCards.includes("sport") : id === "f1" ? haFunzione("f1") && !hiddenCards.includes("f1") : true));
+    return (
+      <section id="screen-home" className={`screen${active ? " active" : ""}`}>
+        <TitoloGrande>Oggi</TitoloGrande>
+        {casaPixel}
+        <HomeRiquadri dati={dati} onChangeScreen={onChangeScreen} onApriGiornata={() => setAperta("giornata")} />
+        <div className="oggi2-gruppo oggi2-altre" role="group" aria-label="Altre schede">
+          {altre.map(([id, nome]) => <button key={id} type="button" className="oggi2-voce" onClick={() => setAperta(id)}><span className="oggi2-voce-testo">{nome}</span><svg className="oggi2-freccia" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18" /></svg></button>)}
+        </div>
+        {aperta && (
+          <div className="home-foglio" role="dialog" aria-modal="true" aria-label={aperta === "giornata" ? "La tua giornata" : aperta} onClick={() => setAperta(null)}>
+            <div className="home-foglio-corpo" onClick={(e) => e.stopPropagation()}>
+              <button type="button" className="home-foglio-chiudi" onClick={() => setAperta(null)} aria-label="Chiudi">✕</button>
+              {aperta === "giornata" && <><CardDailyPlanner active={active} onOpenTask={onOpenTask} /><CardCalendario active={active} /></>}
+              {aperta === "abitudini" && <CardAbitudini active={active} />}
+              {aperta === "sport" && <CardSport active={active} />}
+              {aperta === "f1" && <CardF1 active={active} />}
+            </div>
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section id="screen-home" className={`screen${active ? " active" : ""}`}>

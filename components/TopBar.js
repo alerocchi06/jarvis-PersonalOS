@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { IconSettings, IconHeart, IconEye, IconEyeOff, IconSearch, IconHome, IconList, IconPulse, IconClipboardCheck, IconBook, IconTarget, IconSparkles, IconBell, IconNews, IconFork } from "./icons";
+import { IconSettings, IconHeart, IconEye, IconEyeOff, IconSearch, IconHome, IconList, IconPulse, IconClipboardCheck, IconBook, IconTarget, IconSparkles, IconBell, IconNews, IconFork, IconSun, IconWallet, IconChecklist } from "./icons";
 import FoglioProfilo from "./FoglioProfilo";
 import { useAutoRefresh, TASKS_DUE_EVENT } from "@/lib/useAutoRefresh";
 import { useIsMobile } from "@/lib/useIsMobile";
@@ -13,11 +13,11 @@ import Ico from "./Ico";
 import { APP, haFunzione } from "@/lib/app";
 
 const TUTTE_LE_SCHERMATE = [
-  { id: "home", label: "Oggi", Icon: IconHome },
+  { id: "home", label: "Oggi", Icon: IconHome, Icon2: IconSun },   // Icon2: l'icona della nuova struttura (struttura2), come nel prototipo
   { id: "corpo", label: "Corpo", Icon: IconHeart },
   { id: "cibo", label: "Cibo", Icon: IconFork, funzione: "struttura2" },   // nuova struttura (5 dic 2026): il Cibo ha la sua scheda
-  { id: "finanze", label: "Soldi", Icon: IconPulse },
-  { id: "crm", label: "Task", Icon: IconList },
+  { id: "finanze", label: "Soldi", Icon: IconPulse, Icon2: IconWallet },
+  { id: "crm", label: "Task", Icon: IconList, Icon2: IconChecklist },
   { id: "universita", label: "Università", Icon: IconBook, desktopOnly: true, funzione: "universita" },
   { id: "incarichi", label: "Incarichi", Icon: IconTarget, desktopOnly: true, funzione: "incarichi" },
   { id: "news", label: "News", Icon: IconNews, desktopOnly: true, funzione: "news" },
@@ -270,7 +270,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
             onClick={() => onChangeScreen(s.id)}
             title={`⌘${i + 1}`}
           >
-            <s.Icon className="nav-icon" aria-hidden="true" />
+            {(() => { const I = (haFunzione("struttura2") && s.Icon2) || s.Icon; return <I className="nav-icon" aria-hidden="true" />; })()}
             {s.label}
             {s.id === "crm" && tasksDue > 0 && <span className="nav-badge">{tasksDue > 9 ? "9+" : tasksDue}</span>}
           </button>
@@ -396,7 +396,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
           type="button"
         >
           <span className="tab-icon-wrap">
-            <s.Icon />
+            {(() => { const I = (struttura2 && s.Icon2) || s.Icon; return <I />; })()}
             {s.id === "crm" && tasksDue > 0 && <span className="tab-badge">{tasksDue > 9 ? "9+" : tasksDue}</span>}
           </span>
           <span>{s.label}</span>

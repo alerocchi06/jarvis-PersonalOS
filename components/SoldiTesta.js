@@ -38,7 +38,9 @@ function Ciambella({ parti }) {
   );
 }
 
-export default function SoldiTesta({ active }) {
+// parte (solo nuova struttura, 5 dic 2026, uguale al prototipo): "radice" = le spese del mese con la barra del budget e la ciambella
+// "Dove sono andati"; "patrimonio" | "budget" | "persone" = la sezione di quella pagina. Senza parte: la cima di sempre.
+export default function SoldiTesta({ active, parte = null }) {
   const [d, setD] = useState({ ok: false, fin: null, spese: null, debiti: [], budgets: {}, regole: [] });
   const carica = useCallback(async () => {
     const leggi = (url) => cachedFetch(url).catch(() => null);
@@ -70,21 +72,50 @@ export default function SoldiTesta({ active }) {
   const saldo = persone.reduce((s, x) => s + x.saldo, 0);
   const frase = d.ok ? fraseSoldi({ patrimonio: latest?.netWorth ?? null, precedente: prec?.netWorth ?? null, speseMese: t ? t.month : null, mesePrima: t?.lastMonthToDate ?? null }) : "";
 
+  const mese = new Date().toLocaleDateString("it-IT", { month: "long" });
+  const budgetTot = Object.values(d.budgets || {}).reduce((a, v) => a + (Number(v) > 0 ? Number(v) : 0), 0);
+  const mostra = (id) => !parte || parte === id;
+
+  if (parte === "radice") {
+    return (
+      <div className="soldi2 privacy-sensitive">
+        <section className="soldi2-scheda" aria-label={`Spese di ${mese}`}>
+          <span className="soldi2-et">Spese di {mese}</span>
+          <b className="soldi2-tot">{!d.ok ? "…" : t ? eur(t.month) : "—"}</b>
+          {budgetTot > 0 && t ? (
+            <>
+              <span className="soldi2-barra" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, t.month / budgetTot) * 100)} aria-label="Spese rispetto al budget"><i className={t.month > budgetTot ? "sopra" : ""} style={{ width: `${Math.min(1, t.month / budgetTot) * 100}%` }} /></span>
+              <span className="soldi2-righina"><span>{eur(t.month)} spesi</span><span>Budget {eur(budgetTot)}</span></span>
+            </>
+          ) : (
+            <span className="soldi2-righina"><span>{t ? `oggi ${eur(t.today)} · 7 giorni ${eur(t.week)}` : ""}</span><span>{vsMese == null ? "" : vsMese === 0 ? "come il mese scorso" : `${vsMese > 0 ? "+" : "−"} ${eur(Math.abs(vsMese))} sul mese scorso`}</span></span>
+          )}
+        </section>
+        {categorieMese.length > 0 && (
+          <section className="soldi2-scheda" aria-label="Dove sono andati">
+            <span className="soldi2-et soldi2-maiuscolo">Dove sono andati</span>
+            <CiambellaSpese titolo="Spese del mese per categoria" fette={fetteCiambella(categorieMese).map((f) => ({ ...f, nome: senzaEmoji(f.nome) }))} formato={(v) => eur(v)} centro={t ? eur(t.month) : ""} sotto={`a ${mese}`} />
+          </section>
+        )}
+      </div>
+    );
+  }
+
   return (
     <>
-      <header className="corpo-testa">
+      {!parte && <header className="corpo-testa">
         <h1 className="home-frase privacy-sensitive">{d.ok ? frase : " "}</h1>
-      </header>
+      </header>}
       <div className="soldi-banca privacy-sensitive">
-        <section className={`rq soldi-b-patrimonio${senzaRip ? " tutta" : ""}`} aria-label="Patrimonio netto">
+        {mostra("patrimonio") && <section className={`rq soldi-b-patrimonio${senzaRip ? " tutta" : ""}`} aria-label="Patrimonio netto">
           <span className="rq-et"><IconTrendUp /> Patrimonio</span>
           <span className="rq-grande">{!d.ok ? "…" : latest ? eur(latest.netWorth) : "—"}</span>
           <span className="rq-nota">{delta ? `${con(delta)} dall'ultima istantanea` : latest ? "Nessuna variazione" : "Nessuna istantanea ancora"}</span>
           {punti.length >= 2 && <AreaChart points={punti} format={(v) => eur(v)} fill timeScale />}
-        </section>
+        </section>}
 
         {/* La ripartizione si mostra solo se dice qualcosa: con tutto in una voce sola (un anello pieno "Liquidità 100%") occupava 316 px per niente */}
-        {!senzaRip && (
+        {mostra("patrimonio") && !senzaRip && (
         <section className="rq soldi-b-ripartizione" aria-label="Ripartizione">
           <span className="rq-et"><IconDatabase /> Ripartizione</span>
           {liq + inv > 0 ? (
@@ -99,13 +130,13 @@ export default function SoldiTesta({ active }) {
         </section>
         )}
 
-        <section className="rq soldi-b-spese" aria-label="Spese del mese">
+        {mostra("budget") && <section className="rq soldi-b-spese" aria-label="Spese del mese">
           <span className="rq-et"><IconReceipt /> Spese del mese</span>
           <span className="soldi-b-tot"><b>{!d.ok ? "…" : t ? eur(t.month) : "—"}</b>
             <span className="rq-nota">{vsMese == null ? "" : vsMese === 0 ? "come il mese scorso" : `${eur(Math.abs(vsMese))} ${vsMese > 0 ? "più" : "meno"} del mese scorso`}</span></span>
           {t && <span className="rq-nota">oggi {eur(t.today)} · ultimi 7 giorni {eur(t.week)}</span>}
           {/* nuova struttura (5 dic 2026, tappa 3): dove sono andati i soldi del mese, a ciambella */}
-          {haFunzione("struttura2") && categorieMese.length > 1 && <CiambellaSpese titolo="Spese del mese per categoria" fette={fetteCiambella(categorieMese).map((f) => ({ ...f, nome: senzaEmoji(f.nome) }))} formato={(v) => eur(v)} centro={t ? eur(t.month) : ""} sotto="questo mese" />}
+          {haFunzione("struttura2") && !parte && categorieMese.length > 1 && <CiambellaSpese titolo="Spese del mese per categoria" fette={fetteCiambella(categorieMese).map((f) => ({ ...f, nome: senzaEmoji(f.nome) }))} formato={(v) => eur(v)} centro={t ? eur(t.month) : ""} sotto="questo mese" />}
           {conBudget.length + categorie.length > 0 ? (
             <ul className="soldi-barre">
               {conBudget.map((r) => (
@@ -126,9 +157,9 @@ export default function SoldiTesta({ active }) {
             </ul>
           ) : <span className="rq-nota">{d.ok ? "Nessuna spesa registrata questo mese" : ""}</span>}
           {d.ok && conBudget.length === 0 && categorie.length > 0 && <span className="rq-nota">Per vedere qui un tetto: Spese → «Budget e confronto per categoria».</span>}
-        </section>
+        </section>}
 
-        <section className="rq soldi-b-persone" aria-label="Con le persone">
+        {mostra("persone") && <section className="rq soldi-b-persone" aria-label="Con le persone">
           <span className="rq-et"><IconHandshake /> Con le persone</span>
           <span className="soldi-b-tot"><b>{!d.ok ? "…" : saldo === 0 ? "In pari" : eur(Math.abs(saldo))}</b>
             <span className="rq-nota">{saldo > 0 ? "ti devono, in tutto" : saldo < 0 ? "devi, in tutto" : ""}</span></span>
@@ -139,7 +170,7 @@ export default function SoldiTesta({ active }) {
               ))}
             </ul>
           ) : <span className="rq-nota">{d.ok ? "Nessun conto aperto" : ""}</span>}
-        </section>
+        </section>}
       </div>
     </>
   );

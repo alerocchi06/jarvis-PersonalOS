@@ -92,3 +92,19 @@ export function Ciambella({ titolo, fette, formato = (v) => fmt(v), centro, sott
     </div>
   );
 }
+
+// La lineetta di un andamento (5 dic 2026, righe di Corpo come il prototipo): gli ultimi valori, l'ultimo con un pallino.
+// Solo decorazione accanto al numero scritto: aria-hidden. Con meno di due valori non disegna niente.
+export function Sparkline({ valori }) {
+  const v = (valori || []).filter((x) => x != null && Number.isFinite(Number(x))).map(Number);
+  if (v.length < 2) return null;
+  const W = 64, H = 22, lo = Math.min(...v), hi = Math.max(...v), d = hi - lo || 1;
+  const x = (i) => 2 + (i * (W - 6)) / (v.length - 1);
+  const y = (n) => H - 3 - ((n - lo) / d) * (H - 6);
+  return (
+    <svg className="graf-spark" viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden="true">
+      <polyline points={v.map((n, i) => `${x(i)},${y(n)}`).join(" ")} />
+      <circle cx={x(v.length - 1)} cy={y(v.at(-1))} r="2.6" />
+    </svg>
+  );
+}

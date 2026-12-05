@@ -9,16 +9,20 @@ import { useAutoRefresh, WATER_CHANGE_EVENT, notifyWaterChange } from "@/lib/use
 import { scriviAcqua, acquaInScrittura } from "@/lib/acquaCoda";
 import { obiettivoDa, statoSettimana } from "@/lib/obiettivoSettimana";
 import { haFunzione } from "@/lib/app";
-import { IconScale, IconFootprints, IconFork, IconDroplet, IconMoon } from "./icons";
+import { IconScale, IconFootprints, IconFork, IconDroplet, IconMoon, IconDumbbell } from "./icons";
 import Ico from "./Ico";
-import { oreEMinuti } from "@/lib/formatoOre";
+import { oreEMinuti, testoOre } from "@/lib/formatoOre";
+import { Sparkline, GraficoBarre } from "./Grafici";
+import { serieGiornaliera, ultimiGiorni, iniziale } from "@/lib/grafici";
 
 // La cima della schermata Corpo: una frase che dice come sta andando e quattro riquadri — peso, passi, calorie,
 // abitudini con l'acqua. Dati già letti dalle schede (stessa cache): niente chiamate in più. Sotto restano
 // le schede complete (Nutrizione, Salute), con tutto quello che sanno fare.
 const num = (v, d = 0) => Number(v).toLocaleString("it-IT", { maximumFractionDigits: d });
 
-export default function CorpoTesta({ active, vai }) {
+// righe (nuova struttura, 5 dic 2026, uguale al prototipo): al posto della frase e dei riquadri, l'elenco di Salute: Sonno, Peso,
+// Passi, Allenamenti, Acqua, ognuno col suo valore e la lineetta dell'andamento; sotto, il sonno della settimana a barre.
+export default function CorpoTesta({ active, vai, righe = false }) {
   const [d, setD] = useState({ ok: false, righe: [], sum: null, obiettivo: null, abitudini: [], valori: {}, gym: {} });
   const [privato, setPrivato] = useState(false);
   const acquaRef = useRef(0);   // l'ultimo valore dell'acqua mostrato (aggiornato a ogni tocco)
@@ -68,6 +72,56 @@ export default function CorpoTesta({ active, vai }) {
   }
 
   const frase = d.ok ? fraseCorpo({ kcal, obiettivoKcal: d.obiettivo, pasti: d.sum?.mealsCount || 0 }) : "";
+
+  if (righe) {
+    const oggi = getTodayKey();
+    const ult = (campo) => serieGiornaliera(d.righe, campo, oggi, 14).filter((x) => x != null).slice(-7);
+    const sonni = serieGiornaliera(d.righe, "sleepHours", oggi, 7);
+    const conSonno = sonni.filter((x) => x != null);
+    const mediaSonno = conSonno.length ? conSonno.reduce((a, b) => a + b, 0) / conSonno.length : null;
+    const giorni = ultimiGiorni(oggi, 7);
+    const voci = [
+      haFunzione("corpoAvanzato") && { id: "sonno", nome: "Sonno", Icon: IconMoon, colore: "#3b6fd6", valore: sonno ? testoOre(sonno.sleepHours) : "—", spark: ult("sleepHours"), vai: "sonno" },
+      { id: "peso", nome: "Peso", Icon: IconScale, colore: "#8a5cd1", valore: peso.ultimo != null ? `${num(peso.ultimo, 1)} kg` : "—", spark: ult("weight"), vai: "peso", privato: true },
+      { id: "passi", nome: "Passi", Icon: IconFootprints, colore: "#248a3d", valore: passiOggi != null ? num(passiOggi) : "—", spark: ult("steps") },
+      haFunzione("palestra") && { id: "allenamento", nome: "Allenamenti", Icon: IconDumbbell, colore: "#d9541e", valore: `${gymSett.fatti}${obGym ? ` su ${obGym}` : ""} questa settimana`, vai: "allenamento" },
+    ].filter(Boolean);
+    return (
+      <>
+        <div className="corpo-righe corpo2-righe" role="list" aria-label="Le tue misure">
+          {voci.map((r) => {
+            const dentro = (
+              <>
+                <span className="corpo-riga-icona" style={{ background: r.colore }} aria-hidden="true"><r.Icon /></span>
+                <span className="corpo-riga-testo"><b>{r.nome}</b></span>
+                {r.spark && <Sparkline valori={r.spark} />}
+                <span className={`corpo2-valore${r.privato && privato ? " rq-sfocato" : ""}`}>{!d.ok ? "…" : r.valore}</span>
+                <span className="corpo-riga-freccia" aria-hidden="true">{r.vai ? "›" : ""}</span>
+              </>
+            );
+            return r.vai
+              ? <button key={r.id} type="button" role="listitem" className="corpo-riga" onClick={() => vai?.(r.vai)}>{dentro}</button>
+              : <div key={r.id} role="listitem" className="corpo-riga">{dentro}</div>;
+          })}
+          {acqua && (
+            <button type="button" role="listitem" className="corpo-riga" onClick={aggiungiAcqua} disabled={acqua.valore >= acqua.obiettivo} aria-label={`Acqua: ${acqua.valore} su ${acqua.obiettivo}${acqua.valore >= acqua.obiettivo ? ", fatto" : ", tocca per aggiungere un bicchiere"}`}>
+              <span className="corpo-riga-icona" style={{ background: "#1f8fa8" }} aria-hidden="true"><IconDroplet /></span>
+              <span className="corpo-riga-testo"><b>Acqua</b></span>
+              <span className="corpo2-valore">{acqua.valore}/{acqua.obiettivo}</span>
+              <span className="corpo2-piu" aria-hidden="true">{acqua.valore >= acqua.obiettivo ? "✓" : "+1"}</span>
+            </button>
+          )}
+        </div>
+        {haFunzione("corpoAvanzato") && conSonno.length > 0 && (
+          <div className="graf-scheda">
+            <h2 className="graf-titolo">Sonno della settimana</h2>
+            <p className="graf-grande">{testoOre(mediaSonno)} <small>di media · obiettivo 8 h</small></p>
+            <GraficoBarre titolo="Ore di sonno per notte" etichette={giorni.map((k, i) => (i === 6 ? "oggi" : iniziale(k)))} nomi={giorni.map((k, i) => (i === 6 ? "Stanotte" : new Date(`${k}T12:00:00Z`).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", timeZone: "UTC" })))} valori={sonni} unita="h" obiettivo={8} />
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <>

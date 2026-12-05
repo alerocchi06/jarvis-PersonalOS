@@ -11,6 +11,7 @@ import CardMercati from "./CardMercati";
 import { fractionDigits } from "@/lib/money";
 import { haFunzione } from "@/lib/app";
 import TitoloGrande from "./TitoloGrande";
+import { IconReceipt, IconBarChart, IconHandshake, IconFlag, IconTrendUp, IconPulse, IconDatabase } from "./icons";
 
 const HISTORY_ROW_LIMIT = 5;
 
@@ -132,6 +133,17 @@ export default function ScreenFinanze({ active }) {
     try { const s = localStorage.getItem(CHIAVE_SOLDI); if (s && viste.some((v) => v.id === s)) setVista(s); } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // nuova struttura (5 dic 2026, uguale al prototipo): Soldi a pagine. null = la pagina principale (spese del mese, ciambella, righe);
+  // le righe aprono Spese, Budget, Con le persone, Obiettivi di risparmio, Patrimonio, Mercati e Banca. Ritoccare Soldi riporta qui.
+  const s2 = haFunzione("struttura2");
+  const [pagina, setPagina] = useState(null);
+  useEffect(() => {
+    if (!s2) return undefined;
+    const ritocca = (e) => { if (e.detail === "finanze") setPagina(null); };
+    window.addEventListener("jarvis:ritocca", ritocca);
+    return () => window.removeEventListener("jarvis:ritocca", ritocca);
+  }, [s2]);
+  function apriPagina(id) { setPagina(id); window.scrollTo({ top: 0 }); }
   function apriVista(id) {
     setVista(id);
     try { localStorage.setItem(CHIAVE_SOLDI, id); } catch {}
@@ -284,19 +296,54 @@ export default function ScreenFinanze({ active }) {
   const categories = latest?.categories || [];
   const history = data.snapshots.slice().reverse();
 
+  const RIGHE_SOLDI = [
+    { id: "spese", nome: "Spese", Icon: IconReceipt, colore: "#d9541e" },
+    { id: "budget", nome: "Budget", Icon: IconBarChart, colore: "#3b6fd6" },
+    { id: "persone", nome: "Con le persone", Icon: IconHandshake, colore: "#248a3d" },
+    { id: "obiettivi", nome: "Obiettivi di risparmio", Icon: IconFlag, colore: "#8a5cd1" },
+    { id: "patrimonio", nome: "Patrimonio", Icon: IconTrendUp, colore: "#636366" },
+    ...(haFunzione("mercati") ? [{ id: "mercati", nome: "Mercati", Icon: IconPulse, colore: "#0071a4" }] : []),
+    ...(haFunzione("banca") ? [{ id: "banca", nome: "Banca", Icon: IconDatabase, colore: "#5e5ce6" }] : []),
+  ];
+  // con la nuova struttura la "vista" di prima la decide la pagina aperta
+  const v = s2 ? (pagina === "patrimonio" ? "patrimonio" : ["spese", "mercati", "banca"].includes(pagina) ? pagina : null) : vista;
+
   return (
     <section id="screen-finanze" className={`screen${active ? " active" : ""}`}>
-      <TitoloGrande>Soldi</TitoloGrande>
+      {s2 && pagina ? (
+        <div className="corpo-pagina-testa">
+          <button type="button" className="corpo-indietro" onClick={() => apriPagina(null)}>‹ Soldi</button>
+          <h2 className="corpo-pagina-titolo">{RIGHE_SOLDI.find((r) => r.id === pagina)?.nome || ""}</h2>
+        </div>
+      ) : <TitoloGrande>Soldi</TitoloGrande>}
+      {s2 && !pagina && (
+        <>
+          <SoldiTesta active={active} parte="radice" />
+          <div className="corpo-righe soldi2-righe" role="list" aria-label="Le sezioni di Soldi">
+            {RIGHE_SOLDI.map((r) => (
+              <button key={r.id} type="button" role="listitem" className="corpo-riga" onClick={() => apriPagina(r.id)}>
+                <span className="corpo-riga-icona" style={{ background: r.colore }} aria-hidden="true"><r.Icon /></span>
+                <span className="corpo-riga-testo"><b>{r.nome}</b></span>
+                <span className="corpo-riga-freccia" aria-hidden="true">›</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {s2 && ["budget", "persone", "patrimonio"].includes(pagina) && <SoldiTesta active={active} parte={pagina} />}
+      {s2 && pagina === "obiettivi" && <div className="grid soldi-grid"><CardObiettivi active={active} /></div>}
+      {!s2 && (<>
       <div className="corpo-linguette" role="tablist" aria-label="Viste di Soldi">
-        {viste.map((v) => (
-          <button key={v.id} type="button" role="tab" aria-selected={vista === v.id} className={vista === v.id ? "on" : ""} onClick={() => apriVista(v.id)}>{v.nome}</button>
+        {viste.map((x) => (
+          <button key={x.id} type="button" role="tab" aria-selected={vista === x.id} className={vista === x.id ? "on" : ""} onClick={() => apriVista(x.id)}>{x.nome}</button>
         ))}
       </div>
       {vista === "patrimonio" && <SoldiTesta active={active} />}
+      </>)}
       <div className="grid soldi-grid">
-        {vista === "spese" && <CardSpese active={active} />}
+        {v === "spese" && <CardSpese active={active} />}
 
-        {vista === "patrimonio" && (<>
+        {v === "patrimonio" && (<>
         <div className="card c12" id="card-finanze-categorie">
           <div className="card-head">
             <h3 className="card-title">Dove sono i soldi</h3>
@@ -447,12 +494,12 @@ export default function ScreenFinanze({ active }) {
           )}
         </div>
 
-        <CardObiettivi active={active} />
+        {!s2 && <CardObiettivi active={active} />}
         </>)}
 
-        {vista === "mercati" && haFunzione("mercati") && <CardMercati active={active} />}
+        {v === "mercati" && haFunzione("mercati") && <CardMercati active={active} />}
 
-        {vista === "banca" && haFunzione("banca") && <CardBanca active={active} />}
+        {v === "banca" && haFunzione("banca") && <CardBanca active={active} />}
 
       </div>
     </section>

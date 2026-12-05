@@ -537,7 +537,8 @@
 .task-tile { display: grid; gap: 12px; text-align: left; border: 0; border-radius: var(--radius-m, 14px); padding: 12px 14px; background: var(--bg-card); color: var(--text); cursor: pointer; min-height: 84px; font: inherit; }
 .task-tile:active { background: var(--bg-card-hover); }
 .task-tile-alto { display: flex; align-items: center; justify-content: space-between; }
-.task-tile-alto i { width: 28px; height: 28px; border-radius: 50%; display: block; }
+.task-tile-alto i { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: #fff; }
+.task-tile-alto i svg { width: 18px; height: 18px; }
 .task-tile-alto b { font: 800 24px var(--font-display, sans-serif); font-variant-numeric: tabular-nums; }
 .task-tile-nome { font-size: 14px; color: var(--text-dim); font-weight: 500; }
 @media (min-width: 901px) { .task-griglia { grid-template-columns: repeat(4, 1fr); } }
@@ -548,3 +549,143 @@
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .home-testa.home-testa-sola { display: block; margin: 14px 0 18px; }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .home-piede { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 18px 2px 8px; font-size: 13.5px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .home-piede-meteo { white-space: nowrap; }
+
+/* ============ 24. Tutta l'app come il prototipo (5 dic 2026, sera) ============
+   Solo con la nuova struttura sul telefono: lo si riconosce dal cerchio del profilo nella barra (.profilo-btn, solo struttura2).
+   - la barra in alto è trasparente finché il titolo grande è in vista, e il titolo grande sale sulla riga dei tasti;
+   - i tasti della barra sono cerchi grigi con l'icona chiara (come iOS), il profilo resta il cerchio vermiglio;
+   - accanto al titolo delle sezioni della barra c'è il personaggino pixel della casa (Personaggino.js);
+   - nella barra di cattura la faccina di Jarvis al posto del pallino, e il microfono vermiglio: l'Invia compare solo col testo. */
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #topbar:not(:has(.brand-titolo.visibile)) {
+  background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: transparent;
+}
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #grid-container .titolo-grande {
+  position: relative; z-index: 1; margin-top: var(--titolo-su, -52px); max-width: calc(100% - 150px);
+  display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 36px; line-height: 44px;
+}
+:root[data-app="jarvis"] .personaggino { width: 26px; height: 42px; image-rendering: pixelated; flex: none; margin-top: -2px; }
+:root[data-app="jarvis"][data-look="nuovo"] #topbar:has(.profilo-btn) :is(.search-toggle-btn, .jarvis-mode-btn) {
+  width: 40px; height: 40px; border-radius: 50%; background: var(--bg-sunken); color: var(--text); border: 0;
+}
+:root[data-app="jarvis"][data-look="nuovo"] #topbar:has(.profilo-btn) :is(.search-toggle-btn, .jarvis-mode-btn) svg { width: 18px; height: 18px; }
+/* la barra di cattura */
+:root[data-app="jarvis"] #capture-bar .cb-faccia { flex: none; display: inline-grid; place-items: center; margin-left: 2px; }
+:root[data-app="jarvis"] #capture-bar .cb-faccia .jv-faccia { width: 30px; height: 30px; margin: 0; }
+:root[data-app="jarvis"] #capture-bar .cb-faccia .jv-faccia i { top: 11px; width: 4px; height: 7px; }
+:root[data-app="jarvis"] #capture-bar .cb-faccia .jv-faccia i:first-child { left: 8px; }
+:root[data-app="jarvis"] #capture-bar .cb-faccia .jv-faccia i:last-child { right: 8px; }
+:root[data-app="jarvis"] #capture-bar .cb-faccia.busy .jv-faccia { animation-duration: 0.9s; }
+:root[data-app="jarvis"] #capture-bar .cb-faccia.error .jv-faccia { filter: grayscale(0.6); }
+:root[data-app="jarvis"][data-look="nuovo"] #capture-bar:has(.cb-faccia):not(.con-testo) .send-btn { display: none; }
+:root[data-app="jarvis"][data-look="nuovo"] #capture-bar:has(.cb-faccia):not(.con-testo) .mic-btn { background: var(--accent); color: #1a0d07; border-radius: 50%; }
+
+/* ---- Oggi come il prototipo (HomeRiquadri.js, ramo struttura2): righe raggruppate, riquadro vermiglio, binario della giornata ---- */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2 { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2 > button { width: 100%; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-gruppo { background: var(--bg-card); border: 0; border-radius: 16px; overflow: hidden; color: var(--text); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-riga { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 12px 16px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-riga-testo { flex: 1; font-size: 16px; }
+:root[data-app="jarvis"] .oggi2-freccia { flex: none; color: var(--text-faint); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-arancione {
+  display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; border: 0; border-radius: 18px; background: var(--accent); color: #1a0d07;
+}
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-etichetta { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-ora { font: 800 30px/1.1 var(--font-display); letter-spacing: -.02em; margin-top: 4px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-ora-testo { font-size: 24px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-titolo { font-size: 16px; font-weight: 500; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-sezione { margin: 6px 4px -6px; font: 700 13px var(--font-sans); text-transform: uppercase; letter-spacing: .04em; color: var(--text-faint); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-voce { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 8px 16px; background: none; border: 0; border-bottom: 0.5px solid var(--border); color: var(--text); font: inherit; text-align: left; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-voce:last-child { border-bottom: 0; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-voce-testo { flex: 1; font-size: 16px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-vuoto { color: var(--text-dim); white-space: normal; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-ritardo { color: var(--red); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-tutti { cursor: pointer; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-cerchio {
+  flex: none; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--text-faint); background: transparent; color: transparent;
+  display: grid; place-items: center; cursor: pointer; position: relative;
+}
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-cerchio::after { content: ""; position: absolute; inset: -8px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-cerchio:active { background: var(--accent); border-color: var(--accent); color: #1a0d07; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-cerchio svg { width: 14px; height: 14px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-giornata { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-giornata-testa { display: flex; align-items: center; justify-content: space-between; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-giornata .oggi2-sezione { margin: 0; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-binario { display: flex; gap: 8px; position: relative; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-binario::before { content: ""; position: absolute; left: 10%; right: 10%; bottom: 4px; height: 1px; background: var(--border); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-tappa { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 7px; position: relative; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-tappa-ora { font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-tappa i { width: 9px; height: 9px; border-radius: 50%; background: var(--text-faint); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-tappa.adesso i { width: 11px; height: 11px; background: var(--accent); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-tappa.adesso .oggi2-tappa-ora { color: var(--accent); font-weight: 600; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-giornata-vuota { font-size: 15px; color: var(--text-dim); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-numeri { display: flex; align-items: center; gap: 8px; padding: 14px 16px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-numero { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-numero b { font: 700 18px var(--font-sans); letter-spacing: -.01em; white-space: nowrap; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-numero small { font-size: 12.5px; color: var(--text-dim); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-altre { margin-top: 14px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-altre .oggi2-voce { cursor: pointer; }
+/* nella nuova Home la casa sta subito sotto il titolo: senza la riga di aiuto, un po' di respiro sotto */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-home .home-casa:not(:has(.home-casa-piede)) { margin-bottom: 4px; }
+/* Task a pagine (ScreenCRM.js, struttura2): il titolo "Le mie liste" e gli elenchi con i cerchi */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .task-liste-titolo { margin: 22px 4px 8px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .task-elenco { margin-top: 8px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .task-elenco-titolo { flex: 1; min-width: 0; min-height: 40px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .task-elenco-titolo.oggi2-ritardo { color: var(--red); }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #grid-container .titolo-grande { margin-bottom: 10px; }
+/* Cibo come il prototipo (CardNutrizione.js, struttura2): niente scatola intorno, l'anello, i pasti per fascia */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-nutrizione.cb-s2 { background: transparent; border: 0; box-shadow: none; padding: 0; gap: 14px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .cb2-anello-scheda { display: flex; align-items: center; gap: 18px; padding: 18px; background: var(--bg-card); border-radius: 18px; }
+:root[data-app="jarvis"] .cb2-anello { width: 92px; height: 92px; flex: none; }
+:root[data-app="jarvis"] .cb2-anello-fondo { fill: none; stroke: var(--bg-sunken); stroke-width: 8; }
+:root[data-app="jarvis"] .cb2-anello-pieno { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; }
+:root[data-app="jarvis"] .cb2-anello-pieno.sopra { stroke: var(--red); }
+:root[data-app="jarvis"] .cb2-anello-num { font: 700 16px var(--font-sans); fill: var(--text); }
+:root[data-app="jarvis"] .cb2-anello-et { font-size: 10px; fill: var(--text-dim); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .cb2-anello-testi { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .cb2-anello-testi b { font: 700 18px var(--font-display); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .cb2-obiettivo { padding: 0; min-height: 40px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .cb2-fasce { display: flex; flex-direction: column; gap: 10px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .cb2-fascia { background: var(--bg-card); border-radius: 16px; overflow: hidden; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .cb2-fascia-riga { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 12px 16px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .cb2-fascia-riga:disabled { cursor: default; opacity: 1; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .cb2-fascia-riga b { flex: 1; font: 700 17px var(--font-sans); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .cb2-fascia-kcal { color: var(--text-dim); font-size: 15px; font-variant-numeric: tabular-nums; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .cb2-fascia.aperta .oggi2-freccia { transform: rotate(90deg); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .cb2-fascia-pasti { padding: 0 8px 10px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .cb2-aggiungi-et { margin-top: 10px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-cibo .graf-scheda.cibo-settimana { margin: 0; }
+/* Soldi come il prototipo (SoldiTesta.js parte="radice", ScreenFinanze.js struttura2) */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .soldi2 { display: flex; flex-direction: column; gap: 14px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .soldi2-scheda { display: flex; flex-direction: column; gap: 10px; padding: 18px; background: var(--bg-card); border-radius: 18px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .soldi2-et { font-size: 15px; color: var(--text-dim); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .soldi2-maiuscolo { font: 700 13px var(--font-sans); text-transform: uppercase; letter-spacing: .04em; color: var(--text-faint); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .soldi2-tot { font: 800 40px/1.1 var(--font-display); letter-spacing: -.02em; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .soldi2-barra { display: block; height: 10px; border-radius: 5px; background: var(--bg-sunken); overflow: hidden; margin-top: 6px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .soldi2-barra i { display: block; height: 100%; border-radius: 5px; background: var(--accent); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .soldi2-barra i.sopra { background: var(--red); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .soldi2-righina { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--text-dim); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .soldi2-righe { margin-top: 14px; }
+/* Corpo come il prototipo (CorpoTesta.js righe): il valore e la lineetta a destra di ogni riga */
+:root[data-app="jarvis"] .graf-spark { flex: none; }
+:root[data-app="jarvis"] .graf-spark polyline { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+:root[data-app="jarvis"] .graf-spark circle { fill: var(--accent); }
+:root[data-app="jarvis"] .corpo2-valore { flex: none; font-size: 16px; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root[data-app="jarvis"] .corpo2-piu { flex: none; min-width: 34px; height: 28px; display: grid; place-items: center; border-radius: 14px; background: var(--bg-sunken); color: var(--accent); font-weight: 700; font-size: 14px; }
+:root[data-app="jarvis"] .corpo2-righe .corpo-riga { min-height: 56px; }
+:root[data-app="jarvis"] .corpo2-righe .corpo-riga:disabled { opacity: 1; }
+:root[data-app="jarvis"] .corpo2-righe .corpo-riga-freccia { min-width: 10px; }
+/* Le pagine interne (‹ Task, ‹ Soldi, ‹ Corpo) come il prototipo: UNA riga in alto, "‹ Sezione" a sinistra e il nome al centro, sulla riga
+   dei tasti; il titolo piccolo della barra non si ripete. */
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn):has(.screen.active .corpo-pagina-testa) #topbar .brand-titolo { opacity: 0; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn):has(.screen.active .corpo-pagina-testa) #topbar { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: transparent; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #grid-container .corpo-pagina-testa { position: relative; z-index: 1; margin-top: var(--titolo-su, -52px); margin-right: 150px; grid-template-columns: auto 1fr; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #grid-container .corpo-pagina-testa::after { display: none; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #grid-container .corpo-pagina-titolo { text-align: left; font-size: 20px; }
+/* misure (qualita): nel chiaro il vermiglio è più scuro, quindi il testo sopra va bianco (≥ 4,5:1); i cerchi da spuntare hanno
+   un'area di tocco di 40 px, il cerchio disegnato resta da 26 */
+:root[data-app="jarvis"][data-look="nuovo"][data-theme="light"] #grid-container .oggi2-arancione { color: #fff; }
+:root[data-app="jarvis"][data-look="nuovo"][data-theme="light"] #capture-bar:has(.cb-faccia):not(.con-testo) .mic-btn { color: #fff; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-cerchio { width: 40px; height: 40px; margin: -7px; border: 0; background: transparent; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-cerchio::after { inset: 7px; border: 2px solid var(--text-faint); border-radius: 50%; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-cerchio:active { background: transparent; color: var(--accent); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-cerchio:active::after { border-color: var(--accent); }
