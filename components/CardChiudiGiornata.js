@@ -6,6 +6,8 @@ import { cachedFetch } from "@/lib/fetchCache";
 import { isHabitDone } from "@/lib/habits";
 import { avvisaNonSalvato } from "@/lib/avviso";
 import { bloccaTocchi } from "@/lib/toccoFantasma";
+import { cosaPortare } from "@/lib/miseEnPlace";
+import { titoloBreve } from "@/lib/titoloBreve";
 
 export const MOODS = [
   { value: 1, emoji: "😞", label: "Pessima" },
@@ -71,9 +73,21 @@ export default function CardChiudiGiornata({ active = true }) {
   // Gli impegni di domani, per andare a dormire sapendo cosa c'è: dalla
   // stessa risposta del calendario (cachedFetch, condivisa se è fresca).
   const [tomorrow, setTomorrow] = useState(null);
+  // Mise en place (5 dic 2026): le cose da portare domani spuntate, ricordate su questo dispositivo per la data di domani
+  const [pronte, setPronte] = useState(() => new Set());
+  const chiaveDomani = () => { const d = new Date(); d.setDate(d.getDate() + 1); return `jarvis:mise:${d.toDateString()}`; };
+  function spunta(id) {
+    setPronte((prima) => {
+      const s = new Set(prima);
+      if (s.has(id)) s.delete(id); else s.add(id);
+      try { localStorage.setItem(chiaveDomani(), JSON.stringify([...s])); } catch {}
+      return s;
+    });
+  }
 
   async function handleOpen() {
     setOpen(true);
+    try { setPronte(new Set(JSON.parse(localStorage.getItem(chiaveDomani()) || "[]"))); } catch {}
     setLoading(true);
     setLoadError(false);
     try {
@@ -248,9 +262,31 @@ export default function CardChiudiGiornata({ active = true }) {
                   <span className="closeday-tomorrow-time">
                     {e.allDay ? "tutto il giorno" : new Date(e.start).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}
                   </span>
-                  <span>{e.title}</span>
+                  <span>{titoloBreve(e.title)}</span>
                 </div>
               ))}
+              {(() => {
+                const lista = cosaPortare(tomorrow);
+                if (!lista.length) return null;
+                const tutte = lista.flatMap((x) => x.cose);
+                const fatte = tutte.filter((c) => pronte.has(c.id)).length;
+                return (
+                  <div className="closeday-mise">
+                    <div className="closeday-label">Da preparare ({fatte}/{tutte.length})</div>
+                    {lista.map((x) => (
+                      <div key={x.chiave} className="closeday-mise-gruppo">
+                        <div className="dim closeday-mise-per">{x.titolo}</div>
+                        {x.cose.map((c) => (
+                          <label key={c.id} className={`closeday-mise-voce${pronte.has(c.id) ? " pronta" : ""}`}>
+                            <input type="checkbox" checked={pronte.has(c.id)} onChange={() => spunta(c.id)} />
+                            <span>{c.testo}</span>
+                          </label>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
           )}
           <div className="closeday-section">

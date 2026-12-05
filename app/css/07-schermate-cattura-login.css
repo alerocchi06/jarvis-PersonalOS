@@ -108,6 +108,13 @@ table.hist td.num, table.hist th.num { text-align: right; font-family: var(--fon
   background: color-mix(in srgb, var(--purple) 6%, var(--bg-sunken));
 }
 .closeday-tomorrow-time { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--accent); flex-shrink: 0; min-width: 44px; }
+/* Mise en place (dic 2026, lib/miseEnPlace.js): le cose da portare domani, una riga da 40 px per spuntarle col dito */
+.closeday-mise { margin-top: 12px; }
+.closeday-mise-gruppo { margin: 4px 0 10px; }
+.closeday-mise-per { font-size: var(--fs-xs); margin: 2px 0; }
+.closeday-mise-voce { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; font-size: var(--fs-sm); }
+.closeday-mise-voce input { width: 20px; height: 20px; accent-color: var(--accent); flex-shrink: 0; margin: 0; }
+.closeday-mise-voce.pronta span { text-decoration: line-through; color: var(--text-dim); }
 .closeday-habits { display: flex; flex-wrap: wrap; gap: 8px; }
 .closeday-habit {
   font-size: var(--fs-sm); color: var(--text-faint); background: var(--bg-sunken); border: 1px solid var(--border);

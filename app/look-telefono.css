@@ -187,7 +187,7 @@ html { background-color: var(--bg, #121211); }
   :root[data-look="nuovo"] #topbar .settings-btn { min-width: 40px; min-height: 40px; }
   :root[data-look="nuovo"] #capture-bar #capture-input { min-height: 40px; }
   :root[data-look="nuovo"] #screen-home .home-focus { min-height: 40px; }
-  :root[data-look="nuovo"] #card-daily-planner .daily-planner-pianifica { height: 40px; }
+  :root[data-look="nuovo"] #card-daily-planner .daily-planner-pianifica, :root[data-look="nuovo"] #card-daily-planner .daily-planner-tunnel { height: 40px; }
   :root[data-look="nuovo"] #screen-crm .crm-search { min-height: 40px; }
   :root[data-look="nuovo"] #screen-universita .uni-add-btn, :root[data-look="nuovo"] #screen-news .uni-add-btn,
   :root[data-look="nuovo"] #card-letture .letture-add-btn, :root[data-look="nuovo"] #card-viaggi .viaggi-add-btn { min-height: 40px; }
@@ -195,10 +195,14 @@ html { background-color: var(--bg, #121211); }
   :root[data-look="nuovo"] #screen-home .home-notizie-riga .hnr-titolo { min-height: 40px; }
   :root[data-look="nuovo"] .bar-row-check, :root[data-look="nuovo"] .bar-row-remove, :root[data-look="nuovo"] .bar-row-location,
   :root[data-look="nuovo"] #card-calendario .event-remove, :root[data-look="nuovo"] #card-calendario .event-attach,
-  :root[data-look="nuovo"] #card-calendario .eloc, :root[data-look="nuovo"] #card-liste-condivise .lc-voci input { position: relative; }
+  :root[data-look="nuovo"] #card-calendario .eloc, :root[data-look="nuovo"] #card-liste-condivise .lc-voci input,
+  :root[data-look="nuovo"] #card-note-idee .review-item-remove, :root[data-look="nuovo"] #card-note-idee .memoria-person-tag { position: relative; }
+  /* Note e idee (5 dic 2026): con una nota presente, ✕, l'etichetta della persona e "+ etichetta" erano sotto i 40 px */
+  :root[data-look="nuovo"] #card-note-idee .review-tags-row { min-height: 40px; }
   :root[data-look="nuovo"] .bar-row-check::after, :root[data-look="nuovo"] .bar-row-remove::after, :root[data-look="nuovo"] .bar-row-location::after,
   :root[data-look="nuovo"] #card-calendario .event-remove::after, :root[data-look="nuovo"] #card-calendario .event-attach::after,
-  :root[data-look="nuovo"] #card-calendario .eloc::after {
+  :root[data-look="nuovo"] #card-calendario .eloc::after,
+  :root[data-look="nuovo"] #card-note-idee .review-item-remove::after, :root[data-look="nuovo"] #card-note-idee .memoria-person-tag::after {
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%);
   }
 }

@@ -134,6 +134,15 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
   }, [bozzaOrari]);
   // "Pianifica la giornata" (lib/pianoGiornata.js): una PROPOSTA di orari per i task senza ora; si conferma o si annulla.
   const [proposta, setProposta] = useState(null);
+  // la modalità tunnel vale per oggi: si spegne da sola a mezzanotte (si ricorda la data in cui l'hai accesa)
+  const [tunnel, setTunnel] = useState(false);
+  useEffect(() => { try { setTunnel(localStorage.getItem("jarvis:tunnel") === new Date().toDateString()); } catch {} }, []);
+  function cambiaTunnel() {
+    setTunnel((t) => {
+      try { if (t) localStorage.removeItem("jarvis:tunnel"); else localStorage.setItem("jarvis:tunnel", new Date().toDateString()); } catch {}
+      return !t;
+    });
+  }
   // Aggiungere un evento o un to-do dalla scheda stessa, senza passare
   // dalla cattura testuale — utile quando l'ora (o la ricorrenza) è già
   // decisa e scrivere una frase sarebbe solo più lento.
@@ -616,7 +625,21 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
   flushGap(24 * 60);
   // mentre si trascina una voce di studio che ha già un'ora, compare la zona per toglierla
   const zonaSenzaOra = trascina.trascinato?.orario ? [{ kind: "senzaora", key: "senzaora" }] : [];
-  const allRows = [...rows, ...zonaSenzaOra, ...studioSenzaOra, ...untimedTasks];
+  const tutteLeRighe = [...rows, ...zonaSenzaOra, ...studioSenzaOra, ...untimedTasks];
+  // Modalità tunnel (5 dic 2026, brainstorming con Gemini: "nebbia di guerra"): nei giorni pieni si vedono solo le prossime 3 ore; il
+  // resto si riassume in "altre N cose più tardi". Restano il segno di adesso e le cose di oggi senza orario (si possono fare ora).
+  const adessoMin = minOf(now);
+  const limiteTunnel = adessoMin + 180;
+  const nelTunnel = (row) => {
+    if (row.kind === "marker" || row.kind === "senzaora") return true;
+    if (row.kind === "gap") return row.fromMin < limiteTunnel && row.toMin > adessoMin;
+    if (!row.time) return true;
+    const inizio = minOf(row.time);
+    const fine = row.endTime ? minOf(row.endTime) : inizio;
+    return inizio <= limiteTunnel && fine >= adessoMin - 30;
+  };
+  const allRows = tunnel ? tutteLeRighe.filter(nelTunnel) : tutteLeRighe;
+  const piuTardi = tunnel ? tutteLeRighe.filter((r) => r.time && r.kind !== "gap" && minOf(r.time) > limiteTunnel).length : 0;
 
   function formatMin(m) {
     return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -658,6 +681,7 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
     <div className="card c12" id="card-daily-planner">
       <div className="card-head daily-planner-head">
         <h3 className="card-title">La tua giornata</h3>
+        <button type="button" className={`daily-planner-tunnel${tunnel ? " attivo" : ""}`} aria-pressed={tunnel} onClick={cambiaTunnel} title="Mostra solo le prossime 3 ore">Tunnel</button>
         {untimedTasks.length > 0 && !proposta && (
           <button type="button" className="daily-planner-pianifica" onClick={pianifica} title="Propone un orario per i task senza ora">Pianifica</button>
         )}
@@ -689,6 +713,7 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
         </div>
       )}
       <div className="daily-planner-list">
+        {tunnel && <div className="dim daily-planner-tunnel-nota">Solo le prossime 3 ore.</div>}
         {allRows.map((row) => {
           if (row.kind === "marker") {
             return (
@@ -819,6 +844,7 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
             </div>
           );
         })}
+        {piuTardi > 0 && <div className="dim daily-planner-tunnel-dopo">+ altre {piuTardi} {piuTardi === 1 ? "cosa" : "cose"} più tardi</div>}
       </div>
       {(studioInBozza > 0 || erroreOrari) && (
         <div className="dz-bozza" role="region" aria-label="Orari dello studio non salvati">

@@ -156,6 +156,11 @@
 /* La tua giornata: "Pianifica" e la proposta di orari (da confermare) */
 [data-look="nuovo"] .daily-planner-pianifica { margin-left: auto; margin-right: 8px; height: 32px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
 [data-look="nuovo"] .daily-planner-pianifica:hover { border-color: var(--accent); color: var(--accent-text); }
+/* Modalità tunnel (dic 2026): stesso tasto di Pianifica; acceso = pieno. Il primo dei due prende lo spazio a sinistra. */
+[data-look="nuovo"] .daily-planner-tunnel { margin-left: auto; margin-right: 8px; height: 32px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+[data-look="nuovo"] .daily-planner-tunnel.attivo { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+[data-look="nuovo"] .daily-planner-tunnel + .daily-planner-pianifica { margin-left: 0; }
+.daily-planner-tunnel-nota, .daily-planner-tunnel-dopo { font-size: 12.5px; padding: 6px 2px; }
 [data-look="nuovo"] .daily-planner-proposta { background: var(--bg-sunken); border-radius: 18px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
 [data-look="nuovo"] .daily-planner-proposta p { margin: 0; font-size: 14px; line-height: 1.5; }
 [data-look="nuovo"] .daily-planner-proposta ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
