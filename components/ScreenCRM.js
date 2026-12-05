@@ -21,6 +21,8 @@ import CardPattiPersi from "./CardPattiPersi";
 import TaskPannello from "./TaskPannello";
 import TaskVistaPersone from "./TaskVistaPersone";
 import TitoloGrande from "./TitoloGrande";
+import TaskRiquadri from "./TaskRiquadri";
+import { haFunzione } from "@/lib/app";
 
 export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   const [tasks, setTasks] = useState([]);
@@ -746,6 +748,8 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
       <header className="corpo-testa">
         <h1 className="home-frase">{tasksLoaded ? frase : " "}</h1>
       </header>
+      {/* nuova struttura (5 dic 2026, tappa 3): i riquadri come Promemoria e i task aperti della settimana */}
+      {haFunzione("struttura2") && tasksLoaded && <TaskRiquadri tasks={tasks} />}
       {pendingComplete && !pendingDelete && (
         <div className="undo-toast crm-undo" role="status">
           <span>Fatto · «{pendingComplete.title}»</span>

@@ -119,3 +119,22 @@ console.log(`Fatto: dati finti per l'utente "${UTENTE}" (oggi = ${oggi}).`);
   }
   console.log("Allenamenti finti da Lyfta: 3 schede.");
 }
+
+// Pasti finti degli ultimi 7 giorni (5 dic 2026): servono a vedere le calorie della settimana in Cibo. Si rimpiazzano a ogni giro.
+{
+  const kcal = [1850, 2100, 1720, 1980, 2250, 1900, 1240];
+  for (let i = 0; i < 7; i++) {
+    const data = giorno(i - 6);
+    const tot = kcal[i];
+    const meals = [["colazione", 0.2, "08:00", "Yogurt e frutta"], ["pranzo", 0.45, "13:00", "Pasta al pomodoro e insalata"], ["cena", 0.35, "20:00", "Pollo e verdure"]]
+      .filter((m, j) => !(i === 6 && j === 2))   // oggi la cena non c'è ancora
+      .map(([tipo, quota, ora, descr]) => ({ id: `prova-pasto-${data}-${tipo}`, type: tipo, time: ora, description: descr, calories: Math.round(tot * quota), protein: Math.round(tot * quota * 0.05), carbs: Math.round(tot * quota * 0.12), fat: Math.round(tot * quota * 0.035), at: alle(i - 6, ora) }));
+    const { data: r } = await db.from("daily_logs").select("*").eq("user_id", UTENTE).eq("date", data).maybeSingle();
+    const tenuti = (r?.meals || []).filter((m) => !String(m?.id || "").startsWith("prova-pasto-"));
+    const { error } = r
+      ? await db.from("daily_logs").update({ meals: [...tenuti, ...meals] }).eq("user_id", UTENTE).eq("date", data)
+      : await db.from("daily_logs").insert({ user_id: UTENTE, date: data, meals, health: {} });
+    if (error) throw new Error(`daily_logs pasti: ${error.message}`);
+  }
+  console.log("Pasti finti: 7 giorni.");
+}

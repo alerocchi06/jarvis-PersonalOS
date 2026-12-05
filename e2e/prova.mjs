@@ -103,6 +103,7 @@ if (!existsSync(CHROME)) {
   });
   await prova("scorrere a sinistra apre Rimanda, scegliere il giorno lo salva", async () => {
     const card = p.locator(".crm-card", { hasText: "Ripassare cinematica" });
+    await card.scrollIntoViewIfNeeded(); // i riquadri in cima a Task (struttura2) la spingono sotto la piega
     const box = await card.boundingBox();
     await p.evaluate(({ x, y }) => {
       const el = document.elementFromPoint(x, y)?.closest(".crm-card");

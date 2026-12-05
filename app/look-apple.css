@@ -496,3 +496,48 @@
 :root[data-app="jarvis"] .corpo-indietro { border: 0; background: none; color: var(--accent); font: 500 17px var(--font-sans); padding: 0 8px 0 0; min-height: 44px; cursor: pointer; }
 :root[data-app="jarvis"] .corpo-pagina-titolo { margin: 0; text-align: center; font: 700 17px var(--font-display); color: var(--text); }
 :root[data-app="jarvis"] .corpo-pagina-testa::after { content: ""; width: 72px; }
+
+/* ---------- 22. Grafici (components/Grafici.js) e riquadri dei Task (tappa 3) ---------- */
+:root { --g-oggi: #ff7a4d; --g-altri: #6b6a63; --g-griglia: rgba(243, 242, 238, 0.08); --g-f1: #e05a28; --g-f2: #4f86d4; --g-f3: #36a165; --g-f4: #9470dc; --g-f5: #8e8c84; }
+:root[data-theme="light"] { --g-oggi: #c4421a; --g-altri: #a3a19a; --g-griglia: rgba(0, 0, 0, 0.07); }
+.graf-scheda { background: var(--bg-card); border-radius: var(--radius-m, 14px); padding: 14px 14px 10px; display: grid; gap: 4px; margin: 0 0 14px; }
+.graf-titolo { margin: 0; font: 600 13px var(--font-sans, sans-serif); text-transform: uppercase; letter-spacing: .04em; color: var(--text-faint); }
+.graf-grande { margin: 0; font: 800 26px var(--font-display, sans-serif); letter-spacing: -.02em; color: var(--text); font-variant-numeric: tabular-nums; }
+.graf-grande small { font: 500 13px var(--font-sans, sans-serif); color: var(--text-dim); letter-spacing: 0; }
+.graf { display: grid; gap: 2px; }
+.graf-nota { margin: 0; text-align: right; font-size: 12px; color: var(--text-faint); font-variant-numeric: tabular-nums; min-height: 16px; }
+.graf svg { display: block; width: 100%; height: auto; overflow: visible; }
+.graf-griglia { stroke: var(--g-griglia); }
+.graf-colonna { cursor: pointer; }
+.graf-barra { fill: var(--g-altri); }
+.graf-barra.oggi { fill: var(--g-oggi); }
+.graf-barra.scelta, .graf-punto.scelta { stroke: var(--text); stroke-width: 1.5; }
+.graf-obiettivo { stroke: var(--text-dim); stroke-dasharray: 4 4; }
+.graf-et { fill: var(--text-faint); font: 500 10px var(--font-sans, sans-serif); }
+.graf-et.oggi { fill: var(--g-oggi); font-weight: 700; }
+.graf-linea { fill: none; stroke: var(--g-oggi); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.graf-area { fill: var(--g-oggi); opacity: .13; }
+.graf-punto { fill: var(--bg-card); stroke: var(--g-oggi); stroke-width: 2; }
+.graf-punto.oggi { fill: var(--g-oggi); }
+.graf-ciambella { display: flex; align-items: center; gap: 16px; margin: 10px 0 4px; }
+.graf-ciambella svg { width: 116px; flex: none; }
+.graf-fetta.f1, .graf-legenda i.f1 { fill: var(--g-f1); background: var(--g-f1); }
+.graf-fetta.f2, .graf-legenda i.f2 { fill: var(--g-f2); background: var(--g-f2); }
+.graf-fetta.f3, .graf-legenda i.f3 { fill: var(--g-f3); background: var(--g-f3); }
+.graf-fetta.f4, .graf-legenda i.f4 { fill: var(--g-f4); background: var(--g-f4); }
+.graf-fetta.f5, .graf-legenda i.f5 { fill: var(--g-f5); background: var(--g-f5); }
+.graf-centro { fill: var(--text); font: 800 14px var(--font-display, sans-serif); }
+.graf-legenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; flex: 1; min-width: 0; }
+.graf-legenda li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); }
+.graf-legenda i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.graf-legenda b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.task-riquadri { margin: 4px 0 16px; display: grid; gap: 14px; }
+.task-riquadri .graf-scheda { margin: 0; }
+.task-griglia { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.task-tile { display: grid; gap: 12px; text-align: left; border: 0; border-radius: var(--radius-m, 14px); padding: 12px 14px; background: var(--bg-card); color: var(--text); cursor: pointer; min-height: 84px; font: inherit; }
+.task-tile:active { background: var(--bg-card-hover); }
+.task-tile-alto { display: flex; align-items: center; justify-content: space-between; }
+.task-tile-alto i { width: 28px; height: 28px; border-radius: 50%; display: block; }
+.task-tile-alto b { font: 800 24px var(--font-display, sans-serif); font-variant-numeric: tabular-nums; }
+.task-tile-nome { font-size: 14px; color: var(--text-dim); font-weight: 500; }
+@media (min-width: 901px) { .task-griglia { grid-template-columns: repeat(4, 1fr); } }

@@ -8,6 +8,9 @@ import { righeBudget, testoBudget } from "@/lib/budget";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import AreaChart from "./AreaChart";
 import { IconTrendUp, IconReceipt, IconHandshake, IconDatabase } from "./icons";
+import { Ciambella as CiambellaSpese } from "./Grafici";
+import { fetteCiambella } from "@/lib/grafici";
+import { haFunzione } from "@/lib/app";
 
 // La cima della schermata Soldi, "da banca" (6 nov 2026, terza versione): una riga, poi i grafici protagonisti —
 // l'andamento del patrimonio, la ripartizione (ciambella), le spese del mese per categoria, i conti con le persone.
@@ -101,6 +104,8 @@ export default function SoldiTesta({ active }) {
           <span className="soldi-b-tot"><b>{!d.ok ? "…" : t ? eur(t.month) : "—"}</b>
             <span className="rq-nota">{vsMese == null ? "" : vsMese === 0 ? "come il mese scorso" : `${eur(Math.abs(vsMese))} ${vsMese > 0 ? "più" : "meno"} del mese scorso`}</span></span>
           {t && <span className="rq-nota">oggi {eur(t.today)} · ultimi 7 giorni {eur(t.week)}</span>}
+          {/* nuova struttura (5 dic 2026, tappa 3): dove sono andati i soldi del mese, a ciambella */}
+          {haFunzione("struttura2") && categorieMese.length > 1 && <CiambellaSpese titolo="Spese del mese per categoria" fette={fetteCiambella(categorieMese).map((f) => ({ ...f, nome: senzaEmoji(f.nome) }))} formato={(v) => eur(v)} centro={t ? eur(t.month) : ""} sotto="questo mese" />}
           {conBudget.length + categorie.length > 0 ? (
             <ul className="soldi-barre">
               {conBudget.map((r) => (
