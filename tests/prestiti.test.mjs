@@ -32,3 +32,10 @@ test("note, prestiti aperti e quale si chiude con una restituzione", () => {
   assert.equal(prestitoDaChiudere(aperti, { tipo: "dato", cosa: "bici", chi: "Marco" }), null, "tipo diverso: non si chiude");
   assert.equal(giorniDa("2026-11-20T10:00:00Z", Date.parse("2026-12-05T12:00:00Z")), 15);
 });
+
+test("revisione: 'Marco ha il mio caricatore' è un prestito, 'Marco ha la febbre' no; date illeggibili", () => {
+  assert.deepEqual(leggiPrestito("Marco ha il mio caricatore"), { azione: "presta", tipo: "dato", cosa: "caricatore", chi: "Marco" });
+  assert.deepEqual(leggiPrestito("Giulia ha la mia felpa"), { azione: "presta", tipo: "dato", cosa: "felpa", chi: "Giulia" });
+  assert.equal(leggiPrestito("Marco ha la febbre"), null);
+  assert.equal(giorniDa("non una data", Date.now()), null);
+});

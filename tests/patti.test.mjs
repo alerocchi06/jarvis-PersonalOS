@@ -27,3 +27,9 @@ test("l'etichetta del patto non si vede tra le etichette del task", async () => 
   const { etichetteVisibili } = await import("../lib/rimanda.js");
   assert.deepEqual(etichetteVisibili(["fisica", "giorno:2026-12-11", "patto:15:Marco"]), ["fisica"]);
 });
+
+test("revisione: un task finito DOPO la scadenza con la grazia fa risultare perso il patto", () => {
+  const task = { id: "t", title: "Relazione", tags: ["giorno:2026-12-11", "patto:15:Marco"], completedAt: "2026-12-12T20:00:00Z" };
+  assert.equal(pattiPersi([task], Date.parse("2026-12-13T09:00:00Z")).length, 1);
+  assert.equal(pattiPersi([{ ...task, completedAt: "2026-12-12T09:00:00Z" }], Date.parse("2026-12-13T09:00:00Z")).length, 0, "nella grazia: salvo");
+});
