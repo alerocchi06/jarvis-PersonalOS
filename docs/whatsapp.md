@@ -1,5 +1,56 @@
 # Jarvis su WhatsApp — la guida
 
+Ci sono due strade. **Quella in uso è Twilio** (dal 5 dic 2026): Meta non mandava l'SMS per verificare l'account sviluppatore.
+La strada Meta resta pronta più sotto, se un giorno si vuole un numero tutto per Jarvis senza "join".
+
+---
+
+# Strada Twilio (quella in uso)
+
+Circa **10 minuti**, una volta sola. La prova di Twilio è gratuita.
+
+## 1. Account Twilio
+1. Vai su **twilio.com** → **Sign up** e crea l'account (ti chiede di confermare email e numero di telefono).
+2. Alle domande iniziali rispondi come vuoi (es. "WhatsApp", "With code"): non cambiano niente.
+3. Nella pagina principale (**Console**) trovi **Account SID** (inizia con `AC…`) e **Auth Token** (premi *Show*). Tienili da parte.
+
+## 2. La sandbox di WhatsApp
+1. Nel menu a sinistra: **Messaging → Try it out → Send a WhatsApp message**.
+2. La pagina mostra un numero (**+1 415 523 8886**) e una parola d'ordine tipo **join cane-rosso**.
+3. Dal tuo WhatsApp manda quella frase a quel numero. Twilio risponde che sei collegato. Salva il numero tra i contatti come **Jarvis**.
+
+## 3. Le chiavi in Jarvis
+Su **vercel.com** → progetto **jarvis** → **Settings → Environment Variables**, ambiente **Production**:
+
+| Nome | Cosa ci va |
+|---|---|
+| `TWILIO_ACCOUNT_SID` | l'Account SID (`AC…`) |
+| `TWILIO_AUTH_TOKEN` | l'Auth Token |
+| `WHATSAPP_MIO_NUMERO` | il **tuo** numero WhatsApp col prefisso, solo cifre: es. `393331234567` |
+
+Poi ripubblica (`npm run pubblica -- jarvis`, o dimmelo).
+
+## 4. Dì a Twilio dove mandare i messaggi
+1. Sempre in **Send a WhatsApp message** → scheda **Sandbox settings**.
+2. In **When a message comes in** incolla `https://IL-TUO-JARVIS.vercel.app/api/whatsapp/webhook/twilio`, metodo **POST** → **Save**.
+
+## 5. Prova
+Scrivi **aiuto** a Jarvis: deve risponderti con l'elenco di cosa sa fare.
+
+### Il "join" ogni tanto
+Se per **3 giorni** non scrivi niente a Jarvis, Twilio ti scollega: il primo messaggio dopo non riceve risposta.
+Rimanda la stessa frase **join …** (la trovi anche nella pagina della sandbox) e riprendi. Non serve altro.
+
+### Se qualcosa non va
+- **Nessuna risposta**: controlla il join, che `WHATSAPP_MIO_NUMERO` sia il tuo numero col 39 davanti senza spazi, e che l'indirizzo
+  del passo 4 sia esattamente quello (Jarvis controlla la firma di Twilio su quell'indirizzo: se è diverso, ignora i messaggi).
+- **Risponde "Qualcosa è andato storto"**: Jarvis ha ricevuto il messaggio ma qualcosa dopo non è andato; dimmelo e guardo i log.
+- La prova gratuita di Twilio ha un credito iniziale; i messaggi della sandbox costano pochi millesimi l'uno.
+
+---
+
+# Strada Meta (pronta, non in uso)
+
 Alla fine avrai un contatto **Jarvis** su WhatsApp: gli scrivi o gli mandi un vocale e lui fa quello che fa su Telegram
 (salva spese, task, impegni; risponde alle domande; «oggi», «spesa», «peso 82,4», «aiuto»).
 

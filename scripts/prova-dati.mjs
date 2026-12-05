@@ -92,3 +92,30 @@ await metti("notifiche", [
 ]);
 
 console.log(`Fatto: dati finti per l'utente "${UTENTE}" (oggi = ${oggi}).`);
+
+// Allenamenti finti "come da Lyfta" (5 dic 2026): servono a vedere la Palestra e la mappa dei muscoli nell'ambiente di prova.
+// Si aggiungono al registro del giorno (daily_logs.health.workouts) senza toccare il resto: le voci src "lyfta" di prova si rimpiazzano.
+{
+  const serie = (kg, reps) => reps.map((r) => ({ reps: r, weight: kg }));
+  const scheda = (n, titolo, minuti, volume, esercizi) => esercizi.map(([nome, gruppo, kg, reps], i) => ({
+    exercise: nome, sets: reps.length, reps: reps[0], weight: kg, gruppo, immagine: null,
+    allenamento: { id: `prova-${titolo}`, titolo, volume, minuti }, serie: serie(kg, reps),
+    at: alle(n, "18:00").replace(/\.\d+Z$/, `.${String(i).padStart(3, "0")}Z`), src: "lyfta", lyftaId: `prova-${titolo}:${i}`,
+  }));
+  const giorni = [
+    [-2, scheda(-2, "Push", 52, 6240, [["Panca piana", "Petto", 75, [8, 6, 5, 5]], ["Military press", "Spalle", 42.5, [8, 6, 6]], ["Dip alle parallele", "Tricipiti", null, [10, 9, 8]], ["Croci ai cavi", "Petto", 15, [12, 12]]])],
+    [-4, scheda(-4, "Gambe", 61, 8910, [["Squat", "Quadricipiti", 95, [6, 5, 5]], ["Stacco rumeno", "Femorali", 80, [8, 8]], ["Hip thrust", "Anche", 90, [10, 10]], ["Calf raise", "Polpacci", 60, [15, 15]]])],
+    [-6, scheda(-6, "Pull", 48, 5180, [["Trazioni", "Schiena", null, [8, 7, 6]], ["Rematore", "Schiena", 65, [10, 8]], ["Curl con bilanciere", "Bicipiti", 30, [10, 9]], ["Crunch", "Addome", null, [20, 20]]])],
+  ];
+  for (const [n, voci] of giorni) {
+    const data = giorno(n);
+    const { data: r } = await db.from("daily_logs").select("*").eq("user_id", UTENTE).eq("date", data).maybeSingle();
+    const health = { ...(r?.health || {}) };
+    health.workouts = [...(health.workouts || []).filter((w) => !String(w?.lyftaId || "").startsWith("prova-")), ...voci];
+    const { error } = r
+      ? await db.from("daily_logs").update({ health }).eq("user_id", UTENTE).eq("date", data)
+      : await db.from("daily_logs").insert({ user_id: UTENTE, date: data, health });
+    if (error) throw new Error(`daily_logs: ${error.message}`);
+  }
+  console.log("Allenamenti finti da Lyfta: 3 schede.");
+}

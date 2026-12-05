@@ -10,6 +10,7 @@ import AreaChart from "./AreaChart";
 import PopupAllenamento from "./PopupAllenamento";
 import { salvaCampoProfilo } from "@/lib/profiloSalva";
 import { avvisaNonSalvato } from "@/lib/avviso";
+import MappaMuscoli from "./MappaMuscoli";
 
 // La Palestra rifatta sul modello di Lyfta (14 nov 2026): in alto la settimana a pallini e il prossimo allenamento, poi gli allenamenti come
 // schede (titolo, data, durata, volume, esercizi: un tocco apre tutte le serie), poi i progressi di un esercizio con record e massimale
@@ -180,6 +181,8 @@ export default function PalestraLyfta({ active }) {
               {[7, 30, 90].map((g) => <button type="button" key={g} className={finestra === g ? "on" : ""} onClick={() => setFinestra(g)}>{g} giorni</button>)}
             </span>
           </div>
+          {/* il corpo coi muscoli colorati (5 dic 2026, components/MappaMuscoli.js), sopra l'elenco con i numeri */}
+          <MappaMuscoli distribuzione={musc} giorni={finestra} />
           <ul className="pal2-musc">
             {musc.map((m) => (
               <li key={m.gruppo}>

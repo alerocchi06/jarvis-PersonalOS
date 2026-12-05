@@ -12,6 +12,7 @@ import CorpoTesta from "./CorpoTesta";
 import CorpoAndamento from "./CorpoAndamento";
 import { haFunzione } from "@/lib/app";
 import TitoloGrande from "./TitoloGrande";
+import { IconMoon, IconScale, IconDumbbell } from "./icons";
 
 // Corpo (nov 2026, terza versione): le linguette stanno FISSE in alto, sempre visibili anche scorrendo — Oggi | Cibo | Sonno | Peso | Palestra —
 // e un tocco cambia vista, senza pagine che si aprono sopra e senza tasto indietro (la versione a pagine chiedeva troppi tocchi). "Oggi" ha la
@@ -25,7 +26,13 @@ const VISTE = [
   { id: "allenamento", nome: "Palestra", funzione: "palestra" },
 ];
 
+// nuova struttura (struttura2, 5 dic 2026): niente linguette; dalla pagina principale si aprono le pagine di Sonno, Peso e Allenamenti,
+// ognuna con "‹ Corpo" per tornare (come l'app Salute). Ritoccare la scheda Corpo nella barra in basso riporta qui (evento jarvis:ritocca).
+const RIGHE = { sonno: { Icon: IconMoon, colore: "#5856d6", sotto: "Notti, orari e media" }, peso: { Icon: IconScale, colore: "#8944ab", sotto: "Pesate e andamento" }, allenamento: { Icon: IconDumbbell, colore: "#c4421a", sotto: "Da Lyfta: schede, muscoli, progressi" } };
+const NOMI_PAGINA = { sonno: "Sonno", peso: "Peso", allenamento: "Allenamenti" };
+
 export default function ScreenCorpo({ active }) {
+  const aPagine = haFunzione("struttura2");
   // con la nuova struttura (struttura2) il Cibo ha una scheda sua nella barra in basso: qui non si ripete
   const viste = VISTE.filter((v) => (!v.funzione || haFunzione(v.funzione)) && !(v.id === "cibo" && haFunzione("struttura2")));
   const [vista, setVista] = useState("oggi");
@@ -40,23 +47,45 @@ export default function ScreenCorpo({ active }) {
   }
 
   useEffect(() => {
-    try { const s = localStorage.getItem(CHIAVE); if (s && viste.some((v) => v.id === s)) setVista(s); } catch {}
+    // a pagine si riparte sempre dalla pagina principale; con le linguette si riapre l'ultima vista
+    if (!aPagine) { try { const s = localStorage.getItem(CHIAVE); if (s && viste.some((v) => v.id === s)) setVista(s); } catch {} }
     // la Home può chiedere una vista precisa (es. "cibo" dal riquadro del pasto)
     const on = (e) => apri(e.detail);
     window.addEventListener("jarvis:corpo-tab", on);
-    return () => window.removeEventListener("jarvis:corpo-tab", on);
+    const ritocca = (e) => { if (e.detail === "corpo") apri("oggi"); };
+    window.addEventListener("jarvis:ritocca", ritocca);
+    return () => { window.removeEventListener("jarvis:corpo-tab", on); window.removeEventListener("jarvis:ritocca", ritocca); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <section id="screen-corpo" className={`screen${active ? " active" : ""}`}>
-      <TitoloGrande>Corpo</TitoloGrande>
-      <div className="corpo-linguette" role="tablist" aria-label="Viste di Corpo">
+      {aPagine && vista !== "oggi" ? (
+        <div className="corpo-pagina-testa">
+          <button type="button" className="corpo-indietro" onClick={() => apri("oggi")}>‹ Corpo</button>
+          <h2 className="corpo-pagina-titolo">{NOMI_PAGINA[vista] || ""}</h2>
+        </div>
+      ) : <TitoloGrande>Corpo</TitoloGrande>}
+      {aPagine && vista === "oggi" && (
+        <div className="corpo-righe" role="list" aria-label="Le tue misure">
+          {viste.filter((v) => RIGHE[v.id]).map((v) => {
+            const R = RIGHE[v.id];
+            return (
+              <button key={v.id} type="button" role="listitem" className="corpo-riga" onClick={() => apri(v.id)}>
+                <span className="corpo-riga-icona" style={{ background: R.colore }} aria-hidden="true"><R.Icon /></span>
+                <span className="corpo-riga-testo"><b>{NOMI_PAGINA[v.id]}</b><small>{R.sotto}</small></span>
+                <span className="corpo-riga-freccia" aria-hidden="true">›</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {!aPagine && <div className="corpo-linguette" role="tablist" aria-label="Viste di Corpo">
         {viste.map((v) => (
           <button key={v.id} type="button" role="tab" id={`corpo-vista-${v.id}`} aria-selected={vista === v.id} aria-controls="corpo-pannello" className={vista === v.id ? "on" : ""} onClick={() => apri(v.id)}>{v.nome}</button>
         ))}
-      </div>
-      <div id="corpo-pannello" role="tabpanel" aria-labelledby={`corpo-vista-${vista}`}>
+      </div>}
+      <div id="corpo-pannello" role={aPagine ? undefined : "tabpanel"} aria-labelledby={aPagine ? undefined : `corpo-vista-${vista}`}>
         {vista === "oggi" && (
           <>
             <CorpoTesta active={active} vai={apri} />

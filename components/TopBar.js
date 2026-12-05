@@ -390,7 +390,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
           className={activeScreen === s.id || (s.id === "altro" && nellAltro.includes(activeScreen)) ? "active" : ""}
           onClick={() => {
             // Toccare la scheda già aperta riporta in cima, come nelle app native.
-            if (activeScreen === s.id) window.scrollTo({ top: 0, behavior: "smooth" });
+            if (activeScreen === s.id) { window.scrollTo({ top: 0, behavior: "smooth" }); window.dispatchEvent(new CustomEvent("jarvis:ritocca", { detail: s.id })); }
             else onChangeScreen(s.id);
           }}
           type="button"
