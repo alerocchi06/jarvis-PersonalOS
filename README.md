@@ -55,7 +55,7 @@ Each integration (Telegram, Google, voice, markets, bank…) is opt-in via its e
 ```bash
 npm run prova:dati     # writes a fake user "prova" (refuses any other user)
 npm run dev:prova      # dev server on :3005 with USER_ID=prova
-npm run e2e:prova      # 10 live checks (routes + a 390 px browser)
+npm run e2e:prova      # 13 live checks (routes + a 390 px browser)
 npm run qualita        # 12 screens × phone/desktop × dark/light: overflow, tap targets < 40 px, contrast < 4.5:1, unnamed buttons, page errors
 npm run velocita       # load time of every screen and its slowest API calls
 ```

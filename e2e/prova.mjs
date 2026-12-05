@@ -1,7 +1,7 @@
 // Prove automatiche DAL VIVO sull'ambiente di prova (dic 2026). A differenza di e2e/run.mjs non serve copiare un cookie: lo script
 // rimette i dati finti (scripts/prova-dati.mjs), si crea da solo una sessione locale con la chiave dell'app in sviluppo e prova le
 // funzioni che altrimenti si controllavano a mano: task in ritardo, Rimanda e scorrimento, liste condivise, catture pronte,
-// calendario (Università, compleanni, sovrapposizioni), Notifiche, tempo di viaggio.
+// calendario (Università, compleanni, sovrapposizioni), Notifiche, tempo di viaggio; e (5 dic) prestiti, dizionario, bilancio delle ore.
 //   1. avvia l'ambiente di prova:  npm run dev:prova      (porta 3005, USER_ID=prova)
 //   2. in un altro terminale:      npm run e2e:prova
 // Sicurezza: gira SOLO su localhost (rifiuta qualsiasi altro indirizzo) e tocca solo l'utente "prova".
@@ -62,6 +62,27 @@ await prova("tempo di viaggio Università → Centrale (OpenStreetMap)", async (
   const r = await api("/api/tragitto", { method: "POST", body: JSON.stringify({ da: "Università di Milano", a: "Centrale, Milano" }) });
   if (r.status === 502) { console.log("      (servizio esterno non raggiungibile: salto)"); return; }
   ok(r.dati?.trovato && r.dati.auto > 2 && r.dati.auto < 40, `risposta strana: ${JSON.stringify(r.dati)}`);
+});
+// (5 dic 2026) le funzioni nate dal brainstorming: ognuna pulisce quello che crea (prova-dati non tocca queste note)
+await prova("chi ha le mie cose: prestare e restituire dalla barra (senza modello)", async () => {
+  const presta = (await api("/api/capture", { method: "POST", body: JSON.stringify({ text: "ho prestato il caricatore a Giulia" }) })).dati;
+  ok(presta?.via === "regole", `non riconosciuto come prestito: ${JSON.stringify(presta).slice(0, 120)}`);
+  ok((await api("/api/prestiti")).dati.prestiti.some((x) => x.cosa === "caricatore" && x.chi === "Giulia"), "il prestito non compare");
+  await api("/api/capture", { method: "POST", body: JSON.stringify({ text: "Giulia mi ha ridato il caricatore" }) });
+  ok(!(await api("/api/prestiti")).dati.prestiti.some((x) => x.cosa === "caricatore"), "la restituzione non lo ha chiuso");
+});
+await prova("dizionario: una parola si salva, una parola di tempo è rifiutata", async () => {
+  ok((await api("/api/dizionario", { method: "POST", body: JSON.stringify({ parola: "Domani", significato: "bar" }) })).status === 400, "'Domani' accettato");
+  const voce = (await api("/api/dizionario", { method: "POST", body: JSON.stringify({ parola: "Ginoprova", significato: "pizzeria" }) })).dati?.voce;
+  ok(voce?.id, "parola non salvata");
+  ok((await api("/api/dizionario")).dati.voci.some((v) => v.parola === "Ginoprova"), "la parola non compare");
+  await api("/api/dizionario", { method: "DELETE", body: JSON.stringify({ id: voce.id }) });
+});
+await prova("bilancio delle ore: le ore volute si salvano e si rileggono", async () => {
+  await api("/api/bilancio-ore", { method: "POST", body: JSON.stringify({ obiettivi: { studio: 12 } }) });
+  const b = (await api("/api/bilancio-ore")).dati;
+  ok(b?.righe?.some((r) => r.categoria === "studio" && r.volute === 12), `bilancio strano: ${JSON.stringify(b).slice(0, 160)}`);
+  await api("/api/bilancio-ore", { method: "POST", body: JSON.stringify({ obiettivi: {} }) });
 });
 
 if (!existsSync(CHROME)) {
