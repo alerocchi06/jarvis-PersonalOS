@@ -7,6 +7,7 @@ import { getTodayKey } from "@/lib/date";
 import { fraseReview } from "@/lib/reviewFrase";
 import CardChiudiGiornata from "./CardChiudiGiornata";
 import CardSettimana from "./CardSettimana";
+import CardBilancioOre from "./CardBilancioOre";
 import CardLetture from "./CardLetture";
 import CardViaggi from "./CardViaggi";
 import CardDocumenti from "./CardDocumenti";
@@ -179,6 +180,7 @@ export default function ScreenReview({ active, onOpenPerson }) {
       <div className="grid review-grid">
         <CardChiudiGiornata active={active} />
         <CardSettimana active={active} />
+        <CardBilancioOre active={active} />
         <CardLetture active={active} />
         <CardViaggi active={active} />
         {haFunzione("documenti") && <CardDocumenti />}

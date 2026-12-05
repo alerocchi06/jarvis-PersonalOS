@@ -40,3 +40,20 @@
 
 /* ---------- Chiudi la giornata ---------- */
 [data-look="nuovo"] #screen-review .closeday-glance { font-size: var(--fs-md); }
+
+/* Bilancio delle ore (dic 2026, components/CardBilancioOre.js) */
+#card-bilancio-ore .card-head { display: flex; align-items: center; gap: 8px; }
+#card-bilancio-ore .bilancio-imposta { margin-left: auto; min-height: 40px; }
+#card-bilancio-ore .bilancio-righe { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+#card-bilancio-ore .bilancio-testa { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 4px; }
+#card-bilancio-ore .bilancio-barra { height: 8px; border-radius: 99px; background: var(--bg-sunken); overflow: hidden; }
+#card-bilancio-ore .bilancio-barra span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+#card-bilancio-ore .bilancio-barra span.piena { background: var(--green, #3fa66b); }
+#card-bilancio-ore .bilancio-form { display: flex; flex-direction: column; gap: 6px; }
+#card-bilancio-ore .bilancio-form p { margin: 0 0 4px; font-size: 13px; }
+#card-bilancio-ore .bilancio-campo { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; }
+#card-bilancio-ore .bilancio-campo span:first-child { width: 70px; }
+#card-bilancio-ore .bilancio-campo input { width: 80px; min-height: 40px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-sunken); color: var(--text); font: inherit; }
+#card-bilancio-ore .bilancio-azioni { display: flex; gap: 8px; margin-top: 4px; }
+#card-bilancio-ore .bilancio-azioni button { min-height: 40px; }
+#card-bilancio-ore .bilancio-vuoto { font-size: 13px; margin: 0; }
