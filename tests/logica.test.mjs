@@ -109,12 +109,12 @@ test("la data è quella del fuso di Roma, non UTC", () => {
 import { estimateCost } from "../lib/apiCost.js";
 
 test("il costo stimato conta ingresso, uscita, ricerche web e cache", () => {
-  assert.equal(estimateCost({ inputTokens: 1_000_000 }), 3);
-  assert.equal(estimateCost({ outputTokens: 1_000_000 }), 15);
+  // listino Sonnet 5.5 (dic 2026): $2 / $10 per milione, lettura dalla cache $0,10, scrittura 1,25 volte l'ingresso
+  assert.equal(estimateCost({ inputTokens: 1_000_000 }), 2);
+  assert.equal(estimateCost({ outputTokens: 1_000_000 }), 10);
   assert.equal(estimateCost({ webSearches: 100 }), 1);
-  // lettura dalla cache: un decimo dell'ingresso; scrittura: 1,25 volte
-  assert.equal(estimateCost({ cacheReadTokens: 1_000_000 }), 0.3);
-  assert.equal(estimateCost({ cacheWriteTokens: 1_000_000 }), 3.75);
+  assert.equal(estimateCost({ cacheReadTokens: 1_000_000 }), 0.1);
+  assert.equal(estimateCost({ cacheWriteTokens: 1_000_000 }), 2.5);
   assert.equal(estimateCost({}), 0);
 });
 

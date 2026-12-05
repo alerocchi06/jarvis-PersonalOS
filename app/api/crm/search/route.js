@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { readTasks } from "@/lib/store";
+import { MODELLO_SONNET, senzaPensiero } from "@/lib/modelliClaude";
 
-const DEFAULT_MODEL = "claude-sonnet-5";
+const DEFAULT_MODEL = MODELLO_SONNET;
 
 function extractJson(raw) {
   const start = raw.indexOf("{");
@@ -56,7 +57,7 @@ export async function POST(request) {
     const response = await client.messages.create({
       model,
       max_tokens: 500,
-      thinking: { type: "disabled" },
+      ...senzaPensiero(model),
       system:
         "Ricevi una domanda in italiano e un elenco di elementi di un CRM personale. Rispondi SOLO con un oggetto JSON {\"ids\": [...]} con gli identificativi degli elementi pertinenti alla domanda, in ordine di rilevanza. Se nessuno è pertinente, {\"ids\": []}.",
       messages: [
