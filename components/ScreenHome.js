@@ -122,31 +122,37 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
   // Toccare una stanza apre la Modalità Jarvis già rivolta a quell'agente.
   const apriConAgente = (id) => window.dispatchEvent(new CustomEvent("jarvis:open-mode", { detail: { agente: id || null } }));
 
+  const casaPixel = (
+        <div className="home-casa">
+          <div className="jm-stage casa home-casa-scena">
+            <CasaPixel paused={!active} agentState={festa} onPick={apriConAgente} badges={badge} azioniLuoghi={{ cucina: { label: "Apri il Cibo", onClick: apriCibo } }} vita={vita} canvasRefEsterno={casaCanvas} />
+          </div>
+          <div className="home-casa-piede">
+            <p className="home-casa-nota">
+              La tua casa: tocca una stanza per parlare con chi ci lavora, o la cucina per il Cibo.
+              {vita?.raro && <> Oggi in giardino c&apos;è {vita.raro.nome}!</>}
+              {vita?.festa && <> Si festeggia la vittoria!</>}
+            </p>
+            <div className="home-casa-tasti">
+              <button type="button" className="home-casa-tasto" onClick={fotoCasa} aria-label="Foto della casa">📷</button>
+              <button type="button" className={`home-casa-tasto${suona ? " on" : ""}`} onClick={musicaSiNo} aria-pressed={suona} aria-label={suona ? "Spegni la musica" : "Accendi la musica a 8 bit"}>{suona ? "🔊" : "🎵"}</button>
+            </div>
+          </div>
+        </div>
+  );
+
   return (
     <section id="screen-home" className={`screen${active ? " active" : ""}`}>
       <TitoloGrande>Oggi</TitoloGrande>
+      {/* nuova struttura (5 dic 2026): la casa apre Oggi, subito sotto il titolo */}
+      {haFunzione("struttura2") && casaPixel}
       {haFunzione("miniTask") && <MiniTask />}
       <HomeRiquadri dati={dati} onChangeScreen={onChangeScreen} />
       {haFunzione("mercatiHome") && <HomeMercati active={active} onChangeScreen={onChangeScreen} />}
       {/* le notizie più importanti (4 dic 2026, components/CardNotizieHome.js) */}
       <div className="grid home-notizie-griglia">{haFunzione("news") && <CardNotizieHome active={active} onChangeScreen={onChangeScreen} />}</div>
 
-      <div className="home-casa">
-        <div className="jm-stage casa home-casa-scena">
-          <CasaPixel paused={!active} agentState={festa} onPick={apriConAgente} badges={badge} azioniLuoghi={{ cucina: { label: "Apri il Cibo", onClick: apriCibo } }} vita={vita} canvasRefEsterno={casaCanvas} />
-        </div>
-        <div className="home-casa-piede">
-          <p className="home-casa-nota">
-            La tua casa: tocca una stanza per parlare con chi ci lavora, o la cucina per il Cibo.
-            {vita?.raro && <> Oggi in giardino c&apos;è {vita.raro.nome}!</>}
-            {vita?.festa && <> Si festeggia la vittoria!</>}
-          </p>
-          <div className="home-casa-tasti">
-            <button type="button" className="home-casa-tasto" onClick={fotoCasa} aria-label="Foto della casa">📷</button>
-            <button type="button" className={`home-casa-tasto${suona ? " on" : ""}`} onClick={musicaSiNo} aria-pressed={suona} aria-label={suona ? "Spegni la musica" : "Accendi la musica a 8 bit"}>{suona ? "🔊" : "🎵"}</button>
-          </div>
-        </div>
-      </div>
+      {!haFunzione("struttura2") && casaPixel}
 
       <div className="grid home-sotto">
         <CardDailyPlanner active={active} onOpenTask={onOpenTask} />

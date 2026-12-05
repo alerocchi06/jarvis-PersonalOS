@@ -384,3 +384,81 @@
 :root[data-app="jarvis"][data-look="nuovo"] #screen-altro .settings-row[data-voce="settings"] .settings-row-icon { background: #636366; }
 /* senza la scritta "Jarvis" le icone restano a destra, come i pulsanti della barra di navigazione di iOS */
 :root[data-app="jarvis"][data-look="nuovo"] #topbar:has(.brand-titolo) { justify-content: flex-end; }
+
+/* ==========================================================================
+   19. Nuova struttura (5 dic 2026, prototipo approvato dall'utente: "troppo anonimo" → la personalità di Jarvis).
+   Scuro caldo invece del nero Apple, i caratteri di Jarvis (Instrument Sans per il testo, Bricolage Grotesque per i titoli),
+   la faccina che parla in Oggi, il cerchio del profilo e il suo foglio. Il tema chiaro resta quello di prima.
+   ========================================================================== */
+:root[data-app="jarvis"][data-look="nuovo"] {
+  --font-sans: "Instrument Sans", "Instrument Sans Fallback", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Bricolage Grotesque Fallback", "Instrument Sans", -apple-system, system-ui, sans-serif;
+  --bg: #121211;
+  --bg-card: #1b1b19;
+  --bg-card-hover: #252522;
+  --bg-sunken: #252522;
+  --bg-sunken-2: #1b1b19;
+  --border: #2b2b27;
+  --border-strong: #3d3c37;
+  --text: #f3f2ee;
+  --text-dim: #b4b2a9;      /* 8,6:1 su #1b1b19 */
+  --text-faint: #a09e95;    /* 6,5:1 su #1b1b19, 5,7:1 su #252522 */
+  --ios-fill: rgba(120, 118, 110, 0.24);
+  --ios-fill-2: rgba(120, 118, 110, 0.34);
+  --ios-thumb: #45443f;
+  --ios-bar: rgba(18, 18, 17, 0.84);
+  --ios-tab-off: #a09e95;
+}
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .titolo-grande { font-weight: 800; letter-spacing: -0.035em; }
+
+/* la faccina di Jarvis e il fumetto della frase del giorno (components/FacciaJarvis.js, HomeRiquadri.js) */
+:root[data-app="jarvis"] .jv-dice { display: flex; align-items: flex-start; gap: 10px; }
+:root[data-app="jarvis"] .jv-faccia { flex: none; position: relative; width: 38px; height: 38px; margin-top: 2px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffb08f, var(--accent) 55%, #c4421a); box-shadow: 0 0 0 3px rgba(255, 122, 77, .18), 0 0 18px rgba(255, 122, 77, .4);
+  animation: jv-respira 4s ease-in-out infinite; }
+:root[data-app="jarvis"] .jv-faccia i { position: absolute; top: 14px; width: 5px; height: 8px; border-radius: 3px; background: #1a0d07; animation: jv-sbatti 5s infinite; }
+:root[data-app="jarvis"] .jv-faccia i:first-child { left: 11px; }
+:root[data-app="jarvis"] .jv-faccia i:last-child { right: 11px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .jv-dice .home-frase.jv-fumetto {
+  position: relative; margin: 0; padding: 10px 14px; background: var(--bg-card); border-radius: 4px 18px 18px 18px;
+  font-family: var(--font-sans); font-size: 16px; line-height: 1.42; font-weight: 500; color: var(--text); letter-spacing: 0;
+}
+:root[data-app="jarvis"] .jv-dice .jv-fumetto::before { content: ""; position: absolute; left: -7px; top: 0; width: 8px; height: 11px; background: var(--bg-card); clip-path: polygon(0 0, 100% 0, 100% 100%); }
+@keyframes jv-respira { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes jv-sbatti { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@media (prefers-reduced-motion: reduce) { :root[data-app="jarvis"] .jv-faccia, :root[data-app="jarvis"] .jv-faccia i { animation: none; } }
+
+/* la casa in cima a Oggi: un po' di respiro sotto il titolo */
+:root[data-app="jarvis"][data-look="nuovo"] #screen-home .titolo-grande + .home-casa { margin-top: 10px; margin-bottom: 14px; }
+
+/* il cerchio del profilo in alto a destra e il foglio che sale dal basso (components/FoglioProfilo.js) */
+:root[data-app="jarvis"] .profilo-btn { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--accent); color: #1a0d07; font: 700 15px var(--font-sans); cursor: pointer; flex: none; }
+:root[data-app="jarvis"] .foglio-profilo { position: fixed; inset: 0; z-index: 900; background: rgba(0, 0, 0, .45); display: flex; align-items: flex-end; animation: fp-scuro .2s ease; }
+:root[data-app="jarvis"] .foglio-profilo-carta { width: 100%; max-height: 86dvh; overflow-y: auto; background: var(--bg); border-radius: 22px 22px 0 0;
+  padding: 0 16px calc(20px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 14px; animation: fp-sale .28s cubic-bezier(.22, .8, .3, 1); }
+:root[data-app="jarvis"] .foglio-profilo-maniglia { display: flex; justify-content: center; padding: 10px 0 2px; border: 0; background: none; min-height: 28px; cursor: pointer; }
+:root[data-app="jarvis"] .foglio-profilo-maniglia span { width: 38px; height: 5px; border-radius: 999px; background: var(--border-strong); }
+:root[data-app="jarvis"] .foglio-profilo-chi { display: flex; align-items: center; gap: 12px; }
+:root[data-app="jarvis"] .foglio-profilo-chi b { display: block; font: 700 17px var(--font-display); color: var(--text); }
+:root[data-app="jarvis"] .foglio-profilo-chi small { display: block; font-size: 13px; color: var(--text-faint); }
+:root[data-app="jarvis"] .foglio-profilo-avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #1a0d07; display: grid; place-items: center; font: 700 19px var(--font-sans); flex: none; }
+:root[data-app="jarvis"] .foglio-profilo-gruppo { background: var(--bg-card); border-radius: 14px; overflow: hidden; }
+:root[data-app="jarvis"] .foglio-profilo-riga { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 8px 14px; border: 0; background: none;
+  color: var(--text); font: 400 16px var(--font-sans); text-align: left; cursor: pointer; position: relative; }
+:root[data-app="jarvis"] .foglio-profilo-riga + .foglio-profilo-riga::before { content: ""; position: absolute; top: 0; left: 55px; right: 0; height: 1px; background: var(--border); }
+:root[data-app="jarvis"] .foglio-profilo-riga:active { background: var(--bg-card-hover); }
+:root[data-app="jarvis"] .foglio-profilo-icona { width: 29px; height: 29px; border-radius: 8px; display: grid; place-items: center; color: #fff; flex: none; }
+:root[data-app="jarvis"] .foglio-profilo-icona svg { width: 17px; height: 17px; }
+:root[data-app="jarvis"] .foglio-profilo-testo { flex: 1; }
+:root[data-app="jarvis"] .foglio-profilo-freccia { color: var(--text-faint); font-size: 22px; }
+:root[data-app="jarvis"] .foglio-profilo-interruttore { -webkit-appearance: none; appearance: none; width: 51px; height: 31px; border-radius: 999px; background: var(--ios-fill-2); position: relative; cursor: pointer; flex: none; margin: 0; transition: background .2s; }
+:root[data-app="jarvis"] .foglio-profilo-interruttore::before { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.25); transition: transform .2s; }
+:root[data-app="jarvis"] .foglio-profilo-interruttore:checked { background: var(--accent); }
+:root[data-app="jarvis"] .foglio-profilo-interruttore:checked::before { transform: translateX(20px); }
+:root[data-app="jarvis"] .foglio-profilo-interruttore:focus-visible, :root[data-app="jarvis"] .foglio-profilo-riga:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@keyframes fp-scuro { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fp-sale { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { :root[data-app="jarvis"] .foglio-profilo, :root[data-app="jarvis"] .foglio-profilo-carta { animation: none; } }
+/* il fumetto si restringe invece di finire sotto il meteo */
+:root[data-app="jarvis"][data-look="nuovo"] #screen-home .home-testa-testo { min-width: 0; flex: 1 1 auto; }
+:root[data-app="jarvis"] .jv-dice, :root[data-app="jarvis"] .jv-dice .jv-fumetto { min-width: 0; }

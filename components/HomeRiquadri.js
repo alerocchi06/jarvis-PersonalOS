@@ -22,6 +22,7 @@ import { IconCalendar, IconList, IconBook, IconHeart, IconCheck, IconFlame, Icon
 import { avvisaNonSalvato } from "@/lib/avviso";
 import { bloccaTocchi } from "@/lib/toccoFantasma";
 import { quandoBreve } from "@/lib/contiAllaRovescia";
+import FacciaJarvis from "./FacciaJarvis";
 
 // La cima della Home: una frase grande che dice com'è la giornata, e quattro riquadri — ognuno con la
 // SUA forma, non quattro numeri uguali: il prossimo impegno con la linea del giorno, i task che si
@@ -290,7 +291,10 @@ export default function HomeRiquadri({ dati, onChangeScreen }) {
     <>
       <header className="home-testa">
         <div className="home-testa-testo">
-          <h1 className="home-frase">{ok ? frase : " "}</h1>
+          {haFunzione("struttura2") ? (
+            // nuova struttura (5 dic 2026): la frase la dice Jarvis, in un fumetto accanto alla sua faccina
+            <div className="jv-dice"><FacciaJarvis /><h1 className="home-frase jv-fumetto">{ok ? frase : " "}</h1></div>
+          ) : <h1 className="home-frase">{ok ? frase : " "}</h1>}
           <p className="home-sub">{nome ? `${nome} · ` : ""}{data}{ok && fase ? ` · ${NOME_FASE[fase]}` : ""}</p>
           {ok && (
             <div className="home-riga">

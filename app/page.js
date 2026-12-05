@@ -38,6 +38,7 @@ const ScreenUniversita = dynamic(() => import("@/components/ScreenUniversita"), 
 const ScreenFinanze = dynamic(() => import("@/components/ScreenFinanze"), { ssr: false });
 const ScreenCorpo = dynamic(() => import("@/components/ScreenCorpo"), { ssr: false });
 const ScreenAltro = dynamic(() => import("@/components/ScreenAltro"), { ssr: false });
+const ScreenCibo = dynamic(() => import("@/components/ScreenCibo"), { ssr: false });
 const ScreenReview = dynamic(() => import("@/components/ScreenReview"), { ssr: false });
 const ScreenSettings = dynamic(() => import("@/components/ScreenSettings"), { ssr: false });
 const ScreenIncarichi = dynamic(() => import("@/components/ScreenIncarichi"), { ssr: false });
@@ -379,6 +380,7 @@ export default function Home() {
       <div id="grid-container">
         <ScreenHome active={activeScreen === "home"} onOpenTask={handleOpenTask} onChangeScreen={activateScreen} />
         {mountedScreens.has("corpo") && <ScreenCorpo active={activeScreen === "corpo"} />}
+        {haFunzione("struttura2") && mountedScreens.has("cibo") && <ScreenCibo active={activeScreen === "cibo"} />}
         {mountedScreens.has("altro") && <ScreenAltro active={activeScreen === "altro"} available={SCREENS.map((x) => x.id)} onChangeScreen={activateScreen} />}
         {mountedScreens.has("crm") && <ScreenCRM active={activeScreen === "crm"} focusTaskId={focusTaskId} focusPerson={focusPerson} />}
         {haFunzione("universita") && mountedScreens.has("universita") && <ScreenUniversita active={activeScreen === "universita"} />}

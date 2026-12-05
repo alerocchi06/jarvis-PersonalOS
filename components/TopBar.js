@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { IconSettings, IconHeart, IconEye, IconEyeOff, IconSearch, IconHome, IconList, IconPulse, IconClipboardCheck, IconBook, IconTarget, IconSparkles, IconBell, IconNews } from "./icons";
+import { IconSettings, IconHeart, IconEye, IconEyeOff, IconSearch, IconHome, IconList, IconPulse, IconClipboardCheck, IconBook, IconTarget, IconSparkles, IconBell, IconNews, IconFork } from "./icons";
+import FoglioProfilo from "./FoglioProfilo";
 import { useAutoRefresh, TASKS_DUE_EVENT } from "@/lib/useAutoRefresh";
 import { useIsMobile } from "@/lib/useIsMobile";
 import { useTabScelta, TAB_DI_SERIE } from "@/lib/tabScelta";
@@ -14,6 +15,7 @@ import { APP, haFunzione } from "@/lib/app";
 const TUTTE_LE_SCHERMATE = [
   { id: "home", label: "Oggi", Icon: IconHome },
   { id: "corpo", label: "Corpo", Icon: IconHeart },
+  { id: "cibo", label: "Cibo", Icon: IconFork, funzione: "struttura2" },   // nuova struttura (5 dic 2026): il Cibo ha la sua scheda
   { id: "finanze", label: "Soldi", Icon: IconPulse },
   { id: "crm", label: "Task", Icon: IconList },
   { id: "universita", label: "Università", Icon: IconBook, desktopOnly: true, funzione: "universita" },
@@ -52,6 +54,7 @@ function highlight(text, query) {
 export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
   const tabScelta = useTabScelta();
   const isMobile = useIsMobile();
+  const [foglioAperto, setFoglioAperto] = useState(false);
   // true quando il titolo grande della schermata attiva è uscito dallo schermo (lo guarda un IntersectionObserver)
   const [titoloPiccolo, setTitoloPiccolo] = useState(false);
   useEffect(() => {
@@ -236,7 +239,12 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
   const titoliGrandi = haFunzione("titoli") && isMobile === true;
   const nomeSchermata = TUTTE_LE_SCHERMATE.find((s) => s.id === activeScreen)?.label || "";
   const terzo = SCREENS.find((s) => s.id === tabScelta) || SCREENS.find((s) => s.id === TAB_DI_SERIE);
-  const barra = SCREENS.filter((s) => !s.desktopOnly).map((s) => (s.id === TAB_DI_SERIE ? terzo : s)).filter(Boolean);
+  // nuova struttura (struttura2, 5 dic 2026): Oggi · Task · Cibo · Soldi · Corpo; il resto sta nel foglio del profilo (FoglioProfilo.js)
+  const struttura2 = haFunzione("struttura2");
+  const barra = struttura2
+    ? ["home", "crm", "cibo", "finanze", "corpo"].map((id) => SCREENS.find((s) => s.id === id)).filter(Boolean)
+    : SCREENS.filter((s) => !s.desktopOnly).map((s) => (s.id === TAB_DI_SERIE ? terzo : s)).filter(Boolean);
+  const conFoglio = struttura2 && isMobile === true;
   const nellAltro = ["universita", "incarichi", "agenti", "review", "settings", "news", "notifiche", TAB_DI_SERIE].filter((id) => !barra.some((s) => s.id === id));
 
   return (
@@ -331,7 +339,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
         >
           <IconSearch />
         </button>
-        <button
+        {!conFoglio && <button
           className={`privacy-toggle-btn${privacyOn ? " active" : ""}`}
           aria-label={privacyOn ? "Mostra finanze e salute" : "Nascondi finanze e salute"}
           title={privacyOn ? "Mostra finanze e salute" : "Nascondi finanze e salute"}
@@ -339,7 +347,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
           type="button"
         >
           {privacyOn ? <IconEyeOff /> : <IconEye />}
-        </button>
+        </button>}
         {haFunzione("agenti") && <button
           className="settings-btn jarvis-mode-btn"
           aria-label={`Modalità ${APP.nome}`}
@@ -349,7 +357,9 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
         >
           <IconSparkles />
         </button>}
-        <button
+        {conFoglio ? (
+          <button className="profilo-btn" aria-label="Profilo e altre sezioni" aria-haspopup="dialog" onClick={() => setFoglioAperto(true)} type="button">{initials || APP.nome[0]}</button>
+        ) : <button
           className={`settings-btn${activeScreen === "settings" ? " active" : ""}`}
           aria-label="Impostazioni"
           title="Impostazioni (⌘,)"
@@ -357,7 +367,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
           type="button"
         >
           <IconSettings />
-        </button>
+        </button>}
         <button
           className="logout-btn"
           title="Esci"
@@ -372,6 +382,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
         </button>
       </div>
     </div>
+    {conFoglio && <FoglioProfilo aperto={foglioAperto} onClose={() => setFoglioAperto(false)} onChangeScreen={onChangeScreen} available={SCREENS.map((x) => x.id)} nome={userName} iniziali={initials} privacyOn={privacyOn} onTogglePrivacy={togglePrivacy} />}
     <nav className="app-tabbar">
       {barra.map((s) => (
         <button

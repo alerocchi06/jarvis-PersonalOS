@@ -26,7 +26,8 @@ const VISTE = [
 ];
 
 export default function ScreenCorpo({ active }) {
-  const viste = VISTE.filter((v) => !v.funzione || haFunzione(v.funzione));
+  // con la nuova struttura (struttura2) il Cibo ha una scheda sua nella barra in basso: qui non si ripete
+  const viste = VISTE.filter((v) => (!v.funzione || haFunzione(v.funzione)) && !(v.id === "cibo" && haFunzione("struttura2")));
   const [vista, setVista] = useState("oggi");
   const tel = useTelefono();
   const [andamentiAperti, setAndamentiAperti] = useState(false);
