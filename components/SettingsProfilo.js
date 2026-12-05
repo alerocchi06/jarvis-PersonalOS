@@ -2,6 +2,7 @@
 
 import InfoButton from "./InfoButton";
 import EsciOvunque from "./EsciOvunque";
+import CardDizionario from "./CardDizionario";
 import { IconEye, IconPalette, IconSettings, IconUser } from "./icons";
 import { APP } from "@/lib/app";
 import { clearPersisted } from "@/lib/fetchCache";
@@ -161,6 +162,8 @@ export default function SettingsProfilo({ cat, chooseOrbMode, form, handleSubmit
             )}
           </div>
         </div>
+
+        <CardDizionario />
 
         <div className="card c6" id="card-settings-home-cards">
           <div className="card-head">

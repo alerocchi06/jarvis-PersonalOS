@@ -73,3 +73,13 @@
 /* Altre caselle di posta (dic 2026, components/CardAltreCaselle.js) */
 #card-altre-caselle .altre-caselle-riga { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 #card-altre-caselle .altre-caselle-riga .settings-note-label { overflow-wrap: anywhere; }
+
+/* Il tuo dizionario (dic 2026, components/CardDizionario.js) */
+#card-dizionario .dizionario-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; }
+#card-dizionario .dizionario-form .settings-field { flex: 1 1 150px; margin: 0; }
+#card-dizionario .dizionario-form button { min-height: 40px; }
+#card-dizionario .dizionario-lista { list-style: none; margin: 0; padding: 0; }
+#card-dizionario .dizionario-lista li { display: flex; align-items: center; gap: 10px; min-height: 40px; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+#card-dizionario .dizionario-lista li .dim { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#card-dizionario .dizionario-togli { min-width: 40px; min-height: 40px; border: 0; background: transparent; color: var(--text-dim); font-size: 18px; cursor: pointer; }
+#card-dizionario .dizionario-vuoto { font-size: 13px; margin: 0; }

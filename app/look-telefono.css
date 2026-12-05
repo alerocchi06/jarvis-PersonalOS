@@ -198,7 +198,7 @@ html { background-color: var(--bg, #121211); }
   :root[data-look="nuovo"] #card-calendario .eloc, :root[data-look="nuovo"] #card-liste-condivise .lc-voci input,
   :root[data-look="nuovo"] #card-note-idee .review-item-remove, :root[data-look="nuovo"] #card-note-idee .memoria-person-tag { position: relative; }
   /* Note e idee (5 dic 2026): con una nota presente, ✕, l'etichetta della persona e "+ etichetta" erano sotto i 40 px */
-  :root[data-look="nuovo"] #card-note-idee .review-tags-row { min-height: 40px; }
+  :root[data-look="nuovo"] #card-note-idee .review-tags-row, :root[data-look="nuovo"] #card-note-idee .review-filter { min-height: 40px; }
   :root[data-look="nuovo"] .bar-row-check::after, :root[data-look="nuovo"] .bar-row-remove::after, :root[data-look="nuovo"] .bar-row-location::after,
   :root[data-look="nuovo"] #card-calendario .event-remove::after, :root[data-look="nuovo"] #card-calendario .event-attach::after,
   :root[data-look="nuovo"] #card-calendario .eloc::after,

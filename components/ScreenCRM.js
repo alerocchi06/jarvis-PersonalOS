@@ -16,6 +16,7 @@ import { TaskCard, FocusMinutes, PersonField } from "./crmParts";
 import { avvisaNonSalvato } from "@/lib/avviso";
 import RimandaScelta from "./RimandaScelta";
 import CardListeCondivise from "./CardListeCondivise";
+import CardPrestiti from "./CardPrestiti";
 import TaskPannello from "./TaskPannello";
 import TaskVistaPersone from "./TaskVistaPersone";
 
@@ -889,6 +890,8 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
       )}
       {/* liste condivise con i Jarvis collegati (idea 28, components/CardListeCondivise.js) */}
       <div className="grid lc-posto"><CardListeCondivise active={active} /></div>
+      {/* chi ha le mie cose (dic 2026, components/CardPrestiti.js): compare solo se c'è qualcosa in prestito */}
+      <div className="grid lc-posto"><CardPrestiti active={active} /></div>
       {rimanda && (
         <div className="uni-popover-backdrop" onClick={() => setRimanda(null)}>
           <div onClick={(e) => e.stopPropagation()}>
