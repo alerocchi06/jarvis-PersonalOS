@@ -36,3 +36,11 @@ test("il testo del pulsante elenca le voci", () => {
   assert.match(descriviModificaGiorno({ giorno: "2026-11-13", voci: [{ materia: "Analisi", testo: "integrali", fascia: "mattina" }] }), /1\. Analisi: integrali \(mattina\)/);
   assert.match(descriviModificaGiorno({ giorno: "2026-11-13", voci: [] }), /svuota/);
 });
+
+test("un'abbreviazione vale solo se è di una materia sola (brainstorming 5 dic)", () => {
+  const p = { ...plan, materie: [{ nome: "Analisi 1" }, { nome: "Fisica 1" }, { nome: "Fisica 2" }] };
+  const una = validaModificaGiorno({ giorno: "2026-11-13", voci: [{ materia: "Analisi", testo: "limiti" }] }, p);
+  assert.equal(una.voci?.[0].materia, "Analisi 1");
+  const due = validaModificaGiorno({ giorno: "2026-11-13", voci: [{ materia: "Fisica", testo: "esercizi" }] }, p);
+  assert.match(due.errore || "", /Fisica 1, Fisica 2/, "ambigua: si chiede quale");
+});
