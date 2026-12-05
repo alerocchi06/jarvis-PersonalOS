@@ -7,6 +7,7 @@ import { useTelefono } from "@/lib/useTelefono";
 import CardWatch from "./CardWatch";
 import CardNutrizione from "./CardNutrizione";
 import CardSalute from "./CardSalute";
+import CorpoRiassunto from "./CorpoRiassunto";
 import CorpoTesta from "./CorpoTesta";
 import CorpoAndamento from "./CorpoAndamento";
 import { haFunzione } from "@/lib/app";
@@ -62,6 +63,8 @@ export default function ScreenCorpo({ active }) {
               ) : <h2 className="corpo-sez-h">Andamenti</h2>}
               {(!tel || andamentiAperti) && <CorpoAndamento active={active} />}
             </div>
+            {/* riassunto da copiare per il medico o il nutrizionista (dic 2026, components/CorpoRiassunto.js) */}
+            <CorpoRiassunto />
           </>
         )}
         {vista === "cibo" && <div className="grid corpo-grid"><CardNutrizione active={active} /></div>}

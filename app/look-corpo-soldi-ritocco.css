@@ -61,3 +61,12 @@
   [data-look="nuovo"] :is(#screen-corpo, #screen-finanze) .card { border-radius: var(--r-lg); }
   [data-look="nuovo"] :is(#screen-corpo, #screen-finanze) .corpo-riquadri { gap: var(--sp-3); }
 }
+
+/* Riassunto per il medico (dic 2026, components/CorpoRiassunto.js) */
+.corpo-riassunto { margin: 14px 0 4px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.corpo-riassunto-apri { min-height: 40px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 13.5px; cursor: pointer; }
+.corpo-riassunto-apri.primario { background: var(--accent); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.corpo-riassunto-apri:disabled { opacity: 0.6; cursor: default; }
+.corpo-riassunto.aperto { align-items: stretch; }
+.corpo-riassunto textarea { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-sunken); color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.5; resize: vertical; }
+.corpo-riassunto-azioni { display: flex; gap: 8px; }
