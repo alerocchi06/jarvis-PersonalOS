@@ -152,3 +152,10 @@ test("l'impronta della password nel cookie: dopo un cambio di password i cookie 
   const [payload, firma] = [cookie.slice(0, cookie.lastIndexOf(".")), cookie.slice(cookie.lastIndexOf(".") + 1)];
   assert.equal(await verifySessionCookieValue(`${payload.split("~")[0]}~${nuova}.${firma}`, nuova), false, "l'impronta non si può riscrivere: è firmata");
 });
+
+test("un abbonamento vuole intervalli regolari, non solo una media giusta (brainstorming 5 dic)", () => {
+  const spesa = (d, amount = 9.99) => ({ description: "Netflix", amount, createdAt: `${d}T10:00:00.000Z` });
+  assert.equal(detectSubscriptions([spesa("2026-09-05"), spesa("2026-10-05"), spesa("2026-11-05")]).subscriptions.length, 1, "mensile vero");
+  assert.equal(detectSubscriptions([spesa("2026-09-05"), spesa("2026-09-06"), spesa("2026-11-04")]).subscriptions.length, 0, "1 e 59 giorni: non è mensile");
+  assert.equal(detectSubscriptions([spesa("2026-09-05", "9.99"), spesa("2026-10-05", "9.99")]).subscriptions[0]?.amount, 9.99, "importi come testo");
+});

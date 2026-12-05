@@ -12,7 +12,7 @@ import { APP } from "@/lib/app";
 import { avvisaNonSalvato } from "@/lib/avviso";
 import { normalizza, aggiungiPronta } from "@/lib/catturePronte";
 
-import { DESTINATION_LABELS, SPOKEN_DESTINATION_LABELS, quickChipsFor, MULTI_CAPTURE_MIN_LENGTH } from "@/lib/captureTesti";
+import { DESTINATION_LABELS, SPOKEN_DESTINATION_LABELS, quickChipsFor, sembraPiuCose } from "@/lib/captureTesti";
 import CaptureProposte from "@/components/CaptureProposte";
 
 
@@ -587,7 +587,8 @@ export default function CaptureBar() {
     // Sotto questa soglia non vale la pena di un giro in più al modello
     // solo per controllare — è quasi sempre "gelato 15 euro", una cosa
     // sola. Sopra, può essere una nota vocale dettata di getto.
-    if (value.length >= MULTI_CAPTURE_MIN_LENGTH) {
+    // (e solo se ci sono segni di più cose: lib/captureTesti.js sembraPiuCose — prima bastava la lunghezza, e ogni frase lunga aspettava due giri)
+    if (sembraPiuCose(value)) {
       setStatus("processing");
       try {
         const splitRes = await fetch("/api/capture/split", {

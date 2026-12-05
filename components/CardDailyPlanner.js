@@ -637,7 +637,8 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
   // gli orari si scrivono quando confermi, con la stessa regola "🕐 HH:MM" di chi li imposta a mano.
   const minutiDi = (d) => d.getHours() * 60 + d.getMinutes();
   function pianifica() {
-    const occupati = [...todayEvents, ...timedClasses, ...timedTasks, ...timedHabits].map((r) => ({
+    // anche lo studio con un orario (5 dic 2026, brainstorming: Pianifica ci metteva sopra i task, mentre la giornata lo mostrava)
+    const occupati = [...todayEvents, ...timedClasses, ...timedTasks, ...timedHabits, ...studioConOra].map((r) => ({
       daMin: minutiDi(r.time),
       aMin: r.endTime ? minutiDi(r.endTime) : minutiDi(r.time) + (r.kind === "task" ? (timeInfoFrom(r.task?.note)?.estimate || 30) : r.kind === "habit" ? 15 : 60),
     }));

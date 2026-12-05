@@ -88,7 +88,23 @@
     return mio;                                     // cambiato da tutti e due, e non si può fondere: vince l'ultimo gesto suo
   }
 
-  var api = { siCoda: siCoda, siTieneLettura: siTieneLettura, esito: esito, MAX_TENTATIVI: MAX_TENTATIVI, unisci3: unisci3 };
+  // Un task completato offline: la copia salvata di /api/tasks lo segna subito come fatto, così anche ricaricando la pagina senza rete
+  // non torna "da fare" (5 dic 2026, brainstorming con Gemini). Uguale al server: se è già fatto non si tocca. Ritorna la lista nuova
+  // o null se non c'è niente da cambiare.
+  function segnaFatto(lista, id, quando) {
+    if (!Array.isArray(lista)) return null;
+    var cambiato = false;
+    var nuova = lista.map(function (t) {
+      if (!t || t.id !== id || t.completedAt) return t;
+      cambiato = true;
+      var c = {}; for (var k in t) c[k] = t[k];
+      c.completedAt = quando;
+      return c;
+    });
+    return cambiato ? nuova : null;
+  }
+
+  var api = { siCoda: siCoda, siTieneLettura: siTieneLettura, esito: esito, MAX_TENTATIVI: MAX_TENTATIVI, unisci3: unisci3, segnaFatto: segnaFatto };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else radice.OfflineRegole = api;
 })(typeof self !== "undefined" ? self : this);

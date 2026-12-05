@@ -37,3 +37,8 @@ test("i prossimi sette giorni con il loro carico; il più libero è segnato", ()
   assert.deepEqual(g.map((r) => [r.data, r.ore, r.task]), [["2026-12-04", 6, 0], ["2026-12-05", 3, 0], ["2026-12-06", 0, 2], ["2026-12-07", 0, 0]]);
   assert.deepEqual(g.filter((r) => r.meno).map((r) => r.data), ["2026-12-07"]);
 });
+
+test("Rimanda: un impegno senza ora di fine pesa un'ora (non zero)", () => {
+  const r = giorniProposti({ oggi: "2026-12-05", n: 2, eventi: [{ start: "2026-12-06T09:00:00Z" }] });
+  assert.equal(r[0].ore, 1);
+});

@@ -47,3 +47,13 @@ test("il prossimo impegno di F1 ha il titolo breve, come in Home", () => {
   const carte = avvisiAdesso({ adesso, oggi: "2026-12-05", eventi: [{ title: "🏎 FORMULA 1 ETIHAD AIRWAYS ABU DHABI GRAND PRIX 2026 - Practice 3", start: "2026-12-05T10:30:00Z", end: "2026-12-05T11:30:00Z" }] });
   assert.match(carte[0]?.titolo || "", /F1 Abu Dhabi · Practice 3$/);
 });
+
+test("un impegno iniziato ieri e ancora in corso è 'in corso'; un viaggio di più giorni no", () => {
+  const adesso = Date.parse("2026-12-06T00:30:00Z");   // l'1:30 di notte a Roma
+  const carte = avvisiAdesso({ adesso, oggi: "2026-12-06", eventi: [
+    { title: "Festa di Marco", start: "2026-12-05T21:00:00Z", end: "2026-12-06T01:00:00Z" },
+    { title: "Viaggio a Londra", start: "2026-12-04T08:00:00Z", end: "2026-12-07T20:00:00Z" },
+  ] });
+  assert.match(carte[0]?.titolo || "", /^In corso: Festa di Marco/);
+  assert.equal(carte.filter((c) => c.id === "impegno").length, 1);
+});

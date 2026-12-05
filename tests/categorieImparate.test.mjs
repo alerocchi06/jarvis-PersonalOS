@@ -44,3 +44,10 @@ test("non supera il massimo di regole: restano le più usate", () => {
   for (let i = 0; i < 205; i++) r = imparaCategoria(r, `negozio${String.fromCharCode(97 + (i % 26))}${i}x`, "🧾 Altro", () => false);
   assert.ok(r.length <= 200);
 });
+
+test("una regola non scatta dentro un'altra parola (pane ≠ panetteria), sì su piccole varianti", () => {
+  const r = [{ chiave: "pane", categoria: "🛒 Spesa", n: 1 }, { chiave: "gino", categoria: "🍽 Fuori casa", n: 1 }];
+  assert.equal(categoriaImparata("panetteria sotto casa", r), null);
+  assert.equal(categoriaImparata("pane e latte", r), "🛒 Spesa");
+  assert.equal(categoriaImparata("da ginos stasera", r), "🍽 Fuori casa");
+});

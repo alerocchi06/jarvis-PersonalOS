@@ -39,3 +39,10 @@ test("un pasto senza tutte le macro non si propone (il tocco non deve far stimar
   const senza = (d) => ({ date: d, meals: [{ name: "Toast", calories: 300, protein: null, carbs: 30, fat: 10, time: `${d}T08:00` }] });
   assert.deepEqual(pastiFrequenti([senza("2026-11-08"), senza("2026-11-09")], "colazione", { oggi: "2026-11-10", oraDi }), []);
 });
+
+test("il pasto frequente propone le calorie dell'ultima volta per DATA, non per ora (brainstorming 5 dic)", () => {
+  const meal = (time, calories) => ({ name: "Pasta al pomodoro", calories, protein: 12, carbs: 80, fat: 8, time });
+  const rows = [{ date: "2026-11-30", meals: [meal("13:30", 900)] }, { date: "2026-12-04", meals: [meal("12:45", 600)] }];
+  const [p] = pastiFrequenti(rows, "pranzo", { oggi: "2026-12-05", oraDi: (t) => Number(t.slice(0, 2)) });
+  assert.equal(p.calories, 600);
+});

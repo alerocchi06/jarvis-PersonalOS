@@ -81,3 +81,13 @@ test("il service worker rimanda il profilo sopra la copia di adesso", () => {
   assert.match(sw, /OfflineRegole\.unisci3\(/);
   assert.match(sw, /baseProfilo\(corpo\)/);
 });
+
+test("un task completato offline si segna fatto anche nella copia salvata; se è già fatto non cambia", () => {
+  const lista = [{ id: "a", title: "Pane", completedAt: null }, { id: "b", title: "Latte", completedAt: "2026-12-01T10:00:00.000Z" }];
+  const nuova = regole.segnaFatto(lista, "a", "2026-12-05T09:00:00.000Z");
+  assert.equal(nuova[0].completedAt, "2026-12-05T09:00:00.000Z");
+  assert.equal(lista[0].completedAt, null, "la lista di partenza non si tocca");
+  assert.equal(regole.segnaFatto(lista, "b", "2026-12-05T09:00:00.000Z"), null);
+  assert.equal(regole.segnaFatto(lista, "zzz", "x"), null);
+  assert.equal(regole.segnaFatto({ non: "una lista" }, "a", "x"), null);
+});

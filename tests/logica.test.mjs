@@ -143,3 +143,32 @@ test("data e ora in due campi (F1) diventano un orario di Roma", () => {
   assert.equal(out.next.inizio_locale, "dom 8 nov, 18:00");
   assert.equal(out.last.inizio_locale, undefined);
 });
+
+test("l'importo è il numero vicino a € o euro, non una quantità o un orario (brainstorming 5 dic, trovato da Gemini)", () => {
+  assert.equal(extractAmount("eravamo in 2 e ho speso 30 euro"), 30);
+  assert.equal(extractAmount("2 caffè 3 euro"), 3);
+  assert.equal(extractAmount("pizza per 4 persone 48€"), 48);
+  assert.equal(extractAmount("cena alle 21 pagata 35 euro"), 35);
+  assert.equal(extractAmount("€ 12 per 3 biglietti"), 12);
+  // senza valuta: si saltano orari e quantità, resta il numero vero
+  assert.equal(extractAmount("Marco mi deve 50"), 50);
+  assert.equal(extractAmount("alle 15:30 luigi debito 160"), 160);
+  assert.equal(extractAmount("in 2 alle 9"), null);
+});
+
+test("le regole di riserva: lezioni ed esami con un giorno vanno in calendario, '48€' è una spesa", () => {
+  assert.equal(classifyWithRules("lezione di analisi domani alle 9").destinazione, "calendario");
+  assert.equal(classifyWithRules("esame di chimica giovedì alle 14").destinazione, "calendario");
+  assert.equal(classifyWithRules("ripassare la lezione di analisi").destinazione, "task", "senza un giorno resta un task");
+  const p = classifyWithRules("pizza per 4 persone 48€");
+  assert.equal(p.destinazione, "finanze");
+  assert.equal(p.importo, 48);
+});
+
+test("si chiede la divisione in più cose solo quando la frase sembra contenerne più di una", async () => {
+  const { sembraPiuCose } = await import("../lib/captureTesti.js");
+  assert.equal(sembraPiuCose("ho speso 30 euro per la cena con Marco e Giulia al ristorante in centro"), false, "lunga ma una cosa sola");
+  assert.equal(sembraPiuCose("richiamare Marco per il progetto, comprare il latte e ricordami che sabato ho la palestra"), true);
+  assert.equal(sembraPiuCose("devo finire la relazione di fisica entro venerdì e poi mandarla al professore di laboratorio"), true);
+  assert.equal(sembraPiuCose("latte, uova"), false, "corta: mai");
+});

@@ -32,7 +32,7 @@ Jarvis is a self-hosted web app (Next.js + Supabase) where you capture things by
 1. **No AI call on page load.** Models are called only on a user action.
 2. **Private data stays on the main model.** Money, health and mail only go to the primary model; simple public questions (markets, translations, web) may use a free one. A test enforces the split.
 3. **Data only through one module** (`lib/store.js`); all tables use Row Level Security with no policies (only the server key reads/writes).
-4. **Pure logic is tested** (`npm test`, ~600 tests): the "smart" parts are rules on your data, not prompts.
+4. **Pure logic is tested** (`npm test`, ~610 tests): the "smart" parts are rules on your data, not prompts.
 5. **Confirm before acting**: the assistant proposes, you tap.
 
 ## Quick start

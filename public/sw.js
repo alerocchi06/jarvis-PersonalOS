@@ -294,6 +294,16 @@ async function accodata(request) {
       return new Response(JSON.stringify({ queued: true, offline: true, profile: profilo }), { status: 202, headers: { "Content-Type": "application/json" } });
     } catch {}
   }
+  // un task completato offline: anche la copia di /api/tasks lo segna fatto (OfflineRegole.segnaFatto)
+  const fatto = request.method === "POST" && urlP.pathname.match(/^\/api\/tasks\/([^/]+)\/complete$/);
+  if (fatto) {
+    try {
+      const c = await caches.open(CACHE_DATI);
+      const r = await c.match("/api/tasks");
+      const nuova = r ? OfflineRegole.segnaFatto(await r.json(), decodeURIComponent(fatto[1]), new Date().toISOString()) : null;
+      if (nuova) await c.put("/api/tasks", new Response(JSON.stringify(nuova), { headers: { "Content-Type": "application/json" } }));
+    } catch {}
+  }
   return new Response(JSON.stringify({ queued: true, offline: true }), { status: 202, headers: { "Content-Type": "application/json" } });
 }
 

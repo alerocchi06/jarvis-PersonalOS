@@ -70,6 +70,7 @@ test("la guardia dei soldi: riconosce frasi e cifre, e toglie i dati finanziari 
   // anche dentro un oggetto, a qualunque profondità
   const annidato = JSON.parse(redactFinancial({ content: [{ type: "text", text: JSON.stringify({ giorni: [{ studio: ["Fisica File 2", "pagare 500 euro di affitto"] }], elenco: [{ t: "ok" }, { t: "bonifico 40 euro" }] }) }] }).content[0].text);
   assert.deepEqual(annidato.elenco, [{ t: "ok" }]);
+  assert.match(annidato.nota_omessi || "", /finanziari omessi/, "anche dentro un oggetto l'AI sa che qualcosa è stato tolto");
   assert.ok(!JSON.stringify(annidato).includes("affitto") || annidato.giorni[0].studio.length === 2);
 });
 
