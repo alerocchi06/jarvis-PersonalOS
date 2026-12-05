@@ -623,7 +623,7 @@
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-numero b { font: 700 18px var(--font-sans); letter-spacing: -.01em; white-space: nowrap; }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-numero small { font-size: 12.5px; color: var(--text-dim); }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-altre { margin-top: 14px; }
-:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-altre .oggi2-voce { cursor: pointer; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-altre-info { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 58%; font-size: 15px; color: var(--text-dim); text-align: right; }
 /* nella nuova Home la casa sta subito sotto il titolo: senza la riga di aiuto, un po' di respiro sotto */
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-home .home-casa:not(:has(.home-casa-piede)) { margin-bottom: 4px; }
 /* Task a pagine (ScreenCRM.js, struttura2): il titolo "Le mie liste" e gli elenchi con i cerchi */

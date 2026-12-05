@@ -28,6 +28,8 @@ import { haFunzione } from "@/lib/app";
 import { useTelefono } from "@/lib/useTelefono";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import TitoloGrande from "./TitoloGrande";
+import { IconRepeat, IconTrophy, IconFlag } from "./icons";
+import { anteprimaPartita, anteprimaGara, anteprimaAbitudini } from "@/lib/anteprime";
 
 // La Home, rifatta da capo (6 nov 2026): in cima quattro riquadri grandi (impegno, task, studio, corpo),
 // al centro la casa pixel con i personaggini che vivono (si tocca una stanza per parlare con quell'agente),
@@ -152,16 +154,38 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
     window.addEventListener("jarvis:apri-giornata", apri);
     return () => window.removeEventListener("jarvis:apri-giornata", apri);
   }, [s2]);
+  // la prossima gara per la riga F1 (6 dic 2026): /api/f1, già in memoria se la scheda F1 l'ha letto, solo con la Home aperta
+  const [garaF1, setGaraF1] = useState(null);
+  const conF1 = s2 && haFunzione("f1") && !hiddenCards.includes("f1");
+  useEffect(() => {
+    if (!active || !conF1) return;
+    cachedFetch("/api/f1", { ttlMs: 30 * 60000 }).then((d) => setGaraF1(d?.next || null)).catch(() => {});
+  }, [active, conF1]);
   if (s2) {
-    const altre = [["abitudini", "Abitudini"], ["sport", "Sport"], ["f1", "F1"]].filter(([id]) => (id === "sport" ? !hiddenCards.includes("sport") : id === "f1" ? haFunzione("f1") && !hiddenCards.includes("f1") : true));
+    // Abitudini, Sport, F1 (6 dic 2026, rifatte su richiesta dell'utente): righe come quelle di Corpo, con l'iconcina colorata e a destra
+    // il dato che conta (abitudini fatte oggi, la prossima partita, il prossimo Gran Premio). Un tocco apre la scheda intera in un foglio.
+    const oggiK = getTodayKey();
+    const altre = [
+      { id: "abitudini", nome: "Abitudini", Icon: IconRepeat, colore: "#248a3d", info: dati.ok ? anteprimaAbitudini(dati.sum?.habitsDone || 0, dati.sum?.habitsTotal || 0) : "" },
+      !hiddenCards.includes("sport") && { id: "sport", nome: "Sport", Icon: IconTrophy, colore: "#3b6fd6", info: anteprimaPartita(extraCasa.sport?.next, oggiK) },
+      conF1 && { id: "f1", nome: "F1", Icon: IconFlag, colore: "#d70015", info: anteprimaGara(garaF1, oggiK) },
+    ].filter(Boolean);
     return (
       <section id="screen-home" className={`screen${active ? " active" : ""}`}>
         <TitoloGrande>Oggi</TitoloGrande>
         {casaPixel}
-        <HomeRiquadri dati={dati} onChangeScreen={onChangeScreen} onApriGiornata={() => setAperta("giornata")} />
-        <div className="oggi2-gruppo oggi2-altre" role="group" aria-label="Altre schede">
-          {altre.map(([id, nome]) => <button key={id} type="button" className="oggi2-voce" onClick={() => setAperta(id)}><span className="oggi2-voce-testo">{nome}</span><svg className="oggi2-freccia" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18" /></svg></button>)}
-        </div>
+        <HomeRiquadri dati={dati} onChangeScreen={onChangeScreen} onApriGiornata={() => setAperta("giornata")} sotto={(
+          <div className="corpo-righe oggi2-altre" role="list" aria-label="Altre schede">
+            {altre.map((r) => (
+              <button key={r.id} type="button" role="listitem" className="corpo-riga" onClick={() => setAperta(r.id)}>
+                <span className="corpo-riga-icona" style={{ background: r.colore }} aria-hidden="true"><r.Icon /></span>
+                <span className="corpo-riga-testo"><b>{r.nome}</b></span>
+                {r.info && <span className="oggi2-altre-info">{r.info}</span>}
+                <span className="corpo-riga-freccia" aria-hidden="true">›</span>
+              </button>
+            ))}
+          </div>
+        )} />
         {aperta && (
           <div className="home-foglio" role="dialog" aria-modal="true" aria-label={aperta === "giornata" ? "La tua giornata" : aperta} onClick={() => setAperta(null)}>
             <div className="home-foglio-corpo" onClick={(e) => e.stopPropagation()}>

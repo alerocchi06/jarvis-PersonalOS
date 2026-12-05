@@ -50,7 +50,7 @@ function LineaDelGiorno({ eventi }) {
   );
 }
 
-export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata }) {
+export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata, sotto = null }) {
   const { ok, oggi, nome, citta, eventiOggi, prossimo, daFare, ritardo, haPiano, studio, carte, sum, segnaFatto, esame, giorniAdEsame, focus, striscia, record, settimana, obiettivoKcal, acqua, aggiungiAcqua, salvaFocus, vociStudio, segnaStudio, dieta, gym, pasti, taskFatti, domaniPrimo, traguardi } = dati;
   const meteo = useWeather(citta);
   const [privato, setPrivato] = useState(false);
@@ -373,6 +373,7 @@ export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata }) {
             <Chevron />
           </button>
         </div>
+        {sotto}
         <p className="home-piede">
           <span>{nome ? `${nome} · ` : ""}{data}{ok && fase ? ` · ${NOME_FASE[fase]}` : ""}</span>
           {meteo && <span className="home-piede-meteo" aria-label={`Meteo: ${meteo.temp} gradi, ${meteo.label}, minima ${meteo.min}, massima ${meteo.max}`}><span aria-hidden="true">{meteo.icon}</span> {meteo.temp}° · {meteo.min}°/{meteo.max}°</span>}
