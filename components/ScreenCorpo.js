@@ -11,6 +11,7 @@ import CorpoRiassunto from "./CorpoRiassunto";
 import CorpoTesta from "./CorpoTesta";
 import CorpoAndamento from "./CorpoAndamento";
 import { haFunzione } from "@/lib/app";
+import TitoloGrande from "./TitoloGrande";
 
 // Corpo (nov 2026, terza versione): le linguette stanno FISSE in alto, sempre visibili anche scorrendo — Oggi | Cibo | Sonno | Peso | Palestra —
 // e un tocco cambia vista, senza pagine che si aprono sopra e senza tasto indietro (la versione a pagine chiedeva troppi tocchi). "Oggi" ha la
@@ -48,6 +49,7 @@ export default function ScreenCorpo({ active }) {
 
   return (
     <section id="screen-corpo" className={`screen${active ? " active" : ""}`}>
+      <TitoloGrande>Corpo</TitoloGrande>
       <div className="corpo-linguette" role="tablist" aria-label="Viste di Corpo">
         {viste.map((v) => (
           <button key={v.id} type="button" role="tab" id={`corpo-vista-${v.id}`} aria-selected={vista === v.id} aria-controls="corpo-pannello" className={vista === v.id ? "on" : ""} onClick={() => apri(v.id)}>{v.nome}</button>

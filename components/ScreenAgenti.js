@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { fraseAgenti } from "@/lib/agentiFrase";
 import { avvisaNonSalvato } from "@/lib/avviso";
+import TitoloGrande from "./TitoloGrande";
 
 // Chi risponde alle tue domande e cosa fa ognuno: una scheda per agente
 // (cosa fa, dove gira, quanto ha lavorato negli ultimi 30 giorni) e sotto le
@@ -49,6 +50,7 @@ export default function ScreenAgenti({ active }) {
 
   return (
     <section id="screen-agenti" className={`screen${active ? " active" : ""}`}>
+      <TitoloGrande>Agenti</TitoloGrande>
       <header className="corpo-testa">
         <h1 className="home-frase">{data ? fraseAgenti(data.agents || []) : " "}</h1>
       </header>

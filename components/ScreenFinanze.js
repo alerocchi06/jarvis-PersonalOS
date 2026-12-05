@@ -10,6 +10,7 @@ import CardBanca from "./CardBanca";
 import CardMercati from "./CardMercati";
 import { fractionDigits } from "@/lib/money";
 import { haFunzione } from "@/lib/app";
+import TitoloGrande from "./TitoloGrande";
 
 const HISTORY_ROW_LIMIT = 5;
 
@@ -285,6 +286,7 @@ export default function ScreenFinanze({ active }) {
 
   return (
     <section id="screen-finanze" className={`screen${active ? " active" : ""}`}>
+      <TitoloGrande>Soldi</TitoloGrande>
       <div className="corpo-linguette" role="tablist" aria-label="Viste di Soldi">
         {viste.map((v) => (
           <button key={v.id} type="button" role="tab" aria-selected={vista === v.id} className={vista === v.id ? "on" : ""} onClick={() => apriVista(v.id)}>{v.nome}</button>

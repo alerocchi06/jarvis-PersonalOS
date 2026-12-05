@@ -27,6 +27,7 @@ import { readHiddenCards } from "@/lib/hiddenCards";
 import { haFunzione } from "@/lib/app";
 import { useTelefono } from "@/lib/useTelefono";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
+import TitoloGrande from "./TitoloGrande";
 
 // La Home, rifatta da capo (6 nov 2026): in cima quattro riquadri grandi (impegno, task, studio, corpo),
 // al centro la casa pixel con i personaggini che vivono (si tocca una stanza per parlare con quell'agente),
@@ -123,6 +124,7 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
 
   return (
     <section id="screen-home" className={`screen${active ? " active" : ""}`}>
+      <TitoloGrande>Oggi</TitoloGrande>
       {haFunzione("miniTask") && <MiniTask />}
       <HomeRiquadri dati={dati} onChangeScreen={onChangeScreen} />
       {haFunzione("mercatiHome") && <HomeMercati active={active} onChangeScreen={onChangeScreen} />}

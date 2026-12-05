@@ -14,6 +14,7 @@ import CardDocumenti from "./CardDocumenti";
 import Ico from "./Ico";
 import { haFunzione } from "@/lib/app";
 import { avvisaNonSalvato } from "@/lib/avviso";
+import TitoloGrande from "./TitoloGrande";
 
 // Etichette libere su una nota (item 58) — stessa convenzione già usata
 // per i task (dependsOn, timeInfo in ScreenCRM.js): una riga finale nel
@@ -174,6 +175,7 @@ export default function ScreenReview({ active, onOpenPerson }) {
 
   return (
     <section id="screen-review" className={`screen${active ? " active" : ""}`}>
+      <TitoloGrande>Review</TitoloGrande>
       <header className="corpo-testa">
         <h1 className="home-frase">{memoryLoading ? " " : fraseReview(memory, getTodayKey(), week)}</h1>
       </header>

@@ -15,6 +15,7 @@ import RipassoCard from "./RipassoCard";
 import AppuntiCard from "./AppuntiCard";
 import ImportaPiano from "./ImportaPiano";
 import { suCopiaFresca } from "@/lib/universitaSalva";
+import TitoloGrande from "./TitoloGrande";
 
 // Solo-Jarvis (come i biglietti o Restoo): l'orario delle lezioni è
 // personale a chi studia, non ha senso in Profilo2. Vive in un solo campo
@@ -396,6 +397,7 @@ export default function ScreenUniversita({ active }) {
   if (erroreCarica) {
     return (
       <section id="screen-universita" className={`screen${active ? " active" : ""}`}>
+        <TitoloGrande>Università</TitoloGrande>
         <header className="corpo-testa"><h1 className="home-frase">{" "}</h1></header>
         <div className="grid">
           <div className="card c12" role="alert">
@@ -410,6 +412,7 @@ export default function ScreenUniversita({ active }) {
   if (loading || !university) {
     return (
       <section id="screen-universita" className={`screen${active ? " active" : ""}`}>
+        <TitoloGrande>Università</TitoloGrande>
         <header className="corpo-testa"><h1 className="home-frase">{" "}</h1></header>
         <div className="grid">
           <div className="card c12"><span className="dim">Carico…</span></div>
@@ -443,6 +446,7 @@ export default function ScreenUniversita({ active }) {
 
   return (
     <section id="screen-universita" className={`screen${active ? " active" : ""}`}>
+      <TitoloGrande>Università</TitoloGrande>
       <header className="corpo-testa"><h1 className="home-frase">{frase}</h1></header>
       {avvisoSalva && <div className="uni-avviso" role="alert">{avvisoSalva} <button type="button" className="ps-ghost" onClick={() => setAvvisoSalva("")}>ok</button></div>}
       {/* uni-schede, non uni-grid: quella è la griglia dell'orario, che sotto i 640 px si nasconde (e si portava via l'intera pagina) */}

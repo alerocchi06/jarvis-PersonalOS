@@ -6,6 +6,7 @@ import CardRicerche from "./CardRicerche";
 import CardCanale from "./CardCanale";
 import { haFunzione } from "@/lib/app";
 import { fraseIncarichi } from "@/lib/incarichiFrase";
+import TitoloGrande from "./TitoloGrande";
 
 // Pagina a sé, raggiunta da una voce nella colonna laterale — solo
 // desktop (vedi TopBar.js e app/page.js): su telefono "Incarichi" resta
@@ -16,6 +17,7 @@ export default function ScreenIncarichi({ active }) {
   const onStats = useCallback((s) => setStats(s), []);
   return (
     <section id="screen-incarichi" className={`screen${active ? " active" : ""}`}>
+      <TitoloGrande>Incarichi</TitoloGrande>
       <header className="corpo-testa">
         <h1 className="home-frase">{stats.pronto ? fraseIncarichi(stats) : " "}</h1>
       </header>

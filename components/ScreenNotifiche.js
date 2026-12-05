@@ -5,6 +5,7 @@ import { TIPI_NOTIFICA, schedaDi } from "@/lib/notificaTesto";
 import { getTodayKey } from "@/lib/date";
 import { cachedFetch } from "@/lib/fetchCache";
 import { avvisiAdesso, arrivatiPerGiorno } from "@/lib/avvisiAdesso";
+import TitoloGrande from "./TitoloGrande";
 
 // La pagina Notifiche, rifatta il 4 dic 2026 ("così com'è è inutile": era solo un archivio di riassunti della posta, metà dei
 // quali dicevano "nessuna email importante"). Ora due parti:
@@ -66,6 +67,7 @@ export default function ScreenNotifiche({ active, onLette, onChangeScreen }) {
 
   return (
     <section id="screen-notifiche" className={`screen${active ? " active" : ""}`}>
+      <TitoloGrande>Notifiche</TitoloGrande>
       <header className="corpo-testa">
         <h1 className="home-frase">{!dati.caricato ? " " : carte.length ? (carte.length === 1 ? "Una cosa per adesso" : `${carte.length} cose per adesso`) : "Tutto tranquillo"}</h1>
       </header>

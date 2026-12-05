@@ -20,6 +20,7 @@ import CardPrestiti from "./CardPrestiti";
 import CardPattiPersi from "./CardPattiPersi";
 import TaskPannello from "./TaskPannello";
 import TaskVistaPersone from "./TaskVistaPersone";
+import TitoloGrande from "./TitoloGrande";
 
 export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   const [tasks, setTasks] = useState([]);
@@ -741,6 +742,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
 
   return (
     <section id="screen-crm" className={`screen${active ? " active" : ""}`}>
+      <TitoloGrande>Task</TitoloGrande>
       <header className="corpo-testa">
         <h1 className="home-frase">{tasksLoaded ? frase : " "}</h1>
       </header>

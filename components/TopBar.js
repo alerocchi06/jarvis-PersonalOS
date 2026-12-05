@@ -52,6 +52,26 @@ function highlight(text, query) {
 export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
   const tabScelta = useTabScelta();
   const isMobile = useIsMobile();
+  // true quando il titolo grande della schermata attiva è uscito dallo schermo (lo guarda un IntersectionObserver)
+  const [titoloPiccolo, setTitoloPiccolo] = useState(false);
+  useEffect(() => {
+    setTitoloPiccolo(false);
+    if (!haFunzione("titoli") || isMobile !== true) return undefined;
+    if (typeof IntersectionObserver === "undefined") return undefined;
+    let osservatore = null;
+    let t = null;
+    // la schermata si monta (e si carica) un po' dopo il cambio: si riprova ogni 100 ms per 3 secondi a cercare il suo titolo
+    let tentativi = 0;
+    const cerca = () => {
+      const el = document.querySelector(`#screen-${activeScreen}.active .titolo-grande`);
+      if (!el) { if (++tentativi < 30) t = setTimeout(cerca, 100); return; }
+      const barra = document.getElementById("topbar")?.offsetHeight || 52;
+      osservatore = new IntersectionObserver(([e]) => setTitoloPiccolo(!e.isIntersecting && e.boundingClientRect.top < barra), { rootMargin: `-${barra}px 0px 0px 0px` });
+      osservatore.observe(el);
+    };
+    t = setTimeout(cerca, 50);
+    return () => { clearTimeout(t); osservatore?.disconnect(); };
+  }, [activeScreen, isMobile]);
   const [query, setQuery] = useState("");
   // Pallino sulla scheda Task: quanti sono da fare oggi o in ritardo
   // (vedi TASKS_DUE_EVENT in lib/useAutoRefresh.js).
@@ -211,6 +231,10 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
 
   // La barra del telefono: Oggi, Corpo, [terzo posto scelto dall'utente, di serie Soldi], Task, Altro (lib/tabScelta.js).
   // Chi non è nella barra si trova in Altro, e lì la scheda Altro resta accesa.
+  // Il titolo piccolo nella barra (5 dic 2026, struttura in stile Apple): sul telefono, quando il titolo grande della schermata
+  // (TitoloGrande.js) esce scorrendo, il suo nome compare al centro della barra, come la barra di navigazione di iOS.
+  const titoliGrandi = haFunzione("titoli") && isMobile === true;
+  const nomeSchermata = TUTTE_LE_SCHERMATE.find((s) => s.id === activeScreen)?.label || "";
   const terzo = SCREENS.find((s) => s.id === tabScelta) || SCREENS.find((s) => s.id === TAB_DI_SERIE);
   const barra = SCREENS.filter((s) => !s.desktopOnly).map((s) => (s.id === TAB_DI_SERIE ? terzo : s)).filter(Boolean);
   const nellAltro = ["universita", "incarichi", "agenti", "review", "settings", "news", "notifiche", TAB_DI_SERIE].filter((id) => !barra.some((s) => s.id === id));
@@ -218,6 +242,9 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
   return (
     <>
     <div id="topbar" className={`${activeScreen === "home" ? "topbar-minimal" : ""}${searchOpen ? " search-open" : ""}`}>
+      {titoliGrandi ? (
+        <div className={`brand brand-titolo${titoloPiccolo ? " visibile" : ""}`} aria-hidden="true">{nomeSchermata}</div>
+      ) : (
       <div className="brand">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 2L2 7l10 5 10-5-10-5z" />
@@ -226,6 +253,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
         </svg>
         {APP.nome}
       </div>
+      )}
       <nav id="screen-nav">
         {SCREENS.filter((s) => !s.mobileOnly && (!s.desktopOnly || isMobile === false)).map((s, i) => (
           <button

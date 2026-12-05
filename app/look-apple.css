@@ -343,3 +343,44 @@
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .day.today .dname { color: var(--accent); font-weight: 600; }
 /* gli altri giorni della settimana: senza scatola, come la striscia della settimana di Calendario */
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .day:not(.today) { background: transparent; border: 0; box-shadow: none; }
+
+/* ---------- 18. Struttura (5 dic 2026): titolo grande, frase sotto, titolo piccolo nella barra, indice di Altro ---------- */
+/* Large Title di iOS: 34 bold, a sinistra, in cima alla schermata (components/TitoloGrande.js) */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .titolo-grande {
+  margin: 4px 0 2px; font-family: var(--font-display); font-size: 34px; line-height: 41px; font-weight: 700;
+  letter-spacing: -0.02em; color: var(--text);
+}
+/* la frase di Jarvis diventa il sottotitolo: Title 3 (20 semibold), ancora ben leggibile ma sotto il titolo */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .titolo-grande ~ * .home-frase,
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .titolo-grande ~ .corpo-testa .home-frase,
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .titolo-grande ~ .home-testa .home-frase {
+  font-size: 20px; line-height: 25px; font-weight: 600; letter-spacing: -0.01em; color: var(--text-dim);
+}
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .titolo-grande + .corpo-linguette { margin-top: 10px; }
+/* il titolo piccolo al centro della barra in alto, solo quando il grande è uscito scorrendo */
+:root[data-app="jarvis"][data-look="nuovo"] #topbar .brand-titolo {
+  position: absolute; left: 50%; transform: translateX(-50%); max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--font-display); font-size: 17px; font-weight: 600; color: var(--text);
+  opacity: 0; transition: opacity 0.18s ease; pointer-events: none;
+}
+:root[data-app="jarvis"][data-look="nuovo"] #topbar .brand-titolo.visibile { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { :root[data-app="jarvis"][data-look="nuovo"] #topbar .brand-titolo { transition: none; } }
+/* Altro: i gruppi con l'intestazione piccola di iOS sopra ogni elenco */
+:root[data-app="jarvis"][data-look="nuovo"] #screen-altro .altro-gruppo { margin-top: 22px; }
+:root[data-app="jarvis"][data-look="nuovo"] #screen-altro .altro-gruppo-titolo {
+  margin: 0 0 7px 16px; font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 400;
+  text-transform: uppercase; letter-spacing: 0.02em; color: var(--text-faint);
+}
+:root[data-app="jarvis"][data-look="nuovo"] #screen-altro .altro-tab-scelta { margin-top: 10px; }
+/* colori delle iconcine per voce (non più per posizione: i gruppi cambiano) */
+:root[data-app="jarvis"][data-look="nuovo"] #screen-altro .settings-row[data-voce] .settings-row-icon { background: #8e8e93; }
+:root[data-app="jarvis"][data-look="nuovo"] #screen-altro .settings-row[data-voce="finanze"] .settings-row-icon { background: #248a3d; }
+:root[data-app="jarvis"][data-look="nuovo"] #screen-altro .settings-row[data-voce="universita"] .settings-row-icon { background: #0062cc; }
+:root[data-app="jarvis"][data-look="nuovo"] #screen-altro .settings-row[data-voce="review"] .settings-row-icon { background: #8944ab; }
+:root[data-app="jarvis"][data-look="nuovo"] #screen-altro .settings-row[data-voce="notifiche"] .settings-row-icon { background: #d70015; }
+:root[data-app="jarvis"][data-look="nuovo"] #screen-altro .settings-row[data-voce="news"] .settings-row-icon { background: #c93400; }
+:root[data-app="jarvis"][data-look="nuovo"] #screen-altro .settings-row[data-voce="incarichi"] .settings-row-icon { background: #0071a4; }
+:root[data-app="jarvis"][data-look="nuovo"] #screen-altro .settings-row[data-voce="agenti"] .settings-row-icon { background: #5e5ce6; }
+:root[data-app="jarvis"][data-look="nuovo"] #screen-altro .settings-row[data-voce="settings"] .settings-row-icon { background: #636366; }
+/* senza la scritta "Jarvis" le icone restano a destra, come i pulsanti della barra di navigazione di iOS */
+:root[data-app="jarvis"][data-look="nuovo"] #topbar:has(.brand-titolo) { justify-content: flex-end; }

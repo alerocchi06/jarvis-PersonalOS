@@ -21,6 +21,7 @@ import SettingsProfilo from "./SettingsProfilo";
 import SettingsAvvisi from "./SettingsAvvisi";
 import SettingsCollegamenti from "./SettingsCollegamenti";
 import SettingsDati from "./SettingsDati";
+import TitoloGrande from "./TitoloGrande";
 
 // Nome, ruolo, città, focus non avevano nessuna schermata dove
 // modificarli — solo il seed iniziale o una scrittura diretta poteva
@@ -750,6 +751,7 @@ export default function ScreenSettings({ active }) {
 
   return (
     <section id="screen-settings" className={`screen${active ? " active" : ""}`}>
+      <TitoloGrande>Impostazioni</TitoloGrande>
       <header className="corpo-testa">
         <h1 className="home-frase">
           {cat !== null && !searching
