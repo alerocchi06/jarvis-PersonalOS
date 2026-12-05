@@ -45,6 +45,15 @@ test("l'ordine dei riquadri: il pasto è in cima solo se c'è e non è già segn
   assert.equal(ordineRiquadri("mattina")[0], "impegno");
   assert.equal(ordineRiquadri("notte", { domani: "09:00" })[0], "chiusura");
   assert.ok(!ordineRiquadri("notte", { domani: null }).includes("domani"));
+  // senza la chiusura (nuova struttura): la sera il grande è domani, o il prossimo impegno; mai "chiusura", sempre 4, task nello slot largo
+  for (const domani of ["09:00", null]) {
+    const o = ordineRiquadri("notte", { domani, senzaChiusura: true });
+    assert.ok(!o.includes("chiusura"));
+    assert.equal(o.length, 4);
+    assert.equal(o[1], "task");
+    assert.equal(o[0], domani ? "domani" : "impegno");
+  }
+  assert.deepEqual(ordineRiquadri("mattina", { senzaChiusura: true }), ordineRiquadri("mattina"));
   for (const f of ["mattina", "pranzo", "pomeriggio", "cena", "notte", "tardi"]) {
     assert.equal(ordineRiquadri(f).length, 4, `${f}: sempre quattro riquadri`);
     for (const opz of [{}, { pasto: da }, { pasto: { ...da, fatto: true } }, { domani: "09:00" }]) assert.equal(ordineRiquadri(f, opz)[1], "task", `${f}: i task stanno nello slot largo`);

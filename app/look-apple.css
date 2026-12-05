@@ -541,3 +541,10 @@
 .task-tile-alto b { font: 800 24px var(--font-display, sans-serif); font-variant-numeric: tabular-nums; }
 .task-tile-nome { font-size: 14px; color: var(--text-dim); font-weight: 500; }
 @media (min-width: 901px) { .task-griglia { grid-template-columns: repeat(4, 1fr); } }
+
+/* ============ 23. Home come il prototipo (5 dic 2026, sera) ============
+   Con struttura2 la testata ha solo il fumetto di Jarvis (niente meteo accanto, che lo copriva), e data e meteo stanno in una riga
+   sottile sotto i riquadri. Il focus, la serie dei giorni, foto e musica della casa e "Chiudi la giornata" sono stati tolti. */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .home-testa.home-testa-sola { display: block; margin: 14px 0 18px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .home-piede { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 18px 2px 8px; font-size: 13.5px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .home-piede-meteo { white-space: nowrap; }

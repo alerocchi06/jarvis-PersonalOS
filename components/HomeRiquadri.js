@@ -92,7 +92,7 @@ export default function HomeRiquadri({ dati, onChangeScreen }) {
     : [];
   const chiusura = chiusuraDelGiorno({ taskFatti, daFare: daFare.length, abitudiniFatte: sum?.habitsDone || 0, abitudiniTotali: sum?.habitsTotal || 0, kcal: sum?.kcal || 0, obiettivoKcal, acqua });
   const domani = domaniPrimo ? { ora: soloOra(domaniPrimo.start), titolo: domaniPrimo.title } : null;
-  const ordine = ordineRiquadri(f, { pasto, domani }).map((id) => (id === "studio" && !haFunzione("universita") ? "incarichi" : id)).filter((id) => id !== "incarichi" || haFunzione("incarichi"));
+  const ordine = ordineRiquadri(f, { pasto, domani, senzaChiusura: haFunzione("struttura2") }).map((id) => (id === "studio" && !haFunzione("universita") ? "incarichi" : id)).filter((id) => id !== "incarichi" || haFunzione("incarichi"));
   // senza un piano di studio ma con l'orario compilato, lo Studio dice la lezione di oggi (in corso, prossima, finite)
   const lez = ok && oggi && dati.uni?.schedule?.length ? lezioneDelGiorno({ schedule: dati.uni.schedule, giorno: (new Date(`${oggi}T12:00:00`).getDay() + 6) % 7, ora: new Date().toTimeString().slice(0, 5) }) : null;
   const base = ok ? fraseDelGiorno({ eventi: eventiOggi, task: daFare.length, ritardo, studio, carte, pioggia: meteo?.rainHour || null, oraImpegno: (e) => soloOra(e.start) }) : "";
@@ -287,14 +287,39 @@ export default function HomeRiquadri({ dati, onChangeScreen }) {
     ),
   };
 
+  // nuova struttura (5 dic 2026, scelta dell'utente sul telefono): in cima solo il fumetto di Jarvis, come nel prototipo.
+  // Via il focus e la serie dei giorni; data e meteo scendono in una riga sottile sotto i riquadri.
+  if (haFunzione("struttura2")) {
+    return (
+      <>
+        <header className="home-testa home-testa-sola">
+          <div className="jv-dice"><FacciaJarvis /><h1 className="home-frase jv-fumetto">{ok ? frase : "\u00a0"}</h1></div>
+        </header>
+        {giro.length >= 2 && (
+          <section className="giro" aria-label="Il giro di stamattina">
+            <h2 className="giro-titolo">Stamattina</h2>
+            <ul className="giro-lista">
+              {giro.map((r) => <li key={r.chiave}><span aria-hidden="true">{r.icona}</span><span>{r.testo}</span></li>)}
+            </ul>
+            <button type="button" className="giro-ok" onClick={chiudiGiro}>Ho visto</button>
+          </section>
+        )}
+        <div className="rq-griglia" data-fase={f}>
+          {ordine.map((id, i) => tessere[id]?.(POSTO[i]))}
+        </div>
+        <p className="home-piede">
+          <span>{nome ? `${nome} · ` : ""}{data}{ok && fase ? ` · ${NOME_FASE[fase]}` : ""}</span>
+          {meteo && <span className="home-piede-meteo" aria-label={`Meteo: ${meteo.temp} gradi, ${meteo.label}, minima ${meteo.min}, massima ${meteo.max}`}><span aria-hidden="true">{meteo.icon}</span> {meteo.temp}° · {meteo.min}°/{meteo.max}°</span>}
+        </p>
+      </>
+    );
+  }
+
   return (
     <>
       <header className="home-testa">
         <div className="home-testa-testo">
-          {haFunzione("struttura2") ? (
-            // nuova struttura (5 dic 2026): la frase la dice Jarvis, in un fumetto accanto alla sua faccina
-            <div className="jv-dice"><FacciaJarvis /><h1 className="home-frase jv-fumetto">{ok ? frase : " "}</h1></div>
-          ) : <h1 className="home-frase">{ok ? frase : " "}</h1>}
+          <h1 className="home-frase">{ok ? frase : " "}</h1>
           <p className="home-sub">{nome ? `${nome} · ` : ""}{data}{ok && fase ? ` · ${NOME_FASE[fase]}` : ""}</p>
           {ok && (
             <div className="home-riga">

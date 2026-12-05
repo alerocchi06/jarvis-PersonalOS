@@ -127,7 +127,8 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
           <div className="jm-stage casa home-casa-scena">
             <CasaPixel paused={!active} agentState={festa} onPick={apriConAgente} badges={badge} azioniLuoghi={{ cucina: { label: "Apri il Cibo", onClick: apriCibo } }} vita={vita} canvasRefEsterno={casaCanvas} />
           </div>
-          <div className="home-casa-piede">
+          {/* nuova struttura: niente nota, foto e musica sotto la casa (tolte dall'utente il 5 dic 2026) */}
+          {!haFunzione("struttura2") && <div className="home-casa-piede">
             <p className="home-casa-nota">
               La tua casa: tocca una stanza per parlare con chi ci lavora, o la cucina per il Cibo.
               {vita?.raro && <> Oggi in giardino c&apos;è {vita.raro.nome}!</>}
@@ -137,7 +138,7 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
               <button type="button" className="home-casa-tasto" onClick={fotoCasa} aria-label="Foto della casa">📷</button>
               <button type="button" className={`home-casa-tasto${suona ? " on" : ""}`} onClick={musicaSiNo} aria-pressed={suona} aria-label={suona ? "Spegni la musica" : "Accendi la musica a 8 bit"}>{suona ? "🔊" : "🎵"}</button>
             </div>
-          </div>
+          </div>}
         </div>
   );
 
