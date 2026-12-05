@@ -14,7 +14,8 @@ export const maxDuration = 60;
 // "Ehi Siri, Jarvis" (5 dic 2026, lib/siri.js). La chiama il Comando rapido dell'iPhone (Siri, Tasto Azione, AirPods, Apple Watch,
 // menu Condividi) e risponde in TESTO SEMPLICE: il comando fa "Ottieni contenuto URL" e poi "Pronuncia testo", niente da scegliere.
 //   POST /api/siri   Authorization: Bearer <SIRI_TOKEN>
-//   corpo JSON {"testo": "...", "modo": "domanda"|"cattura"} oppure modulo con il campo "testo" e/o il file "immagine" (screenshot)
+//   corpo JSON {"testo": "...", "modo": "domanda"|"cattura"}; per uno screenshot l'immagine come corpo intero (Content-Type image/…)
+//   oppure un modulo con il file "immagine"
 // Chiave sua (SIRI_TOKEN), non quella di Raycast (x-api-secret): questa può anche LEGGERE i tuoi dati per rispondere, quindi vive
 // separata e si può cambiare da sola. Senza SIRI_TOKEN resta chiusa (come /api/mcp). Il proxy la lascia passare senza cookie.
 // Freno: al massimo LIMITE richieste ogni 15 minuti (nessuno parla a Siri 60 volte in un quarto d'ora).
@@ -35,13 +36,21 @@ function autorizzato(request) {
 
 async function leggiRichiesta(request) {
   const tipo = request.headers.get("content-type") || "";
+  // l'immagine come corpo intero (Comando rapido con corpo «File»: il modo più semplice e sicuro di mandarla)
+  if (tipo.startsWith("image/")) {
+    const dati = await request.arrayBuffer();
+    const file = dati.byteLength ? new Blob([dati], { type: tipo.split(";")[0].trim() }) : null;
+    return { testo: "", modo: "", file, campi: `${tipo.split(";")[0]} [${dati.byteLength}B]` };
+  }
   if (tipo.includes("multipart/form-data") || tipo.includes("application/x-www-form-urlencoded")) {
     const f = await request.formData();
-    const file = f.get("immagine");
-    return { testo: String(f.get("testo") || ""), modo: String(f.get("modo") || ""), file: file && typeof file === "object" && file.size ? file : null };
+    // il primo file del modulo, qualunque sia il nome del campo (di solito "immagine")
+    const file = [f.get("immagine"), ...f.values()].find((v) => v && typeof v === "object" && v.size > 0) || null;
+    const campi = [...f.entries()].map(([k, v]) => `${k}:${typeof v === "object" ? `file ${v.type || "?"} ${v.size}B` : `testo ${String(v).length}`}`).join(", ");
+    return { testo: String(f.get("testo") || ""), modo: String(f.get("modo") || ""), file, campi: `${tipo.split(";")[0]} [${campi}]` };
   }
   const body = await request.json().catch(() => null);
-  return { testo: typeof body?.testo === "string" ? body.testo : "", modo: typeof body?.modo === "string" ? body.modo : "", file: null };
+  return { testo: typeof body?.testo === "string" ? body.testo : "", modo: typeof body?.modo === "string" ? body.modo : "", file: null, campi: `${tipo.split(";")[0]} [${body && typeof body === "object" ? Object.keys(body).join(", ") : "vuoto"}]` };
 }
 
 async function rispondi(domanda) {
@@ -83,7 +92,11 @@ export async function POST(request) {
       for (const frase of letto.frasi) conferme.push(await cattura(frase));
       return parla(conferme.join(" "));
     }
-    if (!testo) return parla("Non ho sentito niente, riprova.", 400);
+    if (!testo) {
+      // solo la forma della richiesta (nomi dei campi, tipi, grandezze), mai il contenuto: serve a capire un Comando rapido rotto
+      console.warn("siri: richiesta senza testo né immagine:", richiesta.campi);
+      return parla("Non ho sentito niente, riprova.", 400);
+    }
     const domanda = richiesta.modo === "domanda" || (richiesta.modo !== "cattura" && sembraDomandaParlata(testo));
     return parla(domanda ? await rispondi(testo) : await cattura(testo));
   } catch (error) {

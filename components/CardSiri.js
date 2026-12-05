@@ -41,8 +41,8 @@ export default function CardSiri() {
         <summary>Comando «Manda a {APP.nome}» (gli screenshot)</summary>
         <ol>
           <li>Nuovo comando; nei dettagli accendi «Mostra nel menu Condividi», solo Immagini.</li>
-          <li>Aggiungi «Converti immagine» in JPEG e «Ridimensiona immagine» a 1600 di larghezza.</li>
-          <li>Aggiungi «Ottieni contenuto dell&apos;URL»: stesso indirizzo e stessa intestazione; corpo «Modulo» con un campo File chiamato <code>immagine</code> = l&apos;immagine ridimensionata.</li>
+          <li>Aggiungi «Converti immagine» in JPEG (vale anche per le foto).</li>
+          <li>Aggiungi «Ottieni contenuto dell&apos;URL»: stesso indirizzo e stessa intestazione; corpo «File» = l&apos;immagine convertita.</li>
           <li>Aggiungi «Mostra notifica» con il contenuto dell&apos;URL.</li>
         </ol>
       </details>
