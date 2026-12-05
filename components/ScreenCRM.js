@@ -17,6 +17,7 @@ import { avvisaNonSalvato } from "@/lib/avviso";
 import RimandaScelta from "./RimandaScelta";
 import CardListeCondivise from "./CardListeCondivise";
 import CardPrestiti from "./CardPrestiti";
+import CardPattiPersi from "./CardPattiPersi";
 import TaskPannello from "./TaskPannello";
 import TaskVistaPersone from "./TaskVistaPersone";
 
@@ -755,6 +756,8 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
           <button type="button" onClick={undoDelete}>Annulla</button>
         </div>
       )}
+      {/* patti con te stesso persi (dic 2026, components/CardPattiPersi.js): compare solo se ce n'è uno */}
+      <CardPattiPersi tasks={tasks} setTasks={setTasks} />
       <div className="crm-toolbar">
         <div className="view-switch">
           <button className={view === "kanban" ? "active" : ""} onClick={(e) => { setView("kanban"); scrollTabIntoView(e.currentTarget); }}>Urgenza</button>

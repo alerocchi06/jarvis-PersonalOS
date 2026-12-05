@@ -1,6 +1,7 @@
 "use client";
 
 import { FocusMinutes } from "./crmParts";
+import PattoTask from "./PattoTask";
 import { FASCE, PERIODI, checklistItems, dependsOnFrom, fmtClock, noteWithDependsOn, noteWithTimeInfo, timeInfoFrom } from "@/lib/crmHelpers";
 
 // Il pannello di dettaglio di un task (titolo, nota con i passi, fascia, persona, progetto, dipendenze, tempo, etichette). Solo la parte che si vede: stato e azioni restano in components/ScreenCRM.js e arrivano come props
@@ -129,6 +130,8 @@ export default function TaskPannello({ applyTagSuggestion, appointmentDate, appo
           {!form.completedAt && (
             <button type="button" className="crm-rimanda-btn" onClick={() => setRimanda(form)}>⏩ Rimanda a un giorno…</button>
           )}
+          {/* Patto con te stesso (dic 2026, components/PattoTask.js): serve un giorno */}
+          <PattoTask form={form} saveForm={saveForm} setForm={setForm} />
 
           <div className="crm-field-group">
             <div className="crm-field">

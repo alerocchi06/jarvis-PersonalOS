@@ -116,3 +116,11 @@ test("sceglie il servizio dalla chiave presente e rispetta le preferenze", () =>
   assert.equal(freeLlmConfig({ GROQ_API_KEY: "a", FREE_LLM_MODEL: "x/y" }).model, "x/y");
   assert.equal(freeLlmConfig({ GROQ_API_KEY: "a", FREE_LLM_PROVIDER: "boh" }).provider, "groq");
 });
+
+test("scatola nera e Go/No-Go vanno al Generale (Claude), senza rubare le domande normali (5 dic 2026)", () => {
+  for (const q of ["cos'è andato storto questa settimana?", "perché sono così indietro con lo studio?", "dovrei uscire stasera?", "posso comprare le cuffie?", "vale la pena andare alla festa sabato?"]) {
+    assert.equal(routeQuestion(q), "generale", q);
+  }
+  assert.equal(routeQuestion("Che task ho da fare oggi?"), "pianificatore");
+  assert.equal(routeQuestion("Quando sono libero questa settimana?"), "pianificatore");
+});
