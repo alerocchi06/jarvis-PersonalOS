@@ -20,6 +20,10 @@ const contesto = iC >= 0 ? args.splice(iC, 2)[1] : "";
 // --valuta: il turno contiene le proposte di tutti; ognuno dà i voti e sceglie.
 const grande = args.includes("--grande"); if (grande) args.splice(args.indexOf("--grande"), 1);
 const valuta = args.includes("--valuta"); if (valuta) args.splice(args.indexOf("--valuta"), 1);
+// --immagini a.jpg,b.jpg: foto delle schermate (SOLO dell'ambiente di prova con i dati finti, FOTO=1 npm run qualita).
+// Gemini le vede tutte; Groq le vede con il suo modello per le immagini (al massimo 3, il tetto di Qwen), altrimenti solo il testo.
+const iI = args.indexOf("--immagini");
+const immagini = iI >= 0 ? args.splice(iI, 2)[1].split(",").map((x) => x.trim()).filter(Boolean).map((p) => ({ nome: p.split("/").pop(), dati: readFileSync(p).toString("base64"), tipo: p.endsWith(".png") ? "image/png" : "image/jpeg" })) : [];
 const iF = args.indexOf("--file");
 const file = iF >= 0 ? args.splice(iF, 2)[1].split(",").map((x) => x.trim()).filter(Boolean) : [];
 const PUBBLICA = `${process.env.HOME}/Developer/jarvis-public/`;
@@ -44,12 +48,15 @@ const MODO_GRANDE = `Pensa a fondo, con calma. Proponi 3 cambiamenti GRANDI per 
 un'app nativa, farlo parlare con Siri o col Mac, sincronizzarlo con altri servizi), non ritocchi. Per ognuno, in italiano semplice:
 titolo; cosa cambia per l'utente nella vita vera; come si fa tecnicamente (pezzi, servizi, API, gratis o a pagamento); quanto lavoro;
 cosa deve fare l'utente di persona (account, soldi, permessi); rischi; i primi 3 passi. Ordina dal più utile. Rispetta le regole sopra.`;
+// --libero: nessuna forma imposta, segue la richiesta del turno (per esempio "studiate le foto e proponete il ridisegno")
+const libero = args.includes("--libero"); if (libero) args.splice(args.indexOf("--libero"), 1);
+const MODO_LIBERO = `Rispondi in italiano, in modo approfondito, preciso e concreto, seguendo esattamente la richiesta del turno. Niente introduzioni.`;
 const MODO_VALUTA = `Ti vengono date le proposte di tutti (Claude, Gemini, Groq). Valutale tutte, comprese le tue, in italiano semplice:
 per ognuna un voto da 1 a 10 su utilità vera, fattibilità e costo, e una riga sul perché (segnala se viola una regola o se è già fatta).
 Poi scegli le 3 da costruire per prime, in ordine, e quella da scartare. Sii severo e onesto.`;
 const istruzioni = (chi, altro) => `Sei ${chi} e partecipi a un brainstorming con Claude (che sviluppa Jarvis) e ${altro}.
 ${JARVIS}
-${valuta ? MODO_VALUTA : grande ? MODO_GRANDE : MODO_BREVE}`;
+${valuta ? MODO_VALUTA : grande ? MODO_GRANDE : libero ? MODO_LIBERO : MODO_BREVE}`;
 
 const testo = (max) => `${contesto ? `Nei turni precedenti:\n${contesto}\n\n` : ""}Turno di adesso: ${domanda}${allegati.length ? `\n\nIl codice (cita file e funzione quando proponi qualcosa):\n${codice(max)}` : ""}`;
 
@@ -63,7 +70,7 @@ async function gemini() {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
         method: "POST",
         headers: { "x-goog-api-key": env.GEMINI_API_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: istruzioni("Gemini", "Groq") }] }, contents: [{ role: "user", parts: [{ text: testo(400000) }] }], generationConfig: { maxOutputTokens: 16000, temperature: 0.8 } }),   // ampio: i modelli 3.x "pensano" prima di rispondere e consumano token
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: istruzioni("Gemini", "Groq") }] }, contents: [{ role: "user", parts: [...immagini.flatMap((i) => [{ text: `Foto: ${i.nome}` }, { inlineData: { mimeType: i.tipo, data: i.dati } }]), { text: testo(400000) }] }], generationConfig: { maxOutputTokens: 16000, temperature: 0.8 } }),   // ampio: i modelli 3.x "pensano" prima di rispondere e consumano token
         signal: AbortSignal.timeout(90000),
       });
       const d = await r.json();
@@ -78,12 +85,16 @@ async function gemini() {
 // Groq: la stessa chiave e lo stesso modello che usa Jarvis per l'AI gratuita (lib/agents.js)
 async function groq() {
   if (!env.GROQ_API_KEY) return { chi: "Groq", errore: "manca GROQ_API_KEY" };
-  const m = env.FREE_LLM_MODEL || "openai/gpt-oss-120b";
+  const conFoto = immagini.length > 0;
+  const m = conFoto ? (env.GROQ_VISION_MODEL || "qwen/qwen3.8-27b") : (env.FREE_LLM_MODEL || "openai/gpt-oss-120b");
+  const contenuto = conFoto
+    ? [{ type: "text", text: testo(9000) }, ...immagini.slice(0, 3).map((i) => ({ type: "image_url", image_url: { url: `data:${i.tipo};base64,${i.dati}` } }))]
+    : testo(9000);
   try {
     const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: m, max_tokens: grande || valuta ? 6000 : 2000, temperature: 0.8, messages: [{ role: "system", content: istruzioni("Groq", "Gemini") }, { role: "user", content: testo(9000) }] }),
+      body: JSON.stringify({ model: m, max_tokens: grande || valuta || libero ? 6000 : 2000, temperature: 0.8, messages: [{ role: "system", content: istruzioni("Groq", "Gemini") }, { role: "user", content: contenuto }] }),
       signal: AbortSignal.timeout(90000),
     });
     const d = await r.json();

@@ -76,10 +76,12 @@ function misura(telefono) {
   return out;
 }
 
-mkdirSync(new URL("../e2e-risultati/", import.meta.url), { recursive: true });
+mkdirSync(new URL("../e2e-risultati/foto/", import.meta.url), { recursive: true });
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
 const risultati = [];
-for (const m of MISURE) {
+// SOLO=telefono,tel-chiaro: solo alcune misure (più veloce mentre si lavora su una cosa)
+const scelte = process.env.SOLO ? MISURE.filter((m) => process.env.SOLO.split(",").includes(m.nome)) : MISURE;
+for (const m of scelte) {
   const ctx = await browser.newContext({ viewport: { width: m.width, height: m.height }, isMobile: m.mobile, hasTouch: m.mobile, storageState: { cookies: [{ name: "jarvis_session", value: cookie, domain: new URL(BASE).hostname, path: "/", httpOnly: true, secure: false, sameSite: "Lax", expires: -1 }], origins: [] } });
   await ctx.addInitScript((tema) => { try { localStorage.setItem("jarvis:theme", tema); } catch {} }, m.tema);
   for (const s of SCHERMATE) {
@@ -90,6 +92,8 @@ for (const m of MISURE) {
     await p.waitForTimeout(6000);   // i dati arrivano in più tempi
     const r = await p.evaluate(misura, m.mobile).catch((e) => ({ errore: e.message }));
     risultati.push({ misura: m.nome, schermata: s, errori, ...r });
+    // FOTO=1: una foto di ogni schermata (dati finti dell'utente prova), per guardare il disegno o darlo a Gemini (brainstorm --immagini)
+    if (process.env.FOTO) await p.screenshot({ path: `e2e-risultati/foto/${m.nome}-${s}.jpg`, type: "jpeg", quality: 70, fullPage: true }).catch(() => {});
     console.log(`${m.nome.padEnd(8)} ${s.padEnd(11)} sbordo ${String(r.sborda ?? "?").padStart(3)} · piccoli ${String(r.piccoli?.length ?? "?").padStart(2)} · illeggibili ${String(r.illeggibili?.length ?? "?").padStart(2)} · senza nome ${String(r.senzaNome?.length ?? "?").padStart(2)} · errori ${errori.length}`);
     await p.close();
   }

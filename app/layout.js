@@ -43,7 +43,8 @@ import "./look-incarichi-ritocco.css"; // restyling a reparti: Incarichi
 import "./look-review-ritocco.css";    // restyling a reparti: Review
 import "./look-settings-ritocco.css";  // restyling a reparti: Impostazioni
 import "./look-minori-ritocco.css";    // restyling a reparti: News, Notifiche, Agenti, Altro
-import "./look-rifiniture.css";   // per ultimo: le rifiniture vincono
+import "./look-rifiniture.css";   // le rifiniture
+import "./look-apple.css";   // per ultimo: Jarvis come un'app nativa Apple (solo Jarvis, Profilo2 e Profilo3 no)
 // Misure vere dalle aperture sul telefono (Web Vitals: LCP, INP, CLS), nel pannello Vercel → Speed Insights. Fase 3.
 import { SpeedInsights } from "@vercel/speed-insights/next";
 

@@ -1,0 +1,345 @@
+/* ==========================================================================
+   Aspetto "Apple" (5 dic 2026) — Jarvis come un'app nativa di iOS 26 e macOS.
+
+   Deciso dopo un giro con Gemini e Groq sulle foto di tutte le schermate (e2e-risultati/foto) e sulla guida Apple (HIG):
+   - carattere di sistema (SF Pro sui dispositivi Apple), scala dei testi di iOS (Body 17, Title 1 28, Large Title 34);
+   - colori di sistema di iOS: sfondo raggruppato #F2F2F7 / #000000, celle #FFFFFF / #1C1C1E, separatori #C6C6C8 / #38383A;
+     i grigi "secondari" sono quelli ad alto contrasto di Apple perché la regola di casa è 4,5:1 (quelli normali fanno 3,4:1);
+   - l'accento resta il vermiglio di Jarvis (lo stesso dei personaggini della casa pixel): le app Apple hanno un colore proprio
+     (Fitness, Salute, Podcast). Su bianco 5,6:1, su #1C1C1E 6,3:1;
+   - niente ombre sulle schede: si staccano per colore, come gli elenchi raggruppati di iOS;
+   - vetro (sfocatura) SOLO sulle barre che galleggiano sopra il contenuto (barra in alto, barra delle schede, barra di cattura),
+     mai sul contenuto; senza trasparenza se il sistema chiede "Riduci trasparenza";
+   - interruttori come iOS (51×31, verde di sistema), controlli segmentati grigi con il cursore che scorre, campi di ricerca grigi.
+   Vale SOLO per Jarvis (:root[data-app="jarvis"]): Profilo2 e Profilo3 hanno un aspetto loro e non si toccano.
+   Caricato per ultimo in app/layout.js: vince sui file di prima senza doverli cambiare.
+   ========================================================================== */
+
+/* ---------- 1. Colori, caratteri, raggi (scuro di serie, chiaro sotto) ---------- */
+:root[data-app="jarvis"][data-look="nuovo"] {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", system-ui, "Instrument Sans", "Segoe UI", Roboto, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro", system-ui, "Instrument Sans", "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-sans);
+
+  --bg: #000000;
+  --bg-card: #1c1c1e;
+  --bg-card-hover: #2c2c2e;
+  --bg-sunken: #2c2c2e;
+  --bg-sunken-2: #1c1c1e;
+  --bg-translucent: rgba(28, 28, 30, 0.72);
+  --bg-translucent-strong: rgba(28, 28, 30, 0.86);
+  --border: #38383a;
+  --border-strong: #48484a;
+  --text: #ffffff;
+  --text-dim: #aeaeb2;      /* 8,5:1 su #1C1C1E, 6,9:1 su #2C2C2E */
+  --text-faint: #a1a1a6;    /* 7:1 su #1C1C1E, 5,7:1 su #2C2C2E, 4,7:1 su #3A3A3C */
+  --accent: #ff7a4d;
+  --accent-dim: rgba(255, 122, 77, 0.16);
+  --accent-text: #ffa98a;
+  --ink: #000000;
+  --green: #30d158;
+  --red: #ff6961;
+  --orange: #ff9f0a;
+  --teal: #40c8e0;
+  --purple: #bf5af2;
+  --pink: #ff6482;
+  --radius: 22px;
+  --radius-sm: 12px;
+
+  /* nomi di iOS, per i pezzi nuovi */
+  --ios-fill: rgba(118, 118, 128, 0.24);          /* tertiarySystemFill: campi, tracce dei controlli */
+  --ios-fill-2: rgba(118, 118, 128, 0.32);
+  --ios-thumb: #636366;                           /* cursore del controllo segmentato */
+  --ios-switch-on: #30d158;
+  --ios-badge: #d70015;                           /* rosso dei pallini: bianco sopra 5,9:1 */
+  --ios-bar: rgba(22, 22, 24, 0.72);              /* vetro delle barre */
+  --ios-bar-line: rgba(255, 255, 255, 0.10);
+  --ios-tab-off: #98989d;
+
+  color-scheme: dark;
+}
+
+:root[data-app="jarvis"][data-look="nuovo"][data-theme="light"] {
+  --bg: #f2f2f7;
+  --bg-card: #ffffff;
+  --bg-card-hover: #e5e5ea;
+  --bg-sunken: #f2f2f7;
+  --bg-sunken-2: #e5e5ea;
+  --bg-translucent: rgba(249, 249, 249, 0.72);
+  --bg-translucent-strong: rgba(249, 249, 249, 0.86);
+  --border: #c6c6c8;
+  --border-strong: #aeaeb2;
+  --text: #000000;
+  --text-dim: #3a3a3c;      /* 11:1 su bianco */
+  --text-faint: #5c5c61;    /* 6,6:1 su bianco, 5,9:1 su #F2F2F7, 5,1:1 su #E5E5EA */
+  --accent: #c4421a;        /* 5,6:1 su bianco */
+  --accent-dim: rgba(196, 66, 26, 0.10);
+  --accent-text: #9a3010;
+  --ink: #ffffff;
+  --green: #1a7431;        /* il verde ad alto contrasto: 5,6:1 su bianco, 4,9:1 sui fondi tinti */
+  --red: #c00018;          /* 6,5:1 su bianco, 5:1 sui fondi tinti (conflitti) */
+  --orange: #c93400;
+  --teal: #0071a4;
+  --purple: #8944ab;
+  --pink: #d30f45;
+
+  --ios-fill: rgba(118, 118, 128, 0.12);
+  --ios-fill-2: rgba(118, 118, 128, 0.20);
+  --ios-thumb: #ffffff;
+  --ios-switch-on: #34c759;
+  --ios-badge: #d70015;
+  --ios-bar: rgba(249, 249, 249, 0.74);
+  --ios-bar-line: rgba(0, 0, 0, 0.12);
+  --ios-tab-off: #6c6c70;
+
+  color-scheme: light;
+}
+
+/* ---------- 2. Base: carattere di sistema, fondo piatto (niente aloni) ---------- */
+:root[data-app="jarvis"][data-look="nuovo"],
+:root[data-app="jarvis"][data-look="nuovo"] body,
+:root[data-app="jarvis"][data-look="nuovo"] body.bg-home {
+  background: var(--bg);
+}
+:root[data-app="jarvis"][data-look="nuovo"] body {
+  font-family: var(--font-sans);
+  letter-spacing: normal;          /* SF ha la sua spaziatura ottica: non va forzata */
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+:root[data-app="jarvis"][data-look="nuovo"] :is(h1, h2, h3, h4, .card-title, .screen-header h2, .home-frase) {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* ---------- 3. Titoli: la gerarchia di iOS ---------- */
+/* La frase in cima a ogni schermata = Title 1 (28 bold). */
+:root[data-app="jarvis"][data-look="nuovo"] :is(.screen-header h2, .home-frase) {
+  font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.015em;
+}
+/* titolo di una scheda = Headline (17 semibold), senza maiuscolo forzato */
+:root[data-app="jarvis"][data-look="nuovo"] .card-title {
+  font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; text-transform: none;
+}
+:root[data-app="jarvis"][data-look="nuovo"] .card-title svg { color: var(--accent); }
+
+/* ---------- 4. Schede = gruppi di iOS: piatte, senza bordo né ombra ---------- */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .card {
+  background: var(--bg-card);
+  border: 0;
+  box-shadow: none;
+  border-radius: var(--radius);
+}
+:root[data-app="jarvis"][data-look="nuovo"] .card:hover { box-shadow: none; }
+/* i riquadri della Home e di Corpo/Soldi: la stessa superficie, niente bordo né ombra */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .rq { border: 0; box-shadow: none; border-radius: var(--radius); }
+:root[data-app="jarvis"][data-look="nuovo"] { --r-lg: 22px; --r-xl: 22px; }
+/* le etichette-collegamento dei riquadri: con SF la riga è più bassa, l'area di tocco resta ≥ 40 px */
+:root[data-app="jarvis"][data-look="nuovo"] .rq-et-link { min-height: 40px; display: inline-flex; align-items: center; }
+
+/* ---------- 5. Barra in alto: vetro ---------- */
+:root[data-app="jarvis"][data-look="nuovo"] #topbar {
+  background: var(--ios-bar);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  border: 0;
+  border-bottom: 0.5px solid var(--ios-bar-line);
+  box-shadow: none;
+}
+:root[data-app="jarvis"][data-look="nuovo"] #topbar .brand { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; }
+:root[data-app="jarvis"][data-look="nuovo"] #topbar :is(.search-toggle-btn, .privacy-toggle-btn, .settings-btn, .logout-btn) {
+  color: var(--accent);
+  border-radius: 999px;
+}
+
+/* ---------- 6. Barra delle schede: vetro, come iOS ---------- */
+:root[data-app="jarvis"][data-look="nuovo"] .app-tabbar {
+  background: var(--ios-bar);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  border: 0;
+  border-top: 0.5px solid var(--ios-bar-line);
+  box-shadow: none;
+}
+:root[data-app="jarvis"][data-look="nuovo"] .app-tabbar button { color: var(--ios-tab-off); font-weight: 500; }
+:root[data-app="jarvis"][data-look="nuovo"] .app-tabbar button.active { color: var(--accent); background: transparent; }
+:root[data-app="jarvis"][data-look="nuovo"] .app-tabbar button svg { stroke-width: 1.9; }
+
+/* ---------- 7. Barra di cattura: la "barra accessoria" galleggiante, vetro ---------- */
+:root[data-app="jarvis"][data-look="nuovo"] #capture-bar {
+  background: var(--ios-bar);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  border: 0.5px solid var(--ios-bar-line);
+  box-shadow: 0 8px 28px -12px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- 8. Controlli segmentati: traccia grigia, cursore che scorre ---------- */
+:root[data-app="jarvis"][data-look="nuovo"] .ios-segmented { background: var(--ios-fill); border: 0; border-radius: 9px; padding: 2px; }
+:root[data-app="jarvis"][data-look="nuovo"] .ios-segmented-thumb { background: var(--ios-thumb); border-radius: 7px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04); }
+:root[data-app="jarvis"][data-look="nuovo"] .ios-segmented button { color: var(--text); font-weight: 500; }
+:root[data-app="jarvis"][data-look="nuovo"] .view-switch { background: var(--ios-fill); border: 0; border-radius: 9px; padding: 2px; }
+:root[data-app="jarvis"][data-look="nuovo"] .view-switch button { color: var(--text); border-radius: 7px; font-weight: 500; }
+:root[data-app="jarvis"][data-look="nuovo"] .view-switch button.active { background: var(--ios-thumb); color: var(--text); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04); }
+
+/* Le linguette di Corpo e Soldi: da pillole arancioni staccate a UN controllo segmentato */
+:root[data-app="jarvis"][data-look="nuovo"] .corpo-linguette {
+  gap: 2px; padding: 2px; margin: 8px 0 14px; border-radius: 11px;
+  background: var(--ios-fill);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
+}
+:root[data-app="jarvis"][data-look="nuovo"] .corpo-linguette button {
+  flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 6px;
+  border: 0; border-radius: 9px; background: transparent;
+  color: var(--text); font-size: 14px; font-weight: 500;
+}
+:root[data-app="jarvis"][data-look="nuovo"] .corpo-linguette button.on {
+  background: var(--ios-thumb); color: var(--text); font-weight: 600;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+}
+
+/* ---------- 9. Interruttori come iOS ---------- */
+:root[data-app="jarvis"][data-look="nuovo"] .settings-toggle input[type="checkbox"] {
+  width: 51px; height: 31px; border-radius: 999px; background: var(--ios-fill-2); border: 0;
+}
+:root[data-app="jarvis"][data-look="nuovo"] .settings-toggle input[type="checkbox"]::before {
+  width: 27px; height: 27px; top: 2px; left: 2px; background: #ffffff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 3px 1px rgba(0, 0, 0, 0.06);
+}
+:root[data-app="jarvis"][data-look="nuovo"] .settings-toggle input[type="checkbox"]:checked { background: var(--ios-switch-on); }
+:root[data-app="jarvis"][data-look="nuovo"] .settings-toggle input[type="checkbox"]:checked::before { transform: translateX(20px); }
+
+/* ---------- 10. Campi: grigi, senza bordo (come i campi di ricerca di iOS) ---------- */
+:root[data-app="jarvis"][data-look="nuovo"] :is(.settings-search, .settings-field input, .settings-link-input) {
+  background-color: var(--ios-fill); border: 0; border-radius: 10px; color: var(--text);
+}
+:root[data-app="jarvis"][data-look="nuovo"] :is(.settings-search, .settings-field input, .settings-link-input)::placeholder { color: var(--text-faint); opacity: 1; }
+:root[data-app="jarvis"][data-look="nuovo"] .settings-search {
+  padding-left: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 12px 50%;
+}
+
+/* ---------- 11. Pulsanti: capsule (iOS 26), pieno = accento, secondario = grigio con testo d'accento ---------- */
+:root[data-app="jarvis"][data-look="nuovo"] .settings-form-actions button {
+  background: var(--accent); color: var(--ink); border: 0; border-radius: 999px; font-weight: 600;
+}
+:root[data-app="jarvis"][data-look="nuovo"] :is(.settings-backup-btn, .refresh-btn) {
+  background: var(--ios-fill); color: var(--accent); border: 0; border-radius: 999px; font-weight: 600;
+}
+
+/* ---------- 12. Impostazioni: elenco raggruppato con l'iconcina colorata, come le Impostazioni di iOS ---------- */
+:root[data-app="jarvis"][data-look="nuovo"] :is(#screen-settings, #screen-altro) .settings-rows {
+  display: flex; flex-direction: column; gap: 0;
+  background: var(--bg-card); border-radius: var(--radius); overflow: hidden;
+}
+:root[data-app="jarvis"][data-look="nuovo"] :is(#screen-settings, #screen-altro) .settings-row {
+  flex-direction: row; align-items: center; gap: 14px;
+  min-height: 60px; padding: 10px 16px; margin: 0;
+  border: 0; border-radius: 0; background: transparent; position: relative;
+}
+:root[data-app="jarvis"][data-look="nuovo"] :is(#screen-settings, #screen-altro) .settings-row + .settings-row::before {
+  content: ""; position: absolute; top: 0; right: 0; left: 60px; height: 0.5px; background: var(--border);
+}
+:root[data-app="jarvis"][data-look="nuovo"] :is(#screen-settings, #screen-altro) .settings-row:active { background: var(--bg-card-hover); }
+:root[data-app="jarvis"][data-look="nuovo"] :is(#screen-settings, #screen-altro) .settings-row-icon {
+  flex: none; width: 30px; height: 30px; border-radius: 7px; color: #ffffff; display: grid; place-items: center;
+}
+:root[data-app="jarvis"][data-look="nuovo"] :is(#screen-settings, #screen-altro) .settings-row-icon svg { width: 18px; height: 18px; }
+:root[data-app="jarvis"][data-look="nuovo"] :is(#screen-settings, #screen-altro) .settings-row:nth-child(1) .settings-row-icon { background: #8e8e93; }
+:root[data-app="jarvis"][data-look="nuovo"] :is(#screen-settings, #screen-altro) .settings-row:nth-child(2) .settings-row-icon { background: #d70015; }
+:root[data-app="jarvis"][data-look="nuovo"] :is(#screen-settings, #screen-altro) .settings-row:nth-child(3) .settings-row-icon { background: #0062cc; }
+:root[data-app="jarvis"][data-look="nuovo"] :is(#screen-settings, #screen-altro) .settings-row:nth-child(4) .settings-row-icon { background: #248a3d; }
+:root[data-app="jarvis"][data-look="nuovo"] :is(#screen-settings, #screen-altro) .settings-row-text { margin: 0; gap: 2px; flex: 1; min-width: 0; }
+:root[data-app="jarvis"][data-look="nuovo"] :is(#screen-settings, #screen-altro) .settings-row-label { font-family: var(--font-sans); font-size: 17px; line-height: 22px; font-weight: 400; letter-spacing: normal; color: var(--text); }
+:root[data-app="jarvis"][data-look="nuovo"] :is(#screen-settings, #screen-altro) .settings-row-sub { font-size: 13px; line-height: 18px; color: var(--text-faint); }
+:root[data-app="jarvis"][data-look="nuovo"] :is(#screen-settings, #screen-altro) .settings-row-arrow { position: static; color: var(--text-faint); font-size: 22px; line-height: 1; }
+/* "‹ Impostazioni": il tasto Indietro di iOS, testo d'accento senza fondo */
+:root[data-app="jarvis"][data-look="nuovo"] #screen-settings .home-sheet-back {
+  background: transparent; border: 0; color: var(--accent); font-size: 17px; font-weight: 400; padding: 0 4px; min-height: 44px;
+}
+
+/* ---------- 13. Accessibilità: niente vetro con "Riduci trasparenza", bordi più netti con "Aumenta contrasto" ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-app="jarvis"][data-look="nuovo"] :is(#topbar, .app-tabbar, #capture-bar, .corpo-linguette) {
+    -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg-card);
+  }
+}
+@media (prefers-contrast: more) {
+  :root[data-app="jarvis"][data-look="nuovo"] { --border: #8e8e93; --ios-bar-line: rgba(127, 127, 127, 0.6); }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .card { border: 1px solid var(--border); }
+}
+
+/* ---------- 14. Home: niente cornici, capsule grigie al posto dei pulsantini contornati ---------- */
+/* (#screen-home nel selettore: le regole di prima lo usano, e un id pesa più di qualsiasi classe) */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container :is(#screen-home, #screen-corpo, #screen-finanze) .rq { border: 0; box-shadow: none; border-radius: var(--radius); }
+:root[data-app="jarvis"][data-look="nuovo"] .app-tabbar .tab-badge { background: var(--ios-badge); color: #ffffff; border: 0; }
+
+/* pulsanti secondari: la capsula grigia di iOS 26 (.bordered), testo d'accento */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container :is(.daily-planner-tunnel, .daily-planner-pianifica, .daily-planner-add-btn, .cal-add-btn, .cal-scan-btn, .week-nav-today, .week-nav button, .home-casa-tasto, .home-tasto-scheda, .hnr-tutte) {
+  background: var(--ios-fill); border: 0; color: var(--accent); font-weight: 600; box-shadow: none;
+}
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .home-tasto-scheda { border-radius: 999px; }
+/* le "pillole" informative (meteo, obiettivo del momento, fonte di un evento): grigie, testo normale */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container :is(.home-meteo, .home-focus, .ecal-source) {
+  background: var(--ios-fill); border: 0; color: var(--text); box-shadow: none;
+}
+/* le righe della giornata: un fondo appena più scuro della scheda, come le celle annidate di iOS */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .bar-row { background: var(--bg-sunken); border: 0; border-radius: 12px; }
+/* oggi nel calendario: tinta d'accento piena, come il giorno corrente di Calendario */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .day.today { background: var(--accent-dim); border: 0; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .day.today :is(.day-num, strong, b) { color: var(--accent); }
+
+/* Altro ha sette voci: altri colori di iOS per le iconcine (arancio, viola, verde acqua) */
+:root[data-app="jarvis"][data-look="nuovo"] #screen-altro .settings-row:nth-child(5) .settings-row-icon { background: #c93400; }
+:root[data-app="jarvis"][data-look="nuovo"] #screen-altro .settings-row:nth-child(6) .settings-row-icon { background: #8944ab; }
+:root[data-app="jarvis"][data-look="nuovo"] #screen-altro .settings-row:nth-child(7) .settings-row-icon { background: #0071a4; }
+
+/* ---------- 15. Le altre schermate: stessi pezzi, stesse regole ---------- */
+/* pulsanti "aggiungi" e secondari: capsula grigia con testo d'accento */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container :is(.uni-add-btn, .ps-ghost, .goal-add-toggle, .letture-add-btn, .viaggi-add-btn, .corpo-andamenti-tasto, .corpo-riassunto-apri) {
+  background: var(--ios-fill); border: 0; color: var(--accent); font-weight: 600; box-shadow: none;
+}
+/* righe e blocchi dentro una scheda: fondo appena più scuro, niente cornice */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container :is(.lc-lista, .lc-nuova-lista, .week-stat) { background: var(--bg-sunken); border: 0; box-shadow: none; }
+/* i task stanno direttamente sulla pagina: righe bianche (#1C1C1E in scuro) sul grigio, come Promemoria; niente ombra */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .crm-card { background: var(--bg-card); border: 0; box-shadow: none; border-radius: 14px; }
+/* etichette informative: grigie piene */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container :is(.agent-badge, .crm-birthday, .altro-tab-scelta) { background: var(--ios-fill); border: 0; }
+
+/* ---------- 16. Campi di testo nelle schermate: grigi e senza bordo, come i campi di iOS ---------- */
+/* (solo dentro #grid-container: la barra di cattura ha già il suo aspetto) */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container :is(input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], input:not([type]), textarea, select) {
+  background-color: var(--ios-fill); border-color: transparent; border-radius: 10px; color: var(--text);
+}
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container :is(input, textarea)::placeholder { color: var(--text-faint); opacity: 1; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container :is(input, textarea, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* "oggi" quando sei già su oggi: come un pulsante iOS non premibile, grigio pieno invece che sbiadito (sbiadito scendeva a 3,98:1) */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .week-nav-today.is-current { opacity: 1; color: var(--text-faint); }
+
+/* ---------- 17. Rifiniture dopo la revisione di Gemini e Groq ---------- */
+/* Liste condivise: il cerchio di Promemoria al posto del quadratino del browser (pieno d'accento con la spunta bianca quando è fatta) */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-liste-condivise .lc-voci input[type="checkbox"] {
+  -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin: 0; border-radius: 50%;
+  border: 1.5px solid var(--border-strong); background: transparent; display: inline-grid; place-content: center; cursor: pointer;
+}
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-liste-condivise .lc-voci input[type="checkbox"]:checked {
+  background: var(--accent); border-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E");
+  background-size: 14px; background-repeat: no-repeat; background-position: center;
+}
+/* I menu a tendina: il pulsante con le due freccine di iOS (pop-up button), non la tendina del browser */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container select {
+  -webkit-appearance: none; appearance: none; padding-right: 30px; font-weight: 500;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 9l5-5 5 5M7 15l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; background-size: 12px;
+}
+/* Il giorno di oggi nella settimana: come Calendario, il numero dentro un cerchio pieno d'accento */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .day.today { background: transparent; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .day.today .dnum {
+  display: inline-grid; place-items: center; width: 30px; height: 30px; margin: 0 auto; border-radius: 50%;
+  background: var(--accent); color: var(--ink); font-weight: 600;
+}
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .day.today .dname { color: var(--accent); font-weight: 600; }
+/* gli altri giorni della settimana: senza scatola, come la striscia della settimana di Calendario */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .day:not(.today) { background: transparent; border: 0; box-shadow: none; }
