@@ -197,14 +197,17 @@ html { background-color: var(--bg, #121211); }
   :root[data-look="nuovo"] #card-calendario .event-remove, :root[data-look="nuovo"] #card-calendario .event-attach,
   :root[data-look="nuovo"] #card-calendario .eloc, :root[data-look="nuovo"] #card-liste-condivise .lc-voci input,
   :root[data-look="nuovo"] #card-note-idee .review-item-remove, :root[data-look="nuovo"] #card-note-idee .memoria-person-tag,
-  :root[data-look="nuovo"] .info-btn { position: relative; }
+  :root[data-look="nuovo"] .info-btn, :root[data-look="nuovo"] .task-row-done { position: relative; }
+  /* (5 dic 2026, misurato sulla Home di Profilo2 e Profilo3) il tasto per ascoltare il saluto e la ricerca della squadra a 40 px */
+  :root[data-look="nuovo"] .op-speak-btn { width: 40px; height: 40px; }
+  :root[data-look="nuovo"] .sport-search-form input, :root[data-look="nuovo"] .sport-search-form button { min-height: 40px; }
   /* Note e idee (5 dic 2026): con una nota presente, ✕, l'etichetta della persona e "+ etichetta" erano sotto i 40 px */
   :root[data-look="nuovo"] #card-note-idee .review-tags-row, :root[data-look="nuovo"] #card-note-idee .review-filter { min-height: 40px; }
   :root[data-look="nuovo"] .bar-row-check::after, :root[data-look="nuovo"] .bar-row-remove::after, :root[data-look="nuovo"] .bar-row-location::after,
   :root[data-look="nuovo"] #card-calendario .event-remove::after, :root[data-look="nuovo"] #card-calendario .event-attach::after,
   :root[data-look="nuovo"] #card-calendario .eloc::after,
   :root[data-look="nuovo"] #card-note-idee .review-item-remove::after, :root[data-look="nuovo"] #card-note-idee .memoria-person-tag::after,
-  :root[data-look="nuovo"] .info-btn::after {   /* le "i" di spiegazione, in tutta l'app (dic 2026: prima solo nelle Impostazioni) */
+  :root[data-look="nuovo"] .info-btn::after, :root[data-look="nuovo"] .task-row-done::after {   /* le "i" di spiegazione, in tutta l'app (dic 2026: prima solo nelle Impostazioni) */
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%);
   }
 }

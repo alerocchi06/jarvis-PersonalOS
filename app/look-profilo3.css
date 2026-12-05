@@ -37,7 +37,7 @@
   --text: #141a24;
   --text-dim: #4d5b6e;
   --text-faint: #5c6a7d;
-  --accent: #1c6fd1;
+  --accent: #1864bd;   /* (5 dic 2026, npm run qualita) era #1c6fd1: testi e tasti a 4,4:1 nel tema chiaro, ora sopra 5:1 */
   --accent-dim: #dbe9fb;
   --accent-text: #164f96;
   --ink: #ffffff;

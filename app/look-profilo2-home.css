@@ -526,3 +526,10 @@
 @media (min-width: 901px) and (max-width: 1200px) {
 :root[data-app="profilo2"][data-look="nuovo"] .home-orbit > .home-chapter.home-oggi-chapter { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* (5 dic 2026, npm run qualita sulla Home di Profilo2) l'alone dietro il cerchio (::before, inset -280px) usciva dallo schermo al computer:
+   la pagina diventava larga 1680 px invece di 1440 e scorreva di lato. Si taglia solo ciò che esce in orizzontale. */
+:root[data-app="profilo2"] #screen-home { overflow-x: clip; }
+/* (5 dic 2026, npm run qualita) i nomi dei giorni e la graffetta del calendario erano sotto 4,5:1 con i colori di Profilo2 */
+:root[data-app="profilo2"] #card-calendario .day .dname { color: var(--text-dim); }
+:root[data-app="profilo2"] #card-calendario .event-attach { opacity: 1; color: var(--text-dim); }
