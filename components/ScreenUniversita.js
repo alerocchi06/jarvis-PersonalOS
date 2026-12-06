@@ -9,6 +9,8 @@ import { fraseUni, giorniA } from "@/lib/uniFrase";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import Ico from "./Ico";
 import { useTelefono } from "@/lib/useTelefono";
+import { useIsMobile } from "@/lib/useIsMobile";
+import Pc3 from "./Pc3";
 import PianoStudioCard from "./PianoStudioCard";
 import InterrogazioneCard from "./InterrogazioneCard";
 import RipassoCard from "./RipassoCard";
@@ -16,7 +18,7 @@ import AppuntiCard from "./AppuntiCard";
 import ImportaPiano from "./ImportaPiano";
 import { suCopiaFresca } from "@/lib/universitaSalva";
 import TitoloGrande from "./TitoloGrande";
-import { IconClipboardCheck } from "./icons";
+import { IconClipboardCheck, IconCap } from "./icons";
 import { haFunzione } from "@/lib/app";
 
 // Solo-Jarvis (come i biglietti o Restoo): l'orario delle lezioni è
@@ -274,6 +276,8 @@ export default function ScreenUniversita({ active }) {
   const [editingClass, setEditingClass] = useState(null); // null | "new" | oggetto lezione
   const [importa, setImporta] = useState(false);          // il riquadro "Importa da testo" (components/ImportaPiano.js)
   const tel = useTelefono();
+  const mobile = useIsMobile();
+  const pc3 = haFunzione("struttura2") && mobile === false;   // il computer: elenco a sinistra, dettaglio a destra (components/Pc3.js)
   const [uniVista, setUniVista] = useState("piano");
   const [editingExam, setEditingExam] = useState(null); // null | "new" | oggetto esame
   // Senza questo, su iPhone un dito che scorre sopra il popover fa
@@ -444,14 +448,35 @@ export default function ScreenUniversita({ active }) {
   const today = new Date();
   const upcomingExams = university.exams.filter((e) => new Date(`${e.date}T00:00:00`) >= new Date(today.getFullYear(), today.getMonth(), today.getDate()));
 
-  const nasc = (v) => tel && uniVista !== v;   // sul telefono una sola parte per volta
+  const nasc = (v) => (tel || pc3) && uniVista !== v;   // sul telefono e sul computer una sola parte per volta
 
   return (
     <section id="screen-universita" className={`screen${active ? " active" : ""}`}>
       <TitoloGrande>Università</TitoloGrande>
-      <header className="corpo-testa"><h1 className="home-frase">{frase}</h1></header>
+      <Pc3 attivo={pc3} indice={pc3 && (
+        <>
+          <p className="pc3-frase">{frase}</p>
+          <div className="corpo-righe" role="list" aria-label="Le parti dell'Università">
+            {[["piano", "Piano di studio", "#3b6fd6"], ["esami", "Esami", "#d9541e"], ["orario", "Orario", "#8a5cd1"], ["studio", "Ripasso", "#248a3d"]].map(([id, nome, colore]) => (
+              <button key={id} type="button" role="listitem" className={`corpo-riga${uniVista === id ? " scelta" : ""}`} onClick={() => setUniVista(id)}>
+                <span className="corpo-riga-icona" style={{ background: colore }} aria-hidden="true"><IconCap /></span>
+                <span className="corpo-riga-testo"><b>{nome}</b></span>
+                <span className="corpo-riga-freccia" aria-hidden="true">›</span>
+              </button>
+            ))}
+          </div>
+          <div className="corpo-righe" role="list">
+            <button type="button" role="listitem" className="corpo-riga" onClick={() => window.dispatchEvent(new CustomEvent("jarvis:vai", { detail: "review" }))}>
+              <span className="corpo-riga-icona" style={{ background: "#8944ab" }} aria-hidden="true"><IconClipboardCheck /></span>
+              <span className="corpo-riga-testo"><b>Review della settimana</b></span>
+              <span className="corpo-riga-freccia" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </>
+      )}>
+      {!pc3 && <header className="corpo-testa"><h1 className="home-frase">{frase}</h1></header>}
       {/* (6 dic 2026, la barra Oggi · Task · Uni · Soldi · Vita) la revisione della settimana si apre da qui (e da Task) */}
-      {haFunzione("struttura2") && (
+      {haFunzione("struttura2") && !pc3 && (
         <div className="corpo-righe uni-review-riga" role="list">
           <button type="button" role="listitem" className="corpo-riga" onClick={() => window.dispatchEvent(new CustomEvent("jarvis:vai", { detail: "review" }))}>
             <span className="corpo-riga-icona" style={{ background: "#8944ab" }} aria-hidden="true"><IconClipboardCheck /></span>
@@ -462,7 +487,7 @@ export default function ScreenUniversita({ active }) {
       )}
       {avvisoSalva && <div className="uni-avviso" role="alert">{avvisoSalva} <button type="button" className="ps-ghost" onClick={() => setAvvisoSalva("")}>ok</button></div>}
       {/* uni-schede, non uni-grid: quella è la griglia dell'orario, che sotto i 640 px si nasconde (e si portava via l'intera pagina) */}
-      {tel && (
+      {tel && !pc3 && (
         <div className="uni-linguette" role="tablist" aria-label="Parti dell'Università">
           {[["piano", "Piano"], ["esami", "Esami"], ["orario", "Orario"], ["studio", "Ripasso"]].map(([id, nome]) => (
             <button key={id} type="button" role="tab" aria-selected={uniVista === id} className={uniVista === id ? "on" : ""} onClick={() => setUniVista(id)}>{nome}</button>
@@ -631,6 +656,7 @@ export default function ScreenUniversita({ active }) {
           <RipassoCard university={university} persist={persist} subjects={subjects} />
         </div>
       </div>
+      </Pc3>
       {editingClass && (
         <div className="uni-popover-backdrop" onClick={() => setEditingClass(null)}>
           <div onClick={(e) => e.stopPropagation()}>

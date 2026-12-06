@@ -22,6 +22,8 @@ import TaskPannello from "./TaskPannello";
 import TaskVistaPersone from "./TaskVistaPersone";
 import TitoloGrande from "./TitoloGrande";
 import TaskRiquadri, { RIQUADRI } from "./TaskRiquadri";
+import Pc3 from "./Pc3";
+import { useIsMobile } from "@/lib/useIsMobile";
 import { IconUser, IconFolder, IconCalendar, IconLink, IconClipboardCheck } from "./icons";
 import { haFunzione } from "@/lib/app";
 
@@ -37,6 +39,8 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   // le viste complete di prima (Urgenza, Persona, Progetto, Periodo); "condivise" = le liste condivise. Ritoccare Task riporta all'inizio.
   const s2 = haFunzione("struttura2");
   const [pagina, setPagina] = useState(null);
+  const mobile = useIsMobile();
+  const pc3 = s2 && mobile === false;   // il computer: elenco a sinistra, dettaglio a destra (components/Pc3.js)
   useEffect(() => {
     if (!s2) return undefined;
     const ritocca = (e) => { if (e.detail === "crm") setPagina(null); };
@@ -757,13 +761,15 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   const NOMI = { oggi: "Oggi", programmati: "Programmati", tutti: "Tutti", ritardo: "In ritardo", persone: "Persone", progetti: "Progetti", periodo: "Per periodo", condivise: "Liste condivise", review: "Review della settimana" };
   const VISTA_DI = { tutti: "kanban", persone: "persona", progetti: "progetto", periodo: "periodo" };
   function apriPagina(id) {
-    if (VISTA_DI[id]) setView(VISTA_DI[id]);
+    if (id && VISTA_DI[id]) setView(VISTA_DI[id]);
     setPagina(id);
-    window.scrollTo({ top: 0 });
+    if (!pc3) window.scrollTo({ top: 0 });
   }
   const radice = s2 && !pagina;
   const conViste = !s2 || Boolean(VISTA_DI[pagina]);
-  const elenco = s2 && ["oggi", "programmati", "ritardo"].includes(pagina) ? tasks.filter((t) => !t.completedAt && RIQUADRI.find((r) => r.id === pagina).conta(t)) : null;
+  // sul computer, senza una voce scelta, il dettaglio mostra il grafico e sotto i task di oggi
+  const paginaElenco = pc3 && !pagina ? "oggi" : pagina;
+  const elenco = s2 && ["oggi", "programmati", "ritardo"].includes(paginaElenco) ? tasks.filter((t) => !t.completedAt && RIQUADRI.find((r) => r.id === paginaElenco).conta(t)) : null;
   const LISTE = [
     { id: "persone", Icon: IconUser, colore: "#3b6fd6" },
     { id: "progetti", Icon: IconFolder, colore: "#8a5cd1" },
@@ -774,6 +780,21 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
 
   return (
     <section id="screen-crm" className={`screen${active ? " active" : ""}`}>
+      <Pc3 attivo={pc3} indice={pc3 && (
+        <>
+          {tasksLoaded && <TaskRiquadri tasks={tasks} onApri={apriPagina} parte="riquadri" attiva={pagina} />}
+          <h2 className="oggi2-sezione task-liste-titolo">Le mie liste</h2>
+          <div className="corpo-righe" role="list" aria-label="Le mie liste">
+            {LISTE.map((l) => (
+              <button key={l.id} type="button" role="listitem" className={`corpo-riga${pagina === l.id ? " scelta" : ""}`} onClick={() => (l.fuori ? window.dispatchEvent(new CustomEvent("jarvis:vai", { detail: l.id })) : apriPagina(pagina === l.id ? null : l.id))}>
+                <span className="corpo-riga-icona" style={{ background: l.colore }} aria-hidden="true"><l.Icon /></span>
+                <span className="corpo-riga-testo"><b>{NOMI[l.id]}</b></span>
+                <span className="corpo-riga-freccia" aria-hidden="true">›</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}>
       {s2 && pagina ? (
         <div className="corpo-pagina-testa">
           <button type="button" className="corpo-indietro" onClick={() => { setPagina(null); window.scrollTo({ top: 0 }); }}>‹ Task</button>
@@ -786,8 +807,8 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
         </header>
       )}
       {/* nuova struttura: i riquadri come Promemoria, il grafico dei task aperti e le mie liste */}
-      {radice && tasksLoaded && <TaskRiquadri tasks={tasks} onApri={apriPagina} />}
-      {radice && (
+      {radice && tasksLoaded && <TaskRiquadri tasks={tasks} onApri={apriPagina} parte={pc3 ? "grafico" : "tutto"} />}
+      {radice && !pc3 && (
         <>
           <h2 className="oggi2-sezione task-liste-titolo">Le mie liste</h2>
           <div className="corpo-righe" role="list" aria-label="Le mie liste">
@@ -801,16 +822,17 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
           </div>
         </>
       )}
-      {elenco && (
-        <div className="oggi2-gruppo task-elenco" role="list" aria-label={NOMI[pagina]}>
-          {elenco.length === 0 ? <div className="oggi2-voce"><span className="oggi2-voce-testo oggi2-vuoto">{pagina === "ritardo" ? "Niente in ritardo: bene così." : "Niente qui."}</span></div> : elenco.map((t) => (
+      {elenco && (<>
+        {pc3 && !pagina && <h2 className="oggi2-sezione task-liste-titolo">Da fare oggi</h2>}
+        <div className="oggi2-gruppo task-elenco" role="list" aria-label={NOMI[paginaElenco]}>
+          {elenco.length === 0 ? <div className="oggi2-voce"><span className="oggi2-voce-testo oggi2-vuoto">{paginaElenco === "ritardo" ? "Niente in ritardo: bene così." : "Niente qui."}</span></div> : elenco.map((t) => (
             <div key={t.id} className="oggi2-voce" role="listitem">
               <button type="button" className="oggi2-cerchio" onClick={() => completeById(t.id)} aria-label={`Segna fatto: ${t.title}`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><polyline points="5 12 10 17 19 8" /></svg></button>
               <button type="button" className={`task-elenco-titolo${t.fascia === "in-ritardo" ? " oggi2-ritardo" : ""}`} onClick={() => setSelectedId(t.id)}>{t.title}</button>
             </div>
           ))}
         </div>
-      )}
+      </>)}
       {s2 && pagina === "condivise" && <div className="grid lc-posto"><CardListeCondivise active={active} /></div>}
       {pendingComplete && !pendingDelete && (
         <div className="undo-toast crm-undo" role="status">
@@ -929,6 +951,8 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
       )}
 
       </>)}
+
+      </Pc3>
 
       {selectedTask && form && <TaskPannello applyTagSuggestion={applyTagSuggestion} appointmentDate={appointmentDate} appointmentTime={appointmentTime} convertToAppointment={convertToAppointment} convertingToAppointment={convertingToAppointment} focusMinutes={focusMinutes} focusRunning={focusRunning} focusSeconds={focusSeconds} form={form} handleComplete={handleComplete} handleDelete={handleDelete} handleTimerStop={handleTimerStop} panelRef={panelRef} saveForm={saveForm} schedulingAppointment={schedulingAppointment} selectedId={selectedId} setAppointmentDate={setAppointmentDate} setAppointmentTime={setAppointmentTime} setFocusDuration={setFocusDuration} setFocusImmersive={setFocusImmersive} setFocusRunning={setFocusRunning} setFocusSeconds={setFocusSeconds} setForm={setForm} setRimanda={setRimanda} setSchedulingAppointment={setSchedulingAppointment} setSelectedId={setSelectedId} setTagFocused={setTagFocused} setTimerStartedAt={setTimerStartedAt} sheetDragRef={sheetDragRef} tagFocused={tagFocused} tagSuggestionsFor={tagSuggestionsFor} tasks={tasks} timerStartedAt={timerStartedAt} toggleChecklist={toggleChecklist} />}
 

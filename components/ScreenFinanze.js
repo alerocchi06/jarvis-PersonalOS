@@ -11,6 +11,8 @@ import CardMercati from "./CardMercati";
 import { fractionDigits } from "@/lib/money";
 import { haFunzione } from "@/lib/app";
 import TitoloGrande from "./TitoloGrande";
+import Pc3 from "./Pc3";
+import { useIsMobile } from "@/lib/useIsMobile";
 import { IconReceipt, IconBarChart, IconHandshake, IconFlag, IconTrendUp, IconPulse, IconDatabase } from "./icons";
 
 const HISTORY_ROW_LIMIT = 5;
@@ -137,13 +139,15 @@ export default function ScreenFinanze({ active }) {
   // le righe aprono Spese, Budget, Con le persone, Obiettivi di risparmio, Patrimonio, Mercati e Banca. Ritoccare Soldi riporta qui.
   const s2 = haFunzione("struttura2");
   const [pagina, setPagina] = useState(null);
+  const mobile = useIsMobile();
+  const pc3 = s2 && mobile === false;   // il computer: elenco a sinistra, dettaglio a destra (components/Pc3.js)
   useEffect(() => {
     if (!s2) return undefined;
     const ritocca = (e) => { if (e.detail === "finanze") setPagina(null); };
     window.addEventListener("jarvis:ritocca", ritocca);
     return () => window.removeEventListener("jarvis:ritocca", ritocca);
   }, [s2]);
-  function apriPagina(id) { setPagina(id); window.scrollTo({ top: 0 }); }
+  function apriPagina(id) { setPagina(id); if (!pc3) window.scrollTo({ top: 0 }); }
   function apriVista(id) {
     setVista(id);
     try { localStorage.setItem(CHIAVE_SOLDI, id); } catch {}
@@ -310,6 +314,17 @@ export default function ScreenFinanze({ active }) {
 
   return (
     <section id="screen-finanze" className={`screen${active ? " active" : ""}`}>
+      <Pc3 attivo={pc3} indice={pc3 && (
+        <div className="corpo-righe soldi2-righe" role="list" aria-label="Le sezioni di Soldi">
+          {RIGHE_SOLDI.map((r) => (
+            <button key={r.id} type="button" role="listitem" className={`corpo-riga${pagina === r.id ? " scelta" : ""}`} onClick={() => apriPagina(pagina === r.id ? null : r.id)}>
+              <span className="corpo-riga-icona" style={{ background: r.colore }} aria-hidden="true"><r.Icon /></span>
+              <span className="corpo-riga-testo"><b>{r.nome}</b></span>
+              <span className="corpo-riga-freccia" aria-hidden="true">›</span>
+            </button>
+          ))}
+        </div>
+      )}>
       {s2 && pagina ? (
         <div className="corpo-pagina-testa">
           <button type="button" className="corpo-indietro" onClick={() => apriPagina(null)}>‹ Soldi</button>
@@ -319,7 +334,7 @@ export default function ScreenFinanze({ active }) {
       {s2 && !pagina && (
         <>
           <SoldiTesta active={active} parte="radice" />
-          <div className="corpo-righe soldi2-righe" role="list" aria-label="Le sezioni di Soldi">
+          {!pc3 && <div className="corpo-righe soldi2-righe" role="list" aria-label="Le sezioni di Soldi">
             {RIGHE_SOLDI.map((r) => (
               <button key={r.id} type="button" role="listitem" className="corpo-riga" onClick={() => apriPagina(r.id)}>
                 <span className="corpo-riga-icona" style={{ background: r.colore }} aria-hidden="true"><r.Icon /></span>
@@ -327,7 +342,7 @@ export default function ScreenFinanze({ active }) {
                 <span className="corpo-riga-freccia" aria-hidden="true">›</span>
               </button>
             ))}
-          </div>
+          </div>}
         </>
       )}
       {s2 && ["budget", "persone", "patrimonio"].includes(pagina) && <SoldiTesta active={active} parte={pagina} />}
@@ -502,6 +517,7 @@ export default function ScreenFinanze({ active }) {
         {v === "banca" && haFunzione("banca") && <CardBanca active={active} />}
 
       </div>
+      </Pc3>
     </section>
   );
 }

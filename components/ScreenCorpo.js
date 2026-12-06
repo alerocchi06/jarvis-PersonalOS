@@ -13,6 +13,8 @@ import CorpoAndamento from "./CorpoAndamento";
 import { haFunzione } from "@/lib/app";
 import TitoloGrande from "./TitoloGrande";
 import VitaScelta from "./VitaScelta";
+import Pc3 from "./Pc3";
+import { useIsMobile } from "@/lib/useIsMobile";
 
 // Corpo (nov 2026, terza versione): le linguette stanno FISSE in alto, sempre visibili anche scorrendo — Oggi | Cibo | Sonno | Peso | Palestra —
 // e un tocco cambia vista, senza pagine che si aprono sopra e senza tasto indietro (la versione a pagine chiedeva troppi tocchi). "Oggi" ha la
@@ -32,6 +34,8 @@ const NOMI_PAGINA = { sonno: "Sonno", peso: "Peso", allenamento: "Allenamenti", 
 
 export default function ScreenCorpo({ active }) {
   const aPagine = haFunzione("struttura2");
+  const mobile = useIsMobile();
+  const pc3 = aPagine && mobile === false;   // il computer: elenco a sinistra, dettaglio a destra (components/Pc3.js)
   // con la nuova struttura (struttura2) il Cibo ha una scheda sua nella barra in basso: qui non si ripete
   const viste = VISTE.filter((v) => (!v.funzione || haFunzione(v.funzione)) && !(v.id === "cibo" && haFunzione("struttura2")));
   const [vista, setVista] = useState("oggi");
@@ -59,6 +63,18 @@ export default function ScreenCorpo({ active }) {
 
   return (
     <section id="screen-corpo" className={`screen${active ? " active" : ""}`}>
+      <Pc3 attivo={pc3} indice={pc3 && (
+        <>
+          <CorpoTesta active={active} vai={apri} righe parte="righe" attiva={vista} />
+          <div className="corpo-righe corpo2-righe" role="list" aria-label="Altro di Salute">
+            <button type="button" role="listitem" className={`corpo-riga${vista === "andamenti" ? " scelta" : ""}`} onClick={() => apri(vista === "andamenti" ? "oggi" : "andamenti")}>
+              <span className="corpo-riga-icona" style={{ background: "#636366" }} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 17 9 11 13 15 21 7" /></svg></span>
+              <span className="corpo-riga-testo"><b>Andamenti</b></span>
+              <span className="corpo-riga-freccia" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </>
+      )}>
       {aPagine && vista !== "oggi" ? (
         <div className="corpo-pagina-testa">
           <button type="button" className="corpo-indietro" onClick={() => apri("oggi")}>‹ Salute</button>
@@ -73,8 +89,8 @@ export default function ScreenCorpo({ active }) {
       <div id="corpo-pannello" role={aPagine ? undefined : "tabpanel"} aria-labelledby={aPagine ? undefined : `corpo-vista-${vista}`}>
         {vista === "oggi" && (
           <>
-            <CorpoTesta active={active} vai={apri} righe={aPagine} />
-            {aPagine ? (
+            <CorpoTesta active={active} vai={apri} righe={aPagine} parte={pc3 ? "grafico" : "tutto"} />
+            {aPagine && pc3 ? null : aPagine ? (
               <div className="corpo-righe corpo2-righe" role="list" aria-label="Altro di Corpo">
                 <button type="button" role="listitem" className="corpo-riga" onClick={() => apri("andamenti")}>
                   <span className="corpo-riga-icona" style={{ background: "#636366" }} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 17 9 11 13 15 21 7" /></svg></span>
@@ -98,6 +114,7 @@ export default function ScreenCorpo({ active }) {
         {vista === "peso" && <div className="grid corpo-grid"><CardSalute active={active} sezione="peso" /></div>}
         {vista === "allenamento" && <div className="grid corpo-grid"><PalestraLyfta active={active} /></div>}
       </div>
+      </Pc3>
     </section>
   );
 }

@@ -18,22 +18,23 @@ export const RIQUADRI = [
   { id: "ritardo", nome: "In ritardo", colore: "#d70015", Icona: Avviso, conta: (t) => t.fascia === "in-ritardo" },
 ];
 
-export default function TaskRiquadri({ tasks, onApri }) {
+// parte: "tutto" (telefono e tablet), "riquadri" (l'elenco a sinistra sul computer) o "grafico" (il dettaglio); attiva = il riquadro scelto
+export default function TaskRiquadri({ tasks, onApri, parte = "tutto", attiva = null }) {
   const aperti = useMemo(() => (tasks || []).filter((t) => !t.completedAt), [tasks]);
   const oggi = getTodayKey();
   const serie = useMemo(() => apertiPerGiorno(tasks, oggi, 7), [tasks, oggi]);
   const giorni = ultimiGiorni(oggi, 7).map((k, i, a) => (i === a.length - 1 ? "oggi" : iniziale(k)));
   return (
     <div className="task-riquadri">
-      <div className="task-griglia">
+      {parte !== "grafico" && <div className="task-griglia">
         {RIQUADRI.map((r) => (
-          <button key={r.id} type="button" className="task-tile" onClick={() => onApri?.(r.id)}>
+          <button key={r.id} type="button" className={`task-tile${attiva === r.id ? " scelta" : ""}`} onClick={() => onApri?.(attiva === r.id ? null : r.id)}>
             <span className="task-tile-alto"><i style={{ background: r.colore }} aria-hidden="true"><r.Icona /></i><b>{aperti.filter(r.conta).length}</b></span>
             <span className="task-tile-nome">{r.nome}</span>
           </button>
         ))}
-      </div>
-      {tasks?.length > 0 && (
+      </div>}
+      {parte !== "riquadri" && tasks?.length > 0 && (
         <div className="graf-scheda">
           <h2 className="graf-titolo">Task aperti</h2>
           <p className="graf-grande">{serie.at(-1)} <small>{serie[0] === serie.at(-1) ? "come una settimana fa" : `da ${serie[0]} una settimana fa`}</small></p>

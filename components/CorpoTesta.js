@@ -22,7 +22,8 @@ const num = (v, d = 0) => Number(v).toLocaleString("it-IT", { maximumFractionDig
 
 // righe (nuova struttura, 5 dic 2026, uguale al prototipo): al posto della frase e dei riquadri, l'elenco di Salute: Sonno, Peso,
 // Passi, Allenamenti, Acqua, ognuno col suo valore e la lineetta dell'andamento; sotto, il sonno della settimana a barre.
-export default function CorpoTesta({ active, vai, righe = false }) {
+// parte (solo con righe): "tutto" (telefono e tablet), "righe" (l'elenco a sinistra sul computer) o "grafico" (il dettaglio); attiva = la riga scelta
+export default function CorpoTesta({ active, vai, righe = false, parte = "tutto", attiva = null }) {
   const [d, setD] = useState({ ok: false, righe: [], sum: null, obiettivo: null, abitudini: [], valori: {}, gym: {} });
   const [privato, setPrivato] = useState(false);
   const acquaRef = useRef(0);   // l'ultimo valore dell'acqua mostrato (aggiornato a ogni tocco)
@@ -88,7 +89,7 @@ export default function CorpoTesta({ active, vai, righe = false }) {
     ].filter(Boolean);
     return (
       <>
-        <div className="corpo-righe corpo2-righe" role="list" aria-label="Le tue misure">
+        {parte !== "grafico" && <div className="corpo-righe corpo2-righe" role="list" aria-label="Le tue misure">
           {voci.map((r) => {
             const dentro = (
               <>
@@ -100,7 +101,7 @@ export default function CorpoTesta({ active, vai, righe = false }) {
               </>
             );
             return r.vai
-              ? <button key={r.id} type="button" role="listitem" className="corpo-riga" onClick={() => vai?.(r.vai)}>{dentro}</button>
+              ? <button key={r.id} type="button" role="listitem" className={`corpo-riga${attiva === r.vai ? " scelta" : ""}`} onClick={() => vai?.(attiva === r.vai ? "oggi" : r.vai)}>{dentro}</button>
               : <div key={r.id} role="listitem" className="corpo-riga">{dentro}</div>;
           })}
           {acqua && (
@@ -111,8 +112,8 @@ export default function CorpoTesta({ active, vai, righe = false }) {
               <span className="corpo2-piu" aria-hidden="true">{acqua.valore >= acqua.obiettivo ? "✓" : "+1"}</span>
             </button>
           )}
-        </div>
-        {haFunzione("corpoAvanzato") && conSonno.length > 0 && (
+        </div>}
+        {parte !== "righe" && haFunzione("corpoAvanzato") && conSonno.length > 0 && (
           <div className="graf-scheda">
             <h2 className="graf-titolo">Sonno della settimana</h2>
             <p className="graf-grande">{testoOre(mediaSonno)} <small>di media · obiettivo 8 h</small></p>

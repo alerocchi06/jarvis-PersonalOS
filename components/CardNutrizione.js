@@ -68,6 +68,12 @@ export default function CardNutrizione({ active }) {
     setVista(v);
     try { localStorage.setItem("jarvis:cibo-vista", v); } catch {}
   }
+  // sul computer l'elenco a sinistra (ScreenCibo.js) sceglie la vista: arriva con questo evento
+  useEffect(() => {
+    const on = (e) => { if (["oggi", "dieta", "spesa"].includes(e.detail)) setVista(e.detail); };
+    window.addEventListener("jarvis:cibo-vista", on);
+    return () => window.removeEventListener("jarvis:cibo-vista", on);
+  }, []);
   const [dietaProf, setDietaProf] = useState({ dieta: null, gym: null });
   // gli ultimi giorni (stessa lettura condivisa della Panoramica), per la riga "La settimana"
   const [righeSett, setRigheSett] = useState([]);

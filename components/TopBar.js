@@ -3,6 +3,8 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { IconSettings, IconHeart, IconEye, IconEyeOff, IconSearch, IconHome, IconList, IconPulse, IconClipboardCheck, IconBook, IconTarget, IconSparkles, IconBell, IconNews, IconFork, IconSun, IconWallet, IconChecklist, IconCap, IconCalendar } from "./icons";
 import FoglioProfilo from "./FoglioProfilo";
+import FacciaJarvis from "./FacciaJarvis";
+import Personaggino from "./Personaggino";
 import { useAutoRefresh, TASKS_DUE_EVENT } from "@/lib/useAutoRefresh";
 import { useIsMobile } from "@/lib/useIsMobile";
 import { useTabScelta, TAB_DI_SERIE } from "@/lib/tabScelta";
@@ -12,6 +14,9 @@ import { useWeather } from "@/lib/useWeather";
 import Ico from "./Ico";
 import { APP, haFunzione } from "@/lib/app";
 
+// i colori delle iconcine della barra laterale del computer (come Promemoria e Note sul Mac)
+const COLORE_SEZIONE = { home: "#e8622f", crm: "#3b6fd6", universita: "#8a5cd1", finanze: "#248a3d", vita: "#d70015" };
+const CHI_SEZIONE = { crm: "pianificatore", cibo: "cuoco", corpo: "salute", finanze: "finanze", universita: "universita" };
 const TUTTE_LE_SCHERMATE = [
   { id: "home", label: "Oggi", Icon: IconHome, Icon2: IconSun },   // Icon2: l'icona della nuova struttura (struttura2), come nel prototipo
   { id: "corpo", label: "Corpo", Icon: IconHeart },
@@ -273,6 +278,8 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
     <div id="topbar" className={`${activeScreen === "home" ? "topbar-minimal" : ""}${searchOpen ? " search-open" : ""}${pc2 ? " pc2" : ""}`}>
       {titoliGrandi ? (
         <div className={`brand brand-titolo${titoloPiccolo ? " visibile" : ""}`} aria-hidden="true">{nomeSchermata}</div>
+      ) : pc2 ? (
+        <div className="brand pc3-brand"><FacciaJarvis piccola />{APP.nome}</div>
       ) : (
       <div className="brand">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -287,11 +294,12 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
         <nav id="screen-nav" className="pc2-nav" aria-label="Sezioni">
           {barra.map((s) => {
             const I = s.Icon2 || s.Icon;
+            const attiva = schedaAttiva(s.id);
             return (
               <Fragment key={s.id}>
-                <button type="button" className={schedaAttiva(s.id) ? "active" : ""} onClick={() => toccaScheda(s.id)} aria-current={schedaAttiva(s.id) ? "page" : undefined}>
-                  <I className="nav-icon" aria-hidden="true" />
-                  {s.corta || s.label}
+                <button type="button" className={attiva ? "active" : ""} onClick={() => toccaScheda(s.id)} aria-current={attiva ? "page" : undefined}>
+                  <span className="pc3-ico" style={{ background: COLORE_SEZIONE[s.id] }} aria-hidden="true"><I /></span>
+                  <span className="pc3-voce">{s.corta || s.label}</span>
                   {s.id === "crm" && tasksDue > 0 && <span className="nav-badge">{tasksDue > 9 ? "9+" : tasksDue}</span>}
                 </button>
                 {s.id === "vita" && (
@@ -437,7 +445,12 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
     </div>
     {(conFoglio || pc2) && <FoglioProfilo aperto={foglioAperto} onClose={() => setFoglioAperto(false)} onChangeScreen={onChangeScreen} available={SCREENS.map((x) => x.id)} nome={userName} iniziali={initials} privacyOn={privacyOn} onTogglePrivacy={togglePrivacy} onEsci={pc2 ? esci : null} />}
     {pc2 && (
-      <div className="pc2-attrezzi" role="toolbar" aria-label="Azioni">
+      <div className="pc2-attrezzi pc3-strumenti" role="toolbar" aria-label="Barra degli strumenti">
+        <span className="pc3-titolo">
+          {CHI_SEZIONE[activeScreen] && <Personaggino chi={CHI_SEZIONE[activeScreen]} />}
+          {nomeSchermata}
+        </span>
+        <span className="pc3-spazio" />
         {activeScreen === "home" && <button type="button" className="oggi-tasto-alto" aria-label="Calendario e giornata" title="Calendario" onClick={() => window.dispatchEvent(new Event("jarvis:apri-giornata"))}><IconCalendar /></button>}
         {activeScreen === "home" && SCREENS.some((x) => x.id === "notifiche") && <button type="button" className="oggi-tasto-alto" aria-label="Notifiche" title="Notifiche" onClick={() => onChangeScreen("notifiche")}><IconBell /></button>}
         {haFunzione("agenti") && <button type="button" className="oggi-tasto-alto pc2-jarvis" aria-label={`Modalità ${APP.nome}`} title={`Modalità ${APP.nome} (⌘J)`} onClick={() => window.dispatchEvent(new Event("jarvis:open-mode"))}><IconSparkles /></button>}

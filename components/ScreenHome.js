@@ -28,6 +28,8 @@ import { haFunzione } from "@/lib/app";
 import { useTelefono } from "@/lib/useTelefono";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import TitoloGrande from "./TitoloGrande";
+import Pc3 from "./Pc3";
+import { useIsMobile } from "@/lib/useIsMobile";
 import { useWeather } from "@/lib/useWeather";
 import { IconRepeat, IconTrophy, IconFlag } from "./icons";
 import { anteprimaPartita, anteprimaGara, anteprimaAbitudini } from "@/lib/anteprime";
@@ -158,6 +160,8 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
   // (6 dic 2026, "sposta il meteo da un'altra parte") data e meteo in una riga sottile sotto il titolo di Oggi, non più in fondo.
   // useWeather legge da Open-Meteo con la sua cache di mezz'ora: chiamarlo anche qui non costa niente.
   const meteo = useWeather(s2 ? dati.citta : null);
+  const mobile = useIsMobile();
+  const pc3 = s2 && mobile === false;   // il computer: l'agenda a sinistra, la casa a destra (components/Pc3.js)
     // la prossima gara per la riga F1 (6 dic 2026): /api/f1, già in memoria se la scheda F1 l'ha letto, solo con la Home aperta
   const [garaF1, setGaraF1] = useState(null);
   const conF1 = s2 && haFunzione("f1") && !hiddenCards.includes("f1");
@@ -177,12 +181,8 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
     return (
       <section id="screen-home" className={`screen${active ? " active" : ""}`}>
         <TitoloGrande>Oggi</TitoloGrande>
-        <p className="oggi2-data">
-          <span>{new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Rome" }).format(new Date())}</span>
-          {meteo && <span className="oggi2-data-meteo" aria-label={`Meteo: ${meteo.temp} gradi, ${meteo.label}, minima ${meteo.min}, massima ${meteo.max}`}><span aria-hidden="true">{meteo.icon}</span> {meteo.temp}° {meteo.label} · {meteo.min}°/{meteo.max}°</span>}
-        </p>
-        {casaPixel}
-        <HomeRiquadri dati={dati} onChangeScreen={onChangeScreen} onApriGiornata={() => setAperta("giornata")} sotto={(
+        <Pc3 attivo={pc3} indice={pc3 && (
+          <HomeRiquadri dati={dati} onChangeScreen={onChangeScreen} onApriGiornata={() => setAperta("giornata")} parte="agenda" sotto={(
           <div className="corpo-righe oggi2-altre" role="list" aria-label="Altre schede">
             {altre.map((r) => (
               <button key={r.id} type="button" role="listitem" className="corpo-riga" onClick={() => setAperta(r.id)}>
@@ -194,6 +194,25 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
             ))}
           </div>
         )} />
+        )}>
+        <p className="oggi2-data">
+          <span>{new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Rome" }).format(new Date())}</span>
+          {meteo && <span className="oggi2-data-meteo" aria-label={`Meteo: ${meteo.temp} gradi, ${meteo.label}, minima ${meteo.min}, massima ${meteo.max}`}><span aria-hidden="true">{meteo.icon}</span> {meteo.temp}° {meteo.label} · {meteo.min}°/{meteo.max}°</span>}
+        </p>
+        {casaPixel}
+        <HomeRiquadri dati={dati} onChangeScreen={onChangeScreen} onApriGiornata={() => setAperta("giornata")} parte={pc3 ? "fumetto" : "tutto"} sotto={!pc3 && (
+          <div className="corpo-righe oggi2-altre" role="list" aria-label="Altre schede">
+            {altre.map((r) => (
+              <button key={r.id} type="button" role="listitem" className="corpo-riga" onClick={() => setAperta(r.id)}>
+                <span className="corpo-riga-icona" style={{ background: r.colore }} aria-hidden="true"><r.Icon /></span>
+                <span className="corpo-riga-testo"><b>{r.nome}</b></span>
+                {r.info && <span className="oggi2-altre-info">{r.info}</span>}
+                <span className="corpo-riga-freccia" aria-hidden="true">›</span>
+              </button>
+            ))}
+          </div>
+        )} />
+        </Pc3>
         {aperta && (
           <div className="home-foglio" role="dialog" aria-modal="true" aria-label={aperta === "giornata" ? "La tua giornata" : aperta} onClick={() => setAperta(null)}>
             <div className="home-foglio-corpo" onClick={(e) => e.stopPropagation()}>

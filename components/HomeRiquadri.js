@@ -50,7 +50,8 @@ function LineaDelGiorno({ eventi }) {
   );
 }
 
-export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata, sotto = null }) {
+// parte (solo nuova struttura): "tutto" (telefono e tablet), "agenda" (l'elenco a sinistra sul computer) o "fumetto" (il dettaglio, con la casa)
+export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata, sotto = null, parte = "tutto" }) {
   const { ok, oggi, nome, citta, eventiOggi, prossimo, daFare, ritardo, haPiano, studio, carte, sum, segnaFatto, esame, giorniAdEsame, focus, striscia, record, settimana, obiettivoKcal, acqua, aggiungiAcqua, salvaFocus, vociStudio, segnaStudio, dieta, gym, pasti, taskFatti, domaniPrimo, traguardi } = dati;
   const meteo = useWeather(citta);
   const [privato, setPrivato] = useState(false);
@@ -308,6 +309,7 @@ export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata, sot
     const apriGiornata = () => onApriGiornata?.();
     return (
       <>
+        {parte !== "agenda" && (<>
         <header className="home-testa home-testa-sola">
           <div className="jv-dice"><FacciaJarvis /><h1 className="home-frase jv-fumetto">{ok ? frase : "\u00a0"}</h1></div>
         </header>
@@ -320,6 +322,8 @@ export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata, sot
             <button type="button" className="giro-ok" onClick={chiudiGiro}>Ho visto</button>
           </section>
         )}
+        </>)}
+        {parte !== "fumetto" && (<>
         <div className="oggi2">
           {tr && (
             <button type="button" className="oggi2-gruppo oggi2-riga" onClick={() => (tr.tipo === "esame" && haFunzione("universita") ? onChangeScreen?.("universita") : apriGiornata())}>
@@ -374,6 +378,7 @@ export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata, sot
           </button>
         </div>
         {sotto}
+        </>)}
       </>
     );
   }
