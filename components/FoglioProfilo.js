@@ -15,7 +15,7 @@ const GRUPPI = [
   ],
 ];
 
-export default function FoglioProfilo({ aperto, onClose, onChangeScreen, available, nome, iniziali, privacyOn, onTogglePrivacy }) {
+export default function FoglioProfilo({ aperto, onClose, onChangeScreen, available, nome, iniziali, privacyOn, onTogglePrivacy, onEsci = null }) {
   useEffect(() => {
     if (!aperto) return undefined;
     const esc = (e) => { if (e.key === "Escape") onClose(); };
@@ -70,6 +70,12 @@ export default function FoglioProfilo({ aperto, onClose, onChangeScreen, availab
             <span className="foglio-profilo-freccia" aria-hidden="true">›</span>
           </button>
         </div>
+        {/* (6 dic 2026) sul computer "Esci" stava nella barra laterale vecchia: ora sta qui, in fondo al profilo */}
+        {onEsci && (
+          <div className="foglio-profilo-gruppo" role="list">
+            <button type="button" role="listitem" className="foglio-profilo-riga foglio-profilo-esci" onClick={onEsci}><span className="foglio-profilo-testo">Esci</span></button>
+          </div>
+        )}
       </div>
     </div>
   );

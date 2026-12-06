@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { IconSettings, IconHeart, IconEye, IconEyeOff, IconSearch, IconHome, IconList, IconPulse, IconClipboardCheck, IconBook, IconTarget, IconSparkles, IconBell, IconNews, IconFork, IconSun, IconWallet, IconChecklist, IconCap, IconCalendar } from "./icons";
 import FoglioProfilo from "./FoglioProfilo";
 import { useAutoRefresh, TASKS_DUE_EVENT } from "@/lib/useAutoRefresh";
@@ -248,11 +248,29 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
     ? ["home", "crm", "universita", "finanze", "vita"].map((id) => (id === "vita" ? VITA : SCREENS.find((s) => s.id === id))).filter(Boolean)
     : SCREENS.filter((s) => !s.desktopOnly).map((s) => (s.id === TAB_DI_SERIE ? terzo : s)).filter(Boolean);
   const conFoglio = struttura2 && isMobile === true;
+  // (6 dic 2026, "con la stessa logica e stile ricrea completamente la versione pc") sul computer la barra in basso diventa la barra
+  // laterale, come iPad e Mac: le stesse cinque voci (Vita con le sue due metà sotto), la ricerca in cima, il profilo in fondo (apre lo
+  // stesso foglio del telefono); in alto a destra della pagina gli stessi tasti del telefono (✦; su Oggi anche Calendario e Notifiche).
+  const pc2 = struttura2 && isMobile === false;
+  async function esci() {
+    clearPersisted();
+    await fetch("/api/auth/logout", { method: "POST" });
+    try { navigator.serviceWorker?.controller?.postMessage({ tipo: "pulisci" }); } catch {}
+    window.location.href = "/login";
+  }
+  function toccaScheda(id) {
+    // Vita apre l'ultima metà usata (Alimentazione = cibo, Salute = corpo); già aperta, si comporta come le altre
+    const dest = id === "vita" ? (activeScreen === "cibo" || activeScreen === "corpo" ? activeScreen : (() => { try { return localStorage.getItem("jarvis:vita") === "corpo" ? "corpo" : "cibo"; } catch { return "cibo"; } })()) : id;
+    // Toccare la scheda già aperta riporta in cima, come nelle app native.
+    if (activeScreen === dest) { window.scrollTo({ top: 0, behavior: "smooth" }); window.dispatchEvent(new CustomEvent("jarvis:ritocca", { detail: dest })); }
+    else onChangeScreen(dest);
+  }
+  const schedaAttiva = (id) => activeScreen === id || (id === "vita" && (activeScreen === "cibo" || activeScreen === "corpo")) || (struttura2 && id === "home" && activeScreen === "notifiche") || (struttura2 && id === "universita" && activeScreen === "review");
   const nellAltro = ["universita", "incarichi", "agenti", "review", "settings", "news", "notifiche", TAB_DI_SERIE].filter((id) => !barra.some((s) => s.id === id));
 
   return (
     <>
-    <div id="topbar" className={`${activeScreen === "home" ? "topbar-minimal" : ""}${searchOpen ? " search-open" : ""}`}>
+    <div id="topbar" className={`${activeScreen === "home" ? "topbar-minimal" : ""}${searchOpen ? " search-open" : ""}${pc2 ? " pc2" : ""}`}>
       {titoliGrandi ? (
         <div className={`brand brand-titolo${titoloPiccolo ? " visibile" : ""}`} aria-hidden="true">{nomeSchermata}</div>
       ) : (
@@ -265,6 +283,29 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
         {APP.nome}
       </div>
       )}
+      {pc2 ? (
+        <nav id="screen-nav" className="pc2-nav" aria-label="Sezioni">
+          {barra.map((s) => {
+            const I = s.Icon2 || s.Icon;
+            return (
+              <Fragment key={s.id}>
+                <button type="button" className={schedaAttiva(s.id) ? "active" : ""} onClick={() => toccaScheda(s.id)} aria-current={schedaAttiva(s.id) ? "page" : undefined}>
+                  <I className="nav-icon" aria-hidden="true" />
+                  {s.corta || s.label}
+                  {s.id === "crm" && tasksDue > 0 && <span className="nav-badge">{tasksDue > 9 ? "9+" : tasksDue}</span>}
+                </button>
+                {s.id === "vita" && (
+                  <div className="pc2-sotto" role="group" aria-label="Le due metà di Vita">
+                    {[["cibo", "Alimentazione"], ["corpo", "Salute"]].map(([id, nome]) => (
+                      <button key={id} type="button" className={activeScreen === id ? "active" : ""} onClick={() => { try { localStorage.setItem("jarvis:vita", id); } catch {} if (activeScreen !== id) onChangeScreen(id); }}>{nome}</button>
+                    ))}
+                  </div>
+                )}
+              </Fragment>
+            );
+          })}
+        </nav>
+      ) : (
       <nav id="screen-nav">
         {SCREENS.filter((s) => !s.mobileOnly && (!s.desktopOnly || isMobile === false)).map((s, i) => (
           <button
@@ -279,6 +320,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
           </button>
         ))}
       </nav>
+      )}
       <div className="search-box" ref={boxRef}>
         <IconSearch className="search-icon" />
         <input
@@ -320,6 +362,12 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
           </div>
         )}
       </div>
+      {pc2 && (
+        <button type="button" className="pc2-profilo" onClick={() => setFoglioAperto(true)} aria-haspopup="dialog" aria-label="Profilo, News e Impostazioni">
+          <span className="pc2-profilo-avatar" aria-hidden="true">{initials || APP.nome[0]}</span>
+          <span className="pc2-profilo-nome"><b>{userName || APP.nome}</b><small>Profilo e impostazioni</small></span>
+        </button>
+      )}
       <div className="user">
         {weather && (
           <span className="topbar-weather" title={`${weather.label} · ${weather.min}° / ${weather.max}°`}>
@@ -381,30 +429,26 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
         <button
           className="logout-btn"
           title="Esci"
-          onClick={async () => {
-            clearPersisted();
-            await fetch("/api/auth/logout", { method: "POST" });
-            try { navigator.serviceWorker?.controller?.postMessage({ tipo: "pulisci" }); } catch {}
-            window.location.href = "/login";
-          }}
+          onClick={esci}
         >
           Esci
         </button>
       </div>
     </div>
-    {conFoglio && <FoglioProfilo aperto={foglioAperto} onClose={() => setFoglioAperto(false)} onChangeScreen={onChangeScreen} available={SCREENS.map((x) => x.id)} nome={userName} iniziali={initials} privacyOn={privacyOn} onTogglePrivacy={togglePrivacy} />}
+    {(conFoglio || pc2) && <FoglioProfilo aperto={foglioAperto} onClose={() => setFoglioAperto(false)} onChangeScreen={onChangeScreen} available={SCREENS.map((x) => x.id)} nome={userName} iniziali={initials} privacyOn={privacyOn} onTogglePrivacy={togglePrivacy} onEsci={pc2 ? esci : null} />}
+    {pc2 && (
+      <div className="pc2-attrezzi" role="toolbar" aria-label="Azioni">
+        {activeScreen === "home" && <button type="button" className="oggi-tasto-alto" aria-label="Calendario e giornata" title="Calendario" onClick={() => window.dispatchEvent(new Event("jarvis:apri-giornata"))}><IconCalendar /></button>}
+        {activeScreen === "home" && SCREENS.some((x) => x.id === "notifiche") && <button type="button" className="oggi-tasto-alto" aria-label="Notifiche" title="Notifiche" onClick={() => onChangeScreen("notifiche")}><IconBell /></button>}
+        {haFunzione("agenti") && <button type="button" className="oggi-tasto-alto pc2-jarvis" aria-label={`Modalità ${APP.nome}`} title={`Modalità ${APP.nome} (⌘J)`} onClick={() => window.dispatchEvent(new Event("jarvis:open-mode"))}><IconSparkles /></button>}
+      </div>
+    )}
     <nav className="app-tabbar">
       {barra.map((s) => (
         <button
           key={s.id}
-          className={activeScreen === s.id || (s.id === "altro" && nellAltro.includes(activeScreen)) || (s.id === "vita" && (activeScreen === "cibo" || activeScreen === "corpo")) || (struttura2 && s.id === "home" && activeScreen === "notifiche") || (struttura2 && s.id === "universita" && activeScreen === "review") ? "active" : ""}
-          onClick={() => {
-            // Vita apre l'ultima metà usata (Alimentazione = cibo, Salute = corpo); già aperta, si comporta come le altre
-            const dest = s.id === "vita" ? (activeScreen === "cibo" || activeScreen === "corpo" ? activeScreen : (() => { try { return localStorage.getItem("jarvis:vita") === "corpo" ? "corpo" : "cibo"; } catch { return "cibo"; } })()) : s.id;
-            // Toccare la scheda già aperta riporta in cima, come nelle app native.
-            if (activeScreen === dest) { window.scrollTo({ top: 0, behavior: "smooth" }); window.dispatchEvent(new CustomEvent("jarvis:ritocca", { detail: dest })); }
-            else onChangeScreen(dest);
-          }}
+          className={schedaAttiva(s.id) || (s.id === "altro" && nellAltro.includes(activeScreen)) ? "active" : ""}
+          onClick={() => toccaScheda(s.id)}
           type="button"
         >
           <span className="tab-icon-wrap">

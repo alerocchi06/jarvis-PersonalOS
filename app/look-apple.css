@@ -815,3 +815,83 @@
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-data > span:first-child { display: inline-block; font-weight: 600; color: var(--text); }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-data > span:first-child::first-letter { text-transform: uppercase; }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-data-meteo { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ==========================================================================
+   25. Il computer con la stessa logica del telefono (6 dic 2026, "ricrea completamente la versione pc").
+   Barra laterale come iPad/Mac (TopBar.js, #topbar.pc2): le cinque voci della barra in basso, Vita con le sue due metà, la ricerca in
+   cima, il profilo in fondo. In alto a destra i tasti del telefono (.pc2-attrezzi). Le pagine su due colonne, larghe al massimo 1180 px.
+   Solo sopra i 900 px: telefono e tablet restano esattamente com'erano.
+   ========================================================================== */
+@media (min-width: 901px) {
+  /* --- la barra laterale --- */
+  :root[data-app="jarvis"][data-look="nuovo"] #topbar.pc2 #screen-nav { display: flex; flex-direction: column; gap: 2px; order: 3; margin-top: 6px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #topbar.pc2 .search-box { order: 2; }
+  :root[data-app="jarvis"][data-look="nuovo"] #topbar.pc2 #screen-nav > button { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; border-radius: 10px; font: 500 15px var(--font-sans); color: var(--text-dim); border: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] #topbar.pc2 #screen-nav > button .nav-icon { width: 19px; height: 19px; color: var(--accent); }
+  :root[data-app="jarvis"][data-look="nuovo"] #topbar.pc2 #screen-nav > button.active { background: var(--bg-card-hover); color: var(--text); font-weight: 600; box-shadow: none; }
+  :root[data-app="jarvis"][data-look="nuovo"] #topbar.pc2 #screen-nav > button.active::before { display: none; }
+  :root[data-app="jarvis"][data-look="nuovo"] #topbar.pc2 .pc2-sotto { display: flex; flex-direction: column; gap: 1px; margin: 0 0 4px 30px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #topbar.pc2 .pc2-sotto button { min-height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text-dim); font: 500 14px var(--font-sans); text-align: left; cursor: pointer; }
+  :root[data-app="jarvis"][data-look="nuovo"] #topbar.pc2 .pc2-sotto button:hover { color: var(--text); }
+  :root[data-app="jarvis"][data-look="nuovo"] #topbar.pc2 .pc2-sotto button.active { background: var(--bg-card); color: var(--text); font-weight: 600; }
+  :root[data-app="jarvis"][data-look="nuovo"] #topbar.pc2 .user { display: none; }
+  :root[data-app="jarvis"][data-look="nuovo"] #topbar.pc2 .pc2-profilo { order: 9; margin-top: auto; display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border: 0; border-radius: 12px; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+  :root[data-app="jarvis"][data-look="nuovo"] #topbar.pc2 .pc2-profilo:hover { background: var(--bg-card); }
+  :root[data-app="jarvis"][data-look="nuovo"] #topbar.pc2 .pc2-profilo-avatar { width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #1a0d07; font: 700 15px var(--font-sans); }
+  :root[data-app="jarvis"][data-look="nuovo"] #topbar.pc2 .pc2-profilo-nome { display: flex; flex-direction: column; min-width: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] #topbar.pc2 .pc2-profilo-nome b { font: 600 14.5px var(--font-sans); }
+  :root[data-app="jarvis"][data-look="nuovo"] #topbar.pc2 .pc2-profilo-nome small { font-size: 12.5px; color: var(--text-dim); }
+
+  /* --- i tasti in alto a destra della pagina --- */
+  :root[data-app="jarvis"][data-look="nuovo"] .pc2-attrezzi { position: fixed; top: 22px; right: 32px; z-index: 40; display: flex; gap: 8px; }
+  :root[data-app="jarvis"][data-look="nuovo"] .pc2-attrezzi .oggi-tasto-alto { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--bg-card); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+  :root[data-app="jarvis"][data-look="nuovo"] .pc2-attrezzi .oggi-tasto-alto:hover { background: var(--bg-card-hover); }
+  :root[data-app="jarvis"][data-look="nuovo"] .pc2-attrezzi .oggi-tasto-alto svg { width: 18px; height: 18px; }
+
+  /* --- le pagine: larghezza massima, titolo con il personaggino --- */
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #grid-container .screen.active { max-width: 1180px; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #grid-container .titolo-grande { display: flex; align-items: center; gap: 12px; margin: 6px 0 14px; font-size: 40px; line-height: 48px; font-weight: 800; padding-right: 180px; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) .personaggino { width: 30px; height: 49px; }
+
+  /* Oggi: la casa e il fumetto a sinistra, tutto il resto a destra */
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #grid-container #screen-home.active { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #screen-home.active > * { grid-column: 1 / -1; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #screen-home.active > .home-casa { grid-column: 1; grid-row: 3; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #screen-home.active > .home-testa { grid-column: 1; grid-row: 4; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #screen-home.active > .giro { grid-column: 1; grid-row: 5; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #screen-home.active > .oggi2 { grid-column: 2; grid-row: 3 / span 4; margin-top: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #screen-home.active > .oggi2-altre { grid-column: 2; grid-row: 7; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #screen-home.active > .home-foglio { grid-column: auto; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #screen-home .home-casa .jm-stage.casa { width: 100%; margin: 0; }
+
+  /* Task: i quattro riquadri a sinistra (2 x 2), il grafico a destra; le liste sotto */
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #screen-crm .task-riquadri { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #screen-crm .task-griglia { grid-template-columns: 1fr 1fr; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #screen-crm .task-riquadri .graf-scheda { margin: 0; }
+
+  /* Soldi: le spese del mese e la ciambella affiancate, le righe sotto */
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #grid-container .soldi2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 14px; align-items: stretch; }
+
+  /* Vita › Alimentazione: l'anello e la settimana affiancati */
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #grid-container #card-nutrizione.cb-s2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); column-gap: 14px; row-gap: 14px; align-items: stretch; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #card-nutrizione.cb-s2 > * { grid-column: 1 / -1; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #card-nutrizione.cb-s2 > .cb2-anello-scheda { grid-column: 1; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #card-nutrizione.cb-s2 > .cibo-settimana { grid-column: 2; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #card-nutrizione.cb-s2 > .cb2-fasce { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* Vita › Salute: le righe a sinistra, il sonno della settimana a destra */
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #screen-corpo #corpo-pannello { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; align-items: start; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #screen-corpo #corpo-pannello > * { grid-column: 1 / -1; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #screen-corpo #corpo-pannello > .corpo2-righe { grid-column: 1; margin-top: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #screen-corpo #corpo-pannello > .graf-scheda { grid-column: 2; margin-top: 0; }
+
+  /* il foglio del profilo sul computer: una finestrella in basso a sinistra, vicino al profilo, non un foglio a tutta larghezza */
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) .foglio-profilo { align-items: flex-end; justify-content: flex-start; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) .foglio-profilo-carta { width: 360px; max-width: 360px; margin: 0 0 76px 16px; border-radius: 18px; }
+}
+@media (min-width: 901px) {
+  /* la casa nella colonna di sinistra prende tutta la larghezza (con margin auto e niente larghezza, in una griglia si stringeva a zero) */
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #screen-home.active > .home-casa { width: 100%; margin: 0 0 16px; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.pc2) #screen-home .home-casa .jm-stage.casa { width: 100% !important; margin: 0 !important; }
+}
+:root[data-app="jarvis"] .foglio-profilo-esci .foglio-profilo-testo { color: var(--red); font-weight: 500; }
