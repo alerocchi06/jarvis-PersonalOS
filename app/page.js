@@ -82,9 +82,15 @@ export default function Home() {
     return () => mq.removeEventListener("change", on);
   }, []);
   const [jarvisModeOpen, setJarvisModeOpen] = useState(false);
-  const [jarvisAgente, setJarvisAgente] = useState(null);   // l'agente su cui apre la Modalità Jarvis (toccando una stanza della Home)
+  const [jarvisAgente, setJarvisAgente] = useState(null);
+  const [jarvisLato, setJarvisLato] = useState(false);   // sul computer, toccando una stanza l'agente si apre in un pannello a destra (JarvisMode lato)   // l'agente su cui apre la Modalità Jarvis (toccando una stanza della Home)
   useEffect(() => {
-    const open = (e) => { setJarvisAgente(typeof e?.detail?.agente === "string" ? e.detail.agente : null); setJarvisModeOpen(true); };
+    const open = (e) => {
+      const agente = typeof e?.detail?.agente === "string" ? e.detail.agente : null;
+      setJarvisAgente(agente);
+      setJarvisLato(Boolean(agente) && window.matchMedia("(min-width: 901px)").matches);
+      setJarvisModeOpen(true);
+    };
     window.addEventListener("jarvis:open-mode", open);
     return () => window.removeEventListener("jarvis:open-mode", open);
   }, []);
@@ -371,7 +377,9 @@ export default function Home() {
         window.dispatchEvent(new Event("jarvis:open-mode"));
       } else if (e.key === "k" || e.key === "K") {
         e.preventDefault();
-        document.getElementById("topbar-search-input")?.focus();
+        // sul computer ⌘K apre la palette dei comandi (components/PaletteComandi.js); altrove resta la ricerca
+        if (window.matchMedia("(min-width: 901px)").matches) window.dispatchEvent(new Event("jarvis:palette"));
+        else document.getElementById("topbar-search-input")?.focus();
       } else if (e.key === "n" || e.key === "N") {
         e.preventDefault();
         document.getElementById("capture-input")?.focus();
@@ -409,7 +417,7 @@ export default function Home() {
         {haFunzione("news") && mountedScreens.has("news") && <ScreenNews active={activeScreen === "news"} />}
         {haFunzione("notifiche") && mountedScreens.has("notifiche") && <ScreenNotifiche active={activeScreen === "notifiche"} onChangeScreen={activateScreen} />}
         {haFunzione("agenti") && mountedScreens.has("agenti") && <ScreenAgenti active={activeScreen === "agenti"} />}
-        {haFunzione("agenti") && jarvisModeOpen && <JarvisMode initialAgent={jarvisAgente} onClose={() => setJarvisModeOpen(false)} />}
+        {haFunzione("agenti") && jarvisModeOpen && <JarvisMode initialAgent={jarvisAgente} lato={jarvisLato} onClose={() => setJarvisModeOpen(false)} />}
       </div>
       <CaptureBar />
       <PendingBookingBanner />

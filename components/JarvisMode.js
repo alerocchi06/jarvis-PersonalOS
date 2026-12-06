@@ -63,9 +63,10 @@ function Reveal({ text }) {
 
 function orbState(detail) { window.dispatchEvent(new CustomEvent("jarvis:orb-state", { detail })); }
 
-export default function JarvisMode({ onClose, initialAgent = null }) {
+// lato (6 dic 2026, solo computer): invece del tutto schermo, un pannello a destra che lascia la pagina visibile (si apre toccando una stanza della casa)
+export default function JarvisMode({ onClose, initialAgent = null, lato = false }) {
   const [text, setText] = useState("");
-  const [avvio, setAvvio] = useState(true);              // la sequenza d'avvio all'apertura
+  const [avvio, setAvvio] = useState(!lato);              // la sequenza d'avvio all'apertura
   const [strumenti, setStrumenti] = useState([]);      // gli strumenti letti per la risposta in corso: decidono le schede intorno all'orb
   const [memoriaAperta, setMemoriaAperta] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -498,7 +499,7 @@ export default function JarvisMode({ onClose, initialAgent = null }) {
   answerAgentRef.current = answerAgent;
 
   return (
-    <div ref={rootRef} className={`jm${busy ? " busy" : ""}${listening ? " listening" : ""}${showIntro ? "" : " parla"}`} role="dialog" aria-modal="true" aria-label="Modalità Jarvis">
+    <div ref={rootRef} className={`jm${busy ? " busy" : ""}${listening ? " listening" : ""}${showIntro ? "" : " parla"}${lato ? " jm-lato" : ""}`} role="dialog" aria-modal="true" aria-label="Modalità Jarvis">
       <div className="jm-bg" aria-hidden="true" />
       <div className="hud-griglia" aria-hidden="true" />
       {avvio && <HudAvvio nome={APP.nome} onFine={() => setAvvio(false)} />}

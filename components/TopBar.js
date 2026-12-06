@@ -4,6 +4,8 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { IconSettings, IconHeart, IconEye, IconEyeOff, IconSearch, IconHome, IconList, IconPulse, IconClipboardCheck, IconBook, IconTarget, IconSparkles, IconBell, IconNews, IconFork, IconSun, IconWallet, IconChecklist, IconCap, IconCalendar } from "./icons";
 import FoglioProfilo from "./FoglioProfilo";
 import FacciaJarvis from "./FacciaJarvis";
+import PaletteComandi from "./PaletteComandi";
+import { AGENT_LIST } from "@/lib/agents";
 import Personaggino from "./Personaggino";
 import { useAutoRefresh, TASKS_DUE_EVENT } from "@/lib/useAutoRefresh";
 import { useIsMobile } from "@/lib/useIsMobile";
@@ -15,6 +17,8 @@ import Ico from "./Ico";
 import { APP, haFunzione } from "@/lib/app";
 
 // i colori delle iconcine della barra laterale del computer (come Promemoria e Note sul Mac)
+// parole in più per trovare una sezione dalla palette dei comandi ("finanze" trova Soldi, "esami" trova Università)
+const CHIAVI_SEZIONE = { home: "oggi giornata", crm: "task da fare crm", finanze: "soldi finanze spese patrimonio", corpo: "salute cibo dieta sonno peso", universita: "uni esami studio", incarichi: "lavori", notifiche: "avvisi", agenti: "ai aiutanti", news: "notizie", review: "settimana revisione" };
 const COLORE_SEZIONE = { home: "#e8622f", crm: "#3b6fd6", universita: "#8a5cd1", finanze: "#248a3d", vita: "#d70015" };
 const CHI_SEZIONE = { crm: "pianificatore", cibo: "cuoco", corpo: "salute", finanze: "finanze", universita: "universita" };
 const TUTTE_LE_SCHERMATE = [
@@ -183,6 +187,13 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
   // Frecce su/giù per scorrere i risultati, Invio per aprire quello
   // scelto, Esc per chiudere — senza toccare il mouse. L'indice si azzera
   // a ogni nuova ricerca (sotto).
+  // la palette dei comandi sul computer (components/PaletteComandi.js): ⌘K o un clic sulla ricerca
+  const [paletteAperta, setPaletteAperta] = useState(false);
+  useEffect(() => {
+    const apri = () => setPaletteAperta(true);
+    window.addEventListener("jarvis:palette", apri);
+    return () => window.removeEventListener("jarvis:palette", apri);
+  }, []);
   const [activeIndex, setActiveIndex] = useState(0);
   useEffect(() => { setActiveIndex(0); }, [query]);
   function handleSearchKeyDown(e) {
@@ -325,6 +336,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
             {(() => { const I = (haFunzione("struttura2") && s.Icon2) || s.Icon; return <I className="nav-icon" aria-hidden="true" />; })()}
             {s.label}
             {s.id === "crm" && tasksDue > 0 && <span className="nav-badge">{tasksDue > 9 ? "9+" : tasksDue}</span>}
+            {i < 9 && <kbd className="nav-kbd" aria-hidden="true">⌘{i + 1}</kbd>}
           </button>
         ))}
       </nav>
@@ -338,7 +350,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
           placeholder={isMobile ? "Cerca ovunque…" : "Cerca ovunque… (⌘K)"}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onFocus={() => setOpen(true)}
+          onFocus={(e) => { if (isMobile === false) { setPaletteAperta(true); e.currentTarget.blur(); } else setOpen(true); }}
           onKeyDown={handleSearchKeyDown}
           autoComplete="off"
         />
@@ -456,6 +468,28 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
         {haFunzione("agenti") && <button type="button" className="oggi-tasto-alto pc2-jarvis" aria-label={`Modalità ${APP.nome}`} title={`Modalità ${APP.nome} (⌘J)`} onClick={() => window.dispatchEvent(new Event("jarvis:open-mode"))}><IconSparkles /></button>}
       </div>
     )}
+    <PaletteComandi
+      aperta={paletteAperta}
+      onChiudi={() => { setPaletteAperta(false); setQuery(""); }}
+      query={query}
+      setQuery={setQuery}
+      risultati={results}
+      onRisultato={handleResultClick}
+      icona={(r) => (TYPE_ICON_NAME[r.type] ? <Ico name={TYPE_ICON_NAME[r.type]} emoji={TYPE_ICON[r.type]} /> : TYPE_ICON[r.type] || "•")}
+      evidenzia={highlight}
+      sem={sem}
+      onSignificato={cercaPerSignificato}
+      comandi={paletteAperta ? [
+        ...SCREENS.filter((x) => !x.mobileOnly && x.id !== "altro" && (!x.funzione || haFunzione(x.funzione))).map((x) => ({ id: `vai-${x.id}`, gruppo: "Vai a", etichetta: x.label, icona: <x.Icon />, hint: "sezione", chiavi: `apri schermata ${CHIAVI_SEZIONE[x.id] || ""}`, esegui: () => onChangeScreen(x.id) })),
+        { id: "n-task", gruppo: "Azioni", etichetta: "Nuovo task", icona: "✓", hint: "scrivilo e invia", chiavi: "aggiungi da fare", esegui: () => window.dispatchEvent(new CustomEvent("jarvis:focus-capture", { detail: { text: "Da fare: " } })) },
+        { id: "n-app", gruppo: "Azioni", etichetta: "Nuovo appuntamento", icona: "📅", hint: "scrivilo e invia", chiavi: "calendario evento", esegui: () => window.dispatchEvent(new CustomEvent("jarvis:focus-capture", { detail: { text: "Appuntamento domani alle " } })) },
+        { id: "n-spesa", gruppo: "Azioni", etichetta: "Segna una spesa", icona: "€", hint: "scrivi quanto", chiavi: "soldi pagato", esegui: () => window.dispatchEvent(new CustomEvent("jarvis:focus-capture", { detail: { text: "Ho speso " } })) },
+        { id: "n-pasto", gruppo: "Azioni", etichetta: "Segna un pasto", icona: "🍽", hint: "scrivi cosa", chiavi: "cibo mangiato calorie", esegui: () => window.dispatchEvent(new CustomEvent("jarvis:focus-capture", { detail: { text: "Ho mangiato " } })) },
+        { id: "privacy", gruppo: "Azioni", etichetta: privacyOn ? "Mostra soldi e salute" : "Nascondi soldi e salute", icona: privacyOn ? "👁" : "🙈", hint: "privacy", chiavi: "occhio sfoca", esegui: togglePrivacy },
+        { id: "impostazioni", gruppo: "Azioni", etichetta: "Impostazioni", icona: "⚙", hint: "⌘,", chiavi: "preferenze", esegui: () => onChangeScreen("settings") },
+        ...(haFunzione("agenti") ? AGENT_LIST.filter((a) => a.id !== "operativo").map((a) => ({ id: `ag-${a.id}`, gruppo: "Chiedi a un agente", etichetta: `Chiedi a ${a.nome}`, icona: a.icona, hint: "pannello a destra", chiavi: String(a.descrizione || ""), esegui: () => window.dispatchEvent(new CustomEvent("jarvis:open-mode", { detail: { agente: a.id } })) })) : []),
+      ] : []}
+    />
     <nav className="app-tabbar">
       {barra.map((s) => (
         <button

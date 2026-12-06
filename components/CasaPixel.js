@@ -189,11 +189,13 @@ export default function CasaPixel({ agentState = {}, bubbles = {}, selected = nu
         const clickable = agente || Boolean(luogo);
         const Tag = clickable ? "button" : "div";
         const onClick = agente ? () => onPick(pickId) : luogo ? luogo.onClick : undefined;
+        const ag = agente ? AGENT_LIST.find((a) => a.id === pickable[0]) : null;   // per l'anteprima al passaggio del mouse (solo sul computer)
         const label = agente ? (pickId ? `Parla con ${AGENT_LIST.find((a) => a.id === pickId)?.nome}` : "Torna alla scelta automatica") : luogo?.label;
         return (
-          <Tag key={key} type={clickable ? "button" : undefined} onClick={clickable ? onClick : undefined} aria-label={clickable ? label : undefined} aria-pressed={agente ? Boolean(selected && members.includes(selected)) : undefined} className={`casa-room${on ? " on" : ""}${selected && members.includes(selected) ? " sel" : ""}${clickable ? " pick" : ""}`} style={{ left: `${(r.x / W) * 100}%`, top: `${(r.y / H) * 100}%`, width: `${(r.w / W) * 100}%`, height: `${(r.h / H) * 100}%` }}>
+          <Tag key={key} type={clickable ? "button" : undefined} onClick={clickable ? onClick : undefined} aria-label={clickable ? label : undefined} aria-pressed={agente ? Boolean(selected && members.includes(selected)) : undefined} className={`casa-room${on ? " on" : ""}${badges[key] ? " ha-badge" : ""}${selected && members.includes(selected) ? " sel" : ""}${clickable ? " pick" : ""}`} style={{ left: `${(r.x / W) * 100}%`, top: `${(r.y / H) * 100}%`, width: `${(r.w / W) * 100}%`, height: `${(r.h / H) * 100}%` }}>
             <span className={`casa-label${icons ? " ha-ico" : ""}`}>{icons && <span className="casa-ico">{icons} </span>}<span className="casa-nome">{nome}</span></span>
             {badges[key] && <span className="casa-badge">{badges[key]}</span>}
+            {ag && <span className="casa-anteprima" aria-hidden="true"><b>{ag.icona} {ag.nome}</b><span>{ag.descrizione}</span>{badges[key] && <em>{badges[key]}</em>}</span>}
             {on && bubble && <span className="casa-bubble" role="status">{bubble}</span>}
           </Tag>
         );
