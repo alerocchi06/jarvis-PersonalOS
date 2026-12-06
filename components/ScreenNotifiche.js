@@ -6,6 +6,7 @@ import { getTodayKey } from "@/lib/date";
 import { cachedFetch } from "@/lib/fetchCache";
 import { avvisiAdesso, arrivatiPerGiorno } from "@/lib/avvisiAdesso";
 import TitoloGrande from "./TitoloGrande";
+import { haFunzione } from "@/lib/app";
 
 // La pagina Notifiche, rifatta il 4 dic 2026 ("così com'è è inutile": era solo un archivio di riassunti della posta, metà dei
 // quali dicevano "nessuna email importante"). Ora due parti:
@@ -65,12 +66,23 @@ export default function ScreenNotifiche({ active, onLette, onChangeScreen }) {
     if (c.schermata) onChangeScreen?.(c.schermata);
   }
 
+  const s2 = haFunzione("struttura2");
   return (
-    <section id="screen-notifiche" className={`screen${active ? " active" : ""}`}>
-      <TitoloGrande>Notifiche</TitoloGrande>
-      <header className="corpo-testa">
-        <h1 className="home-frase">{!dati.caricato ? " " : carte.length ? (carte.length === 1 ? "Una cosa per adesso" : `${carte.length} cose per adesso`) : "Tutto tranquillo"}</h1>
-      </header>
+    <section id="screen-notifiche" className={`screen${active ? " active" : ""}${s2 ? " notif2" : ""}`}>
+      {/* (6 dic 2026, foto 3 dell'utente) con la nuova struttura Notifiche si apre da Oggi: una riga "‹ Oggi" e niente frase ripetuta */}
+      {s2 ? (
+        <div className="corpo-pagina-testa">
+          <button type="button" className="corpo-indietro" onClick={() => onChangeScreen?.("home")}>‹ Oggi</button>
+          <h2 className="corpo-pagina-titolo">Notifiche</h2>
+        </div>
+      ) : (
+        <>
+          <TitoloGrande>Notifiche</TitoloGrande>
+          <header className="corpo-testa">
+            <h1 className="home-frase">{!dati.caricato ? " " : carte.length ? (carte.length === 1 ? "Una cosa per adesso" : `${carte.length} cose per adesso`) : "Tutto tranquillo"}</h1>
+          </header>
+        </>
+      )}
       <div className="grid">
         <div className="card c12 notif notif-adesso" aria-label="Adesso">
           <h2 className="notif-sezione">Adesso</h2>

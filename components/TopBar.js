@@ -397,7 +397,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
       {barra.map((s) => (
         <button
           key={s.id}
-          className={activeScreen === s.id || (s.id === "altro" && nellAltro.includes(activeScreen)) || (s.id === "vita" && (activeScreen === "cibo" || activeScreen === "corpo")) ? "active" : ""}
+          className={activeScreen === s.id || (s.id === "altro" && nellAltro.includes(activeScreen)) || (s.id === "vita" && (activeScreen === "cibo" || activeScreen === "corpo")) || (struttura2 && s.id === "home" && activeScreen === "notifiche") || (struttura2 && s.id === "universita" && activeScreen === "review") ? "active" : ""}
           onClick={() => {
             // Vita apre l'ultima metà usata (Alimentazione = cibo, Salute = corpo); già aperta, si comporta come le altre
             const dest = s.id === "vita" ? (activeScreen === "cibo" || activeScreen === "corpo" ? activeScreen : (() => { try { return localStorage.getItem("jarvis:vita") === "corpo" ? "corpo" : "cibo"; } catch { return "cibo"; } })()) : s.id;

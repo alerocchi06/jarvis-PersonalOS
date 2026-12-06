@@ -716,3 +716,73 @@
 :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #grid-container .uni-linguette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 3px; background: var(--bg-card); border-radius: 12px; border: 0; }
 :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #grid-container .uni-linguette button { min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--text-dim); font: 600 14.5px var(--font-sans); box-shadow: none; }
 :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #grid-container .uni-linguette button.on { background: var(--bg-sunken); color: var(--text); }
+/* (6 dic) l'attesa della Dieta: la sagoma grigia che respira, al posto del tasto "carica la dieta" che lampeggiava */
+:root[data-app="jarvis"] .diet-attesa { display: flex; flex-direction: column; gap: 10px; padding: 4px 0; }
+:root[data-app="jarvis"] .diet-attesa-riga { display: block; height: 18px; border-radius: 9px; background: var(--bg-sunken); animation: diet-respira 1.2s ease-in-out infinite; }
+:root[data-app="jarvis"] .diet-attesa-riga.corta { width: 60%; }
+:root[data-app="jarvis"] .diet-attesa-riga.giorni { height: 52px; border-radius: 12px; }
+:root[data-app="jarvis"] .diet-attesa-riga.pasto { height: 64px; border-radius: 14px; }
+@keyframes diet-respira { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { :root[data-app="jarvis"] .diet-attesa-riga { animation: none; } }
+/* (6 dic, foto 1 dell'utente: "leva") nel calendario di Jarvis niente più ⚠ "si sovrappone" accanto a ogni impegno */
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) .econflict { display: none; }
+/* (6 dic, foto 2) su Oggi i tasti in alto sono cinque: il titolo piccolo va a sinistra, non al centro dove i tasti lo coprivano */
+:root[data-app="jarvis"][data-look="nuovo"] #topbar:has(.oggi-tasto-alto) .brand-titolo { left: 16px; transform: none; max-width: calc(100% - 260px); text-align: left; }
+/* (6 dic, foto 3) Notifiche come le altre pagine: niente scatole dentro scatole; "Adesso" e "Arrivati" sono intestazioni piccole sopra
+   elenchi raggruppati, Tutto | Posta | Sera è un controllo segmentato, ogni giorno ha il suo gruppo di righe */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .grid { display: flex; flex-direction: column; gap: 22px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .card.notif { background: transparent; border: 0; box-shadow: none; padding: 0; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .notif-sezione { margin: 0 4px 8px; font: 700 13px var(--font-sans); text-transform: uppercase; letter-spacing: .04em; color: var(--text-faint); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .notif-carte { display: flex; flex-direction: column; gap: 0; background: var(--bg-card); border-radius: 16px; overflow: hidden; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .notif-carta { background: transparent; border: 0; border-radius: 0; box-shadow: none; min-height: 60px; padding: 12px 16px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .notif-carta + .notif-carta { border-top: 0.5px solid var(--border); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .notif-arrivati-testa { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .notif-schede { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; margin: 0 0 6px; background: var(--bg-card); border-radius: 12px; flex-wrap: nowrap; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .notif-scheda { min-height: 40px; border-radius: 9px; background: transparent; color: var(--text-dim); font: 600 14.5px var(--font-sans); padding: 0 6px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .notif-scheda.on { background: var(--bg-sunken); color: var(--text); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .notif-giorno { margin-top: 14px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .notif-giorno-titolo { margin: 0 4px 8px; font: 600 15px var(--font-sans); color: var(--text-dim); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .notif-lista { display: flex; flex-direction: column; gap: 0; background: var(--bg-card); border-radius: 16px; overflow: hidden; padding: 0; margin: 0; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .notif-voce { background: transparent; border: 0; border-radius: 0; padding: 4px 16px 12px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .notif-voce + .notif-voce { border-top: 0.5px solid var(--border); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .notif-testa { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .notif-titolo { font: 600 16px var(--font-sans); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .notif2 .notif-testo:not(.aperto) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* (6 dic, foto 4) Modalità Jarvis sul telefono: nome e stato a sinistra (lo stato sotto, intero), gli strumenti raccolti al centro e più
+   piccoli, la X da sola a destra; le domande proposte vanno a capo, centrate, invece di una pila che spingeva giù le ultime */
+.jm-chi, .jm-attrezzi { display: contents; }
+@media (max-width: 700px) {
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) .jm-top { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) .jm-chi { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; flex: 1 1 auto; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) .jm-chi .jm-status { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) .jm-attrezzi { display: flex; gap: 4px; flex: none; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) .jm-attrezzi .jm-icon { width: 40px; height: 40px; min-width: 40px; border: 0; background: transparent; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) .jm-chiudi { flex: none; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) .jm-chips { display: flex; flex-flow: row wrap; justify-content: center; gap: 8px; padding: 2px 0 6px; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) .jm-chips > button { flex: none; white-space: nowrap; min-height: 40px; padding: 0 14px; font-size: 14.5px; }
+}
+
+/* (6 dic, foto 5) il piano di studio di Uni come il resto dell'app: le materie in un elenco raggruppato invece di tre riquadri stretti,
+   la settimana come la striscia del calendario (oggi nel cerchio vermiglio), ogni voce una riga sola con la matita dentro */
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-avanzamento { display: flex; flex-direction: column; gap: 0; background: var(--bg-card); border-radius: 16px; overflow: hidden; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-av { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; width: 100%; margin: 0; padding: 12px 16px; border: 0; border-radius: 0; background: transparent; box-shadow: none; text-align: left; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-av + .ps-av { border-top: 0.5px solid var(--border); }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-av.on { background: var(--bg-card-hover); }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-av-testa { grid-column: 1 / -1; display: flex; flex-direction: row; justify-content: space-between; align-items: baseline; font-size: 16px; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-av-testa span { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-av-barra { grid-column: 1 / -1; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-av-sotto { font-size: 13.5px; color: var(--text-dim); }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-av-sotto.ps-av-ritardo { color: var(--red); font-weight: 600; text-align: right; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-mese-nav button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--bg-card); color: var(--text); }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-mese-nav .ps-mese-oggi { width: auto; padding: 0 14px; border-radius: 20px; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-sg { border: 0; background: transparent; box-shadow: none; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-sg .ps-sg-n { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-sg.oggi { background: transparent; color: var(--text); }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-sg.oggi .ps-sg-g { color: var(--accent); }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-sg.oggi .ps-sg-n { background: var(--accent); color: #1a0d07; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-sg.sel:not(.oggi) .ps-sg-n { background: var(--bg-sunken); }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-mese-gazioni .ps-ghost { background: transparent; border: 0; color: var(--accent); padding: 0 6px; min-height: 40px; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-voce { display: flex; align-items: center; gap: 0; margin: 0 0 8px; background: var(--bg-card); border-radius: 14px; overflow: hidden; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-voce .ps-item { flex: 1; min-width: 0; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-voce .ps-voce-mod { flex: none; width: 44px !important; min-height: 44px; margin: 0; border: 0 !important; border-radius: 0 !important; background: transparent; color: var(--text-faint); }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-trascina-nota { display: none; }

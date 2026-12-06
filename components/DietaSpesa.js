@@ -172,7 +172,10 @@ export default function DietaSpesa({ active, vista = null }) {
   // all'apertura e poi al massimo ogni mezz'ora, non ogni 90 secondi
   // insieme al resto.
   useAutoRefresh(() => {
-    cachedFetch("/api/profile")
+    // (6 dic 2026, "quando apro dieta fa caricamento troppo lungo e brutto") la copia del profilo vale 10 minuti, come in
+    // CardNutrizione che la legge già: aprire Dieta non rilegge più il profilo intero ogni volta (lo cambiano solo le scritture
+    // di questa scheda, che aggiornano lo stato da sole, o una cattura, che svuota la cache)
+    cachedFetch("/api/profile", { ttlMs: 10 * 60 * 1000 })
       .then((d) => {
         setDietPlan(d.profile?.dietPlan || null);
         setDietPlanLoaded(true);
@@ -649,7 +652,14 @@ export default function DietaSpesa({ active, vista = null }) {
       <div className="diet-plan">
         {mostraDieta && (
           <div className="diet-plan-body">
-            {!dietPlan ? (
+            {!dietPlan && !dietPlanLoaded ? (
+              // mentre arriva il profilo: la sagoma della dieta (numeri, giorni, pasti), non il tasto "carica la dieta"
+              <div className="diet-attesa" aria-busy="true" aria-label="Carico la dieta">
+                <i className="diet-attesa-riga corta" />
+                <i className="diet-attesa-riga giorni" />
+                {[0, 1, 2, 3].map((n) => <i key={n} className="diet-attesa-riga pasto" />)}
+              </div>
+            ) : !dietPlan ? (
               <div className="diet-empty">
                 {dietPlanLoaded && <span className="dim">Nessuna dieta caricata.</span>}
                 <DietScanButton scanning={scanningDiet} label="Carica la dieta (foto o file)" onFiles={scanDietPhotos} />
