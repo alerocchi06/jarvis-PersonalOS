@@ -2,7 +2,8 @@
 
 import { Fragment, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import TopBar, { SCREENS } from "@/components/TopBar";
+import TopBar, { SCREENS, vociBarraPc } from "@/components/TopBar";
+import { azioneTasto } from "@/lib/scorciatoie";
 import JarvisHome from "@/components/ScreenHome";
 import Profilo2Home from "@/components/profilo2/ScreenHomeProfilo2";
 import { APP, haFunzione, impostaPcVecchio } from "@/lib/app";
@@ -369,24 +370,23 @@ export default function Home() {
   // ⌘, per le impostazioni come in ogni app Mac — comode da desktop, non
   // intercettano niente quando si sta già scrivendo in un altro campo.
   useEffect(() => {
-    const SCREEN_KEYS = { 1: "home", 2: "corpo", 3: "finanze", 4: "crm", 5: "universita", 6: "incarichi", 7: "review", 8: "agenti", ",": "settings" };
+    // le scorciatoie (lib/scorciatoie.js): un tasto solo, fuori dai campi di testo; ⌘K e ⌘J restano
     function onKeyDown(e) {
-      if (!(e.metaKey || e.ctrlKey)) return;
-      if ((e.key === "j" || e.key === "J") && haFunzione("agenti")) {
-        e.preventDefault();
-        window.dispatchEvent(new Event("jarvis:open-mode"));
-      } else if (e.key === "k" || e.key === "K") {
-        e.preventDefault();
-        // sul computer ⌘K apre la palette dei comandi (components/PaletteComandi.js); altrove resta la ricerca
-        if (window.matchMedia("(min-width: 901px)").matches) window.dispatchEvent(new Event("jarvis:palette"));
-        else document.getElementById("topbar-search-input")?.focus();
-      } else if (e.key === "n" || e.key === "N") {
-        e.preventDefault();
-        document.getElementById("capture-input")?.focus();
-      } else if (SCREEN_KEYS[e.key] && (!["universita", "incarichi", "agenti"].includes(SCREEN_KEYS[e.key]) || haFunzione(SCREEN_KEYS[e.key])) && !e.shiftKey && !e.altKey) {
-        e.preventDefault();
-        activateScreen(SCREEN_KEYS[e.key]);
-      }
+      if (e.defaultPrevented) return;
+      const el = e.target;
+      const scrivendo = Boolean(el?.closest?.('input, textarea, select, [contenteditable="true"]'));
+      const azione = azioneTasto(e, { scrivendo, sezioni: vociBarraPc().map((x) => x.id) });
+      if (!azione) return;
+      // con una finestra aperta (Modalità Jarvis, un foglio) i tasti semplici non cambiano la pagina che sta sotto
+      if (!(e.metaKey || e.ctrlKey) && document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (azione.tipo === "jarvis" && !haFunzione("agenti")) return;
+      e.preventDefault();
+      if (azione.tipo === "jarvis") window.dispatchEvent(new Event("jarvis:open-mode"));
+      else if (azione.tipo === "scrivi") document.getElementById("capture-input")?.focus();
+      else if (azione.tipo === "sezione") activateScreen(azione.id);
+      // sul computer apre la palette dei comandi (components/PaletteComandi.js); altrove la ricerca
+      else if (window.matchMedia("(min-width: 901px)").matches) window.dispatchEvent(new Event("jarvis:palette"));
+      else document.getElementById("topbar-search-input")?.focus();
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);

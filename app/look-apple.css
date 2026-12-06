@@ -1019,3 +1019,122 @@
   :root[data-app="jarvis"][data-look="nuovo"] #topbar #screen-nav .nav-badge { margin-left: auto; }
   :root[data-app="jarvis"][data-look="nuovo"] #topbar #screen-nav .nav-badge ~ .nav-kbd { margin-left: 6px; }
 }
+
+/* ==========================================================================
+   29. Le pagine del computer rifatte (6 dic 2026): la grammatica di Oggi (che all'utente piace) per tutte — griglia a 12 colonne, riquadri
+   grandi, UNO pieno vermiglio per pagina, titoli in frase normale come macOS, selettori compatti, stati vuoti che invitano a fare qualcosa.
+   components/pc/. Solo Jarvis, solo sopra i 900 px.
+   ========================================================================== */
+.f1v-finita { display: flex; flex-direction: column; gap: 6px; padding: 4px 0; }
+.f1v-finita-et { align-self: flex-start; padding: 3px 10px; border-radius: 999px; background: var(--bg-sunken); font-size: 12px; font-weight: 700; color: var(--text-dim); }
+.f1v-finita h4 { margin: 4px 0 0; font: 700 22px var(--font-display); letter-spacing: -0.02em; }
+.f1v-finita p { margin: 0; color: var(--text-dim); }
+@media (min-width: 901px) {
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pcg { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: stretch; margin-bottom: 16px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 20px 22px; border-radius: 22px; background: var(--bg-card); border: 0.5px solid rgba(255, 255, 255, 0.07); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 14px 34px -22px rgba(0, 0, 0, 0.6); }
+  :root[data-app="jarvis"][data-look="nuovo"][data-theme="light"] #grid-container .pct { border-color: rgba(0, 0, 0, 0.06); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 14px 34px -24px rgba(0, 0, 0, 0.25); }
+  #grid-container .pct-4 { grid-column: span 4; } #grid-container .pct-5 { grid-column: span 5; } #grid-container .pct-6 { grid-column: span 6; }
+  #grid-container .pct-7 { grid-column: span 7; } #grid-container .pct-8 { grid-column: span 8; } #grid-container .pct-12 { grid-column: 1 / -1; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-titolo { margin: 0; font: 600 15px var(--font-sans); color: var(--text-dim); letter-spacing: 0; text-transform: none; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-testa { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 28px; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: inherit; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-testa span { font-size: 13px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-grande { margin: 0; font: 700 34px/1.1 var(--font-display); letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-grande small { font: 500 14px var(--font-sans); letter-spacing: 0; color: var(--text-dim); }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-enorme { margin: 4px 0 0; font: 800 60px/1 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-nota { margin: 0; font-size: 15px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-pieno { background: var(--accent); border-color: transparent; color: #1a0d07; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-pieno .pct-titolo { color: #1a0d07; }
+  :root[data-app="jarvis"][data-look="nuovo"][data-theme="light"] #grid-container .pct-pieno, :root[data-app="jarvis"][data-look="nuovo"][data-theme="light"] #grid-container .pct-pieno .pct-titolo { color: #fff; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-barra { display: block; height: 8px; border-radius: 4px; background: rgba(26, 13, 7, 0.22); overflow: hidden; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-barra i { display: block; height: 100%; border-radius: 4px; background: #1a0d07; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-azioni { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container :is(.pct-azioni, .pct-vuoto) button { min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--bg-sunken); color: var(--text); font: 600 14px var(--font-sans); cursor: pointer; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-azioni .pct-primario { background: var(--accent); color: #1a0d07; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-pieno .pct-azioni button { background: rgba(26, 13, 7, 0.14); color: inherit; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-pieno .pct-azioni .pct-primario { background: #1a0d07; color: #fff; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-righe { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-righe li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 6px 0; border-top: 0.5px solid var(--border); font-size: 14.5px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-righe li:first-child { border-top: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-righe li > span { display: flex; flex-direction: column; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-righe li small { font-size: 12.5px; color: var(--text-faint); }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-righe li b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-vuoto { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; min-height: 90px; color: var(--text-dim); font-size: 14px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-vuoto p { margin: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-attesa { min-height: 220px; animation: diet-respira 1.2s ease-in-out infinite; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-scheda > .card { height: 100%; margin: 0; width: 100%; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pc-anelli { display: flex; align-items: center; gap: 28px; flex: 1; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pc-anelli svg { width: 190px; height: 190px; flex: none; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pc-anelli ul { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pc-anelli li { display: flex; flex-direction: column; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pc-anelli li span { font-size: 13.5px; color: var(--text-dim); }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pc-anelli li b { font: 700 22px var(--font-display); font-variant-numeric: tabular-nums; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct .graf-ciambella { flex: 1; display: flex; align-items: center; gap: 28px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct .graf-ciambella svg { width: 190px; height: 190px; flex: none; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct .graf-legenda { flex: 1; }
+  /* il selettore delle viste di una pagina: compatto come il controllo segmentato di macOS, non una barra a tutta larghezza */
+  :root[data-app="jarvis"][data-look="nuovo"] body #grid-container .corpo-linguette { display: inline-flex; width: auto; max-width: 100%; align-self: flex-start; margin-bottom: 16px; }
+  :root[data-app="jarvis"][data-look="nuovo"] body #grid-container .corpo-linguette button { flex: none; min-width: 112px; padding: 0 18px; }
+}
+@media (min-width: 901px) {
+  /* la testata di Oggi sul computer: saluto grande, sotto data e meteo su una riga */
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pc-saluto { margin: 0 0 22px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pc-saluto h1 { margin: 0; font: 800 40px/1.1 var(--font-display); letter-spacing: -0.035em; color: var(--text); }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pc-saluto p { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; font-size: 15px; color: var(--text-dim); }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pc-saluto p > span:first-child::first-letter { text-transform: uppercase; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pc-saluto p > span:first-child { display: inline-block; font-weight: 600; color: var(--text); }
+  /* F1 a campionato finito */
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-f1 .f1v-finita { align-self: start; }
+
+  /* Task: le liste condivise, in colonne come quelle dei task, con un solo titolo e la nota corta */
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-crm .lc-posto { margin-top: 28px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-liste-condivise { background: transparent; border: 0; box-shadow: none; padding: 0; transform: none; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-liste-condivise .card-head { margin-bottom: 2px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-liste-condivise .card-title { font: 700 22px var(--font-display); letter-spacing: -0.02em; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-liste-condivise .lc-nota { margin: 0 0 14px; font-size: 14px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-liste-condivise .lc-griglia { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-liste-condivise .lc-griglia > * { min-width: 0; margin: 0; padding: 16px 18px; border-radius: 18px; background: var(--bg-card); border: 0.5px solid rgba(255, 255, 255, 0.07); }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-liste-condivise .lc-griglia > .lc-nuova-lista { background: transparent; border: 1.5px dashed var(--border-strong); }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-liste-condivise .lc-nuova-lista input { width: 100%; background: transparent; border: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-liste-condivise .lc-di { margin: 18px 0 10px; font: 600 15px var(--font-sans); color: var(--text-dim); }
+}
+@media (min-width: 901px) {
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pct-unita { font: 600 20px var(--font-sans); letter-spacing: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .crm-review { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--bg-card); color: var(--accent); font: 600 14px var(--font-sans); cursor: pointer; white-space: nowrap; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-liste-condivise .lc-testa { flex-wrap: wrap; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-liste-condivise .lc-testa > :first-child { flex-basis: 100%; }
+  /* Università, le singole parti: le istruzioni lunghe in piccolo e più strette */
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-universita .uni-parte .card > p.dim { max-width: 640px; }
+}
+@media (min-width: 901px) {
+  /* Incarichi: un compositore al centro, il resto sotto */
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .incarichi-compositore { grid-column: 1 / -1; padding: 28px 32px; border-radius: 24px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .incarichi-domanda { margin: 0 0 14px; font: 800 28px var(--font-display); letter-spacing: -0.025em; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .incarichi-compositore :is(input[type="text"], input[type="email"], textarea) { min-height: 48px; font-size: 16px; }
+
+  /* News: come News di Apple — niente seconda testata né scatola attorno, foto grandi e titoli che respirano */
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-news .card.nw { background: transparent; border: 0; box-shadow: none; padding: 0; transform: none; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-news .nw-testata .nw-nome { display: none; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-news .nw-testata { align-items: center; border: 0; padding: 0; margin-bottom: 14px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-news .nw-sezioni { margin-bottom: 18px; border: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-news :is(.nw-apertura, .nw-scheda, .nw-lato) { border-radius: 20px; background: var(--bg-card); overflow: hidden; border: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-news :is(.nw-apertura, .nw-scheda) .nw-testo { padding: 16px 18px 18px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-news .nw-lato { padding: 6px 18px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-news .nw-griglia { gap: 16px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-news :is(.nw-apertura, .nw-scheda) { transition: transform .22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-news :is(.nw-apertura, .nw-scheda):hover { transform: translateY(-2px); }
+
+  /* Notifiche: "Adesso" a sinistra, gli arrivi a destra */
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-notifiche .grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-notifiche .card.notif { grid-column: auto; margin: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-notifiche .notif-carte { display: flex; flex-direction: column; gap: 10px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-notifiche .notif-sezione { font: 700 20px var(--font-display); text-transform: none; letter-spacing: -0.02em; color: var(--text); }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-notifiche .notif-carta:first-child { background: var(--accent); color: #1a0d07; border-color: transparent; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-notifiche .notif-carta:first-child * { color: #1a0d07; }
+  :root[data-app="jarvis"][data-look="nuovo"][data-theme="light"] #grid-container #screen-notifiche .notif-carta:first-child * { color: #fff; }
+}
+@media (min-width: 901px) { :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-news > .corpo-testa { display: none; } }
+@media (min-width: 901px) {
+  /* nel chiaro il vermiglio è più scuro: sui tasti pieni il testo va bianco (≥ 4,5:1) */
+  :root[data-app="jarvis"][data-look="nuovo"][data-theme="light"] #grid-container .pct-azioni .pct-primario { color: #fff; }
+  :root[data-app="jarvis"][data-look="nuovo"][data-theme="light"] #grid-container .pct-pieno .pct-azioni .pct-primario { background: #fff; color: #9a2f0c; }
+}

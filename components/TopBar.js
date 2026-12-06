@@ -6,6 +6,7 @@ import FoglioProfilo from "./FoglioProfilo";
 import FacciaJarvis from "./FacciaJarvis";
 import PaletteComandi from "./PaletteComandi";
 import { AGENT_LIST } from "@/lib/agents";
+import { FUORI_BARRA } from "@/lib/scorciatoie";
 import Personaggino from "./Personaggino";
 import { useAutoRefresh, TASKS_DUE_EVENT } from "@/lib/useAutoRefresh";
 import { useIsMobile } from "@/lib/useIsMobile";
@@ -37,6 +38,9 @@ const TUTTE_LE_SCHERMATE = [
 ];
 // Le schermate che questa app ha (lib/app.js): chi non ha una funzione non vede la sua schermata.
 export const SCREENS = TUTTE_LE_SCHERMATE.filter((s) => !s.funzione || haFunzione(s.funzione));
+// Le voci della barra laterale del computer, in ordine: le usano la barra e le scorciatoie 1…9 (app/page.js). Su Jarvis Agenti e
+// Review non ci sono più (6 dic 2026, "là sono inutili"): si aprono dai comandi (K), da Task e dalla Modalità Jarvis.
+export const vociBarraPc = () => SCREENS.filter((s) => !s.mobileOnly && (!s.funzione || haFunzione(s.funzione)) && !(APP.id === "jarvis" && FUORI_BARRA.includes(s.id)));
 
 const TYPE_ICON_NAME = { task: "check", memoria: "note", spesa: "receipt", debito: "handshake", obiettivo: "target", appuntamento: "calendar" };
 
@@ -326,17 +330,17 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
         </nav>
       ) : (
       <nav id="screen-nav">
-        {SCREENS.filter((s) => !s.mobileOnly && (!s.desktopOnly || isMobile === false) && (!s.funzione || haFunzione(s.funzione))).map((s, i) => (
+        {(isMobile === false ? vociBarraPc() : SCREENS.filter((s) => !s.mobileOnly && !s.desktopOnly && (!s.funzione || haFunzione(s.funzione)))).map((s, i) => (
           <button
             key={s.id}
             className={activeScreen === s.id ? "active" : ""}
             onClick={() => onChangeScreen(s.id)}
-            title={`⌘${i + 1}`}
+            title={i < 9 ? `Tasto ${i + 1}` : undefined}
           >
             {(() => { const I = (haFunzione("struttura2") && s.Icon2) || s.Icon; return <I className="nav-icon" aria-hidden="true" />; })()}
             {s.label}
             {s.id === "crm" && tasksDue > 0 && <span className="nav-badge">{tasksDue > 9 ? "9+" : tasksDue}</span>}
-            {i < 9 && <kbd className="nav-kbd" aria-hidden="true">⌘{i + 1}</kbd>}
+            {i < 9 && <kbd className="nav-kbd" aria-hidden="true">{i + 1}</kbd>}
           </button>
         ))}
       </nav>
@@ -347,7 +351,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
           id="topbar-search-input"
           type="text"
           aria-label="Cerca ovunque"
-          placeholder={isMobile ? "Cerca ovunque…" : "Cerca ovunque… (⌘K)"}
+          placeholder={isMobile ? "Cerca ovunque…" : "Cerca o fai…  (K)"}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={(e) => { if (isMobile === false) { setPaletteAperta(true); e.currentTarget.blur(); } else setOpen(true); }}
@@ -486,7 +490,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
         { id: "n-spesa", gruppo: "Azioni", etichetta: "Segna una spesa", icona: "€", hint: "scrivi quanto", chiavi: "soldi pagato", esegui: () => window.dispatchEvent(new CustomEvent("jarvis:focus-capture", { detail: { text: "Ho speso " } })) },
         { id: "n-pasto", gruppo: "Azioni", etichetta: "Segna un pasto", icona: "🍽", hint: "scrivi cosa", chiavi: "cibo mangiato calorie", esegui: () => window.dispatchEvent(new CustomEvent("jarvis:focus-capture", { detail: { text: "Ho mangiato " } })) },
         { id: "privacy", gruppo: "Azioni", etichetta: privacyOn ? "Mostra soldi e salute" : "Nascondi soldi e salute", icona: privacyOn ? "👁" : "🙈", hint: "privacy", chiavi: "occhio sfoca", esegui: togglePrivacy },
-        { id: "impostazioni", gruppo: "Azioni", etichetta: "Impostazioni", icona: "⚙", hint: "⌘,", chiavi: "preferenze", esegui: () => onChangeScreen("settings") },
+        { id: "impostazioni", gruppo: "Azioni", etichetta: "Impostazioni", icona: "⚙", hint: "tasto ,", chiavi: "preferenze", esegui: () => onChangeScreen("settings") },
         ...(haFunzione("agenti") ? AGENT_LIST.filter((a) => a.id !== "operativo").map((a) => ({ id: `ag-${a.id}`, gruppo: "Chiedi a un agente", etichetta: `Chiedi a ${a.nome}`, icona: a.icona, hint: "pannello a destra", chiavi: String(a.descrizione || ""), esegui: () => window.dispatchEvent(new CustomEvent("jarvis:open-mode", { detail: { agente: a.id } })) })) : []),
       ] : []}
     />

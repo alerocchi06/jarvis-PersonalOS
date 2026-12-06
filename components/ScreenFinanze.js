@@ -9,7 +9,8 @@ import CardSpese from "./CardSpese";
 import CardBanca from "./CardBanca";
 import CardMercati from "./CardMercati";
 import { fractionDigits } from "@/lib/money";
-import { haFunzione } from "@/lib/app";
+import { haFunzione, pcJarvis } from "@/lib/app";
+import RiepilogoSoldi from "./pc/RiepilogoSoldi";
 import TitoloGrande from "./TitoloGrande";
 import Pc3 from "./Pc3";
 import { useIsMobile } from "@/lib/useIsMobile";
@@ -129,8 +130,9 @@ const VISTE_SOLDI = [
 const CHIAVE_SOLDI = "jarvis:soldi-tab";
 
 export default function ScreenFinanze({ active }) {
-  const viste = VISTE_SOLDI.filter((v) => !v.funzione || haFunzione(v.funzione));
-  const [vista, setVista] = useState("patrimonio");
+  // sul computer di Jarvis la prima vista è il Riepilogo rifatto da capo (components/pc/RiepilogoSoldi.js)
+  const viste = [...(pcJarvis() ? [{ id: "riepilogo", nome: "Riepilogo" }] : []), ...VISTE_SOLDI.filter((v) => !v.funzione || haFunzione(v.funzione))];
+  const [vista, setVista] = useState(() => (pcJarvis() ? "riepilogo" : "patrimonio"));
   useEffect(() => {
     try { const s = localStorage.getItem(CHIAVE_SOLDI); if (s && viste.some((v) => v.id === s)) setVista(s); } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -354,6 +356,7 @@ export default function ScreenFinanze({ active }) {
         ))}
       </div>
       {vista === "patrimonio" && <SoldiTesta active={active} />}
+      {vista === "riepilogo" && <RiepilogoSoldi active={active} vai={apriVista} />}
       </>)}
       <div className="grid soldi-grid">
         {v === "spese" && <CardSpese active={active} />}

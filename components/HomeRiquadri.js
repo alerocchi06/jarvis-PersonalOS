@@ -16,7 +16,7 @@ import { useWeather } from "@/lib/useWeather";
 import { notifyCapture } from "@/lib/useAutoRefresh";
 import SceltaPasto from "./SceltaPasto";
 import ContaSu from "./ContaSu";
-import { haFunzione } from "@/lib/app";
+import { haFunzione, pcJarvis } from "@/lib/app";
 import { partiPasto, scelteComplete, testoDelPasto } from "@/lib/dietaScelte";
 import { IconCalendar, IconList, IconBook, IconHeart, IconCheck, IconFlame, IconTarget, IconDroplet, IconFork, IconMoon } from "./icons";
 import { avvisaNonSalvato } from "@/lib/avviso";
@@ -34,6 +34,7 @@ const Chevron = () => <svg className="oggi2-freccia" viewBox="0 0 24 24" width="
 // Cambia con l'ora (lib/homeFase.js): al mattino l'impegno, a pranzo e a cena il pasto della dieta da segnare con un tocco,
 // nel pomeriggio quello che resta, la sera la chiusura della giornata e il primo impegno di domani. Solo regole sui tuoi dati.
 const COLORI = ["--purple", "--teal", "--orange", "--pink"];
+const SALUTO = { mattina: "Buongiorno", pranzo: "Buongiorno", pomeriggio: "Buon pomeriggio", cena: "Buonasera", notte: "Buonasera", tardi: "Buonanotte" };
 // la forma del riquadro la decide la POSIZIONE (il primo è il grande, in vermiglio), non il contenuto
 const POSTO = ["rq-largo", "rq-task", "rq-studio", "rq-corpo"];
 
@@ -385,6 +386,17 @@ export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata, sot
 
   return (
     <>
+      {/* sul computer di Jarvis la testata è una sola cosa (6 dic 2026, "non mi piace quella sezione in alto"): il saluto e sotto data e meteo.
+          Niente frase che ripete i numeri dei riquadri, niente riquadro meteo staccato. */}
+      {pcJarvis() ? (
+        <header className="pc-saluto">
+          <h1>{fase ? SALUTO[fase] : "Ciao"}{nome ? `, ${nome}` : ""}</h1>
+          <p>
+            <span>{data}</span>
+            {meteo && <span aria-label={`Meteo: ${meteo.temp} gradi, ${meteo.label}, minima ${meteo.min}, massima ${meteo.max}`}><span aria-hidden="true">{meteo.icon}</span> {meteo.temp}° {meteo.label}, da {meteo.min}° a {meteo.max}°</span>}
+          </p>
+        </header>
+      ) : (
       <header className="home-testa">
         <div className="home-testa-testo">
           <h1 className="home-frase">{ok ? frase : " "}</h1>
@@ -400,6 +412,7 @@ export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata, sot
           </div>
         )}
       </header>
+      )}
 
       {giro.length >= 2 && (
         <section className="giro" aria-label="Il giro di stamattina">

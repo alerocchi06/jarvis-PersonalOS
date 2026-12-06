@@ -11,6 +11,7 @@ import Ico from "./Ico";
 import { useTelefono } from "@/lib/useTelefono";
 import { useIsMobile } from "@/lib/useIsMobile";
 import Pc3 from "./Pc3";
+import RiepilogoUni from "./pc/RiepilogoUni";
 import PianoStudioCard from "./PianoStudioCard";
 import InterrogazioneCard from "./InterrogazioneCard";
 import RipassoCard from "./RipassoCard";
@@ -19,7 +20,7 @@ import ImportaPiano from "./ImportaPiano";
 import { suCopiaFresca } from "@/lib/universitaSalva";
 import TitoloGrande from "./TitoloGrande";
 import { IconClipboardCheck, IconCap } from "./icons";
-import { haFunzione } from "@/lib/app";
+import { haFunzione, pcJarvis } from "@/lib/app";
 
 // Solo-Jarvis (come i biglietti o Restoo): l'orario delle lezioni è
 // personale a chi studia, non ha senso in Profilo2. Vive in un solo campo
@@ -278,7 +279,8 @@ export default function ScreenUniversita({ active }) {
   const tel = useTelefono();
   const mobile = useIsMobile();
   const pc3 = haFunzione("struttura2") && mobile === false;   // il computer: elenco a sinistra, dettaglio a destra (components/Pc3.js)
-  const [uniVista, setUniVista] = useState("piano");
+  const pcU = pcJarvis();   // il computer di Jarvis: Riepilogo rifatto da capo e una parte per volta
+  const [uniVista, setUniVista] = useState(() => (pcJarvis() ? "riepilogo" : "piano"));
   const [editingExam, setEditingExam] = useState(null); // null | "new" | oggetto esame
   // Senza questo, su iPhone un dito che scorre sopra il popover fa
   // scorrere anche la pagina sotto (item trovato in audit mobile).
@@ -448,7 +450,7 @@ export default function ScreenUniversita({ active }) {
   const today = new Date();
   const upcomingExams = university.exams.filter((e) => new Date(`${e.date}T00:00:00`) >= new Date(today.getFullYear(), today.getMonth(), today.getDate()));
 
-  const nasc = (v) => (tel || pc3) && uniVista !== v;   // sul telefono e sul computer una sola parte per volta
+  const nasc = (v) => (tel || pc3 || pcU) && uniVista !== v;   // sul telefono e sul computer una sola parte per volta
 
   return (
     <section id="screen-universita" className={`screen${active ? " active" : ""}`}>
@@ -474,7 +476,17 @@ export default function ScreenUniversita({ active }) {
           </div>
         </>
       )}>
-      {!pc3 && <header className="corpo-testa"><h1 className="home-frase">{frase}</h1></header>}
+      {!pc3 && !pcU && <header className="corpo-testa"><h1 className="home-frase">{frase}</h1></header>}
+      {pcU && (
+        <>
+          <div className="corpo-linguette" role="tablist" aria-label="Parti dell'Università">
+            {[["riepilogo", "Riepilogo"], ["esami", "Esami"], ["piano", "Piano"], ["orario", "Orario"], ["studio", "Studio"]].map(([id, nome]) => (
+              <button key={id} type="button" role="tab" aria-selected={uniVista === id} className={uniVista === id ? "on" : ""} onClick={() => setUniVista(id)}>{nome}</button>
+            ))}
+          </div>
+          {uniVista === "riepilogo" && <RiepilogoUni university={university} vai={setUniVista} />}
+        </>
+      )}
       {/* (6 dic 2026, la barra Oggi · Task · Uni · Soldi · Vita) la revisione della settimana si apre da qui (e da Task) */}
       {haFunzione("struttura2") && !pc3 && (
         <div className="corpo-righe uni-review-riga" role="list">

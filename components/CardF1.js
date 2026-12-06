@@ -1,5 +1,7 @@
 "use client";
 
+import { stagioneFinita } from "@/lib/f1Stagione";
+import { getTodayKey } from "@/lib/date";
 import { useState } from "react";
 import { useAutoRefresh, notifyCapture } from "@/lib/useAutoRefresh";
 import { cachedFetch } from "@/lib/fetchCache";
@@ -229,6 +231,7 @@ export default function CardF1({ active }) {
         const sess = statoSessioni(next?.sessioni || [], Date.now());
         const giorni = perGiorno(sess);
         const prossima = sess.find((x) => x.stato === "prossima") || null;
+        const finita = stagioneFinita({ next, last }, getTodayKey());
         return (
           <div className="f1v" style={{ "--f1": color }}>
             <div className="f1v-testa">
@@ -272,11 +275,17 @@ export default function CardF1({ active }) {
                   <p className="f1v-prossima"><span>Gara</span> <b>{fmtDate(next.date, next.time)}</b> <em>{relativeDay(next.date)}</em></p>
                 )}
               </div>
+            ) : finita && leader ? (
+              <div className="f1v-finita">
+                <span className="f1v-finita-et">Campionato finito</span>
+                <h4>{leader.name} vince il titolo costruttori</h4>
+                {teamStanding && <p>{team.name} chiude al {teamStanding.position}º posto con {teamStanding.points} punti{gap > 0 ? `, ${gap} dal primo` : ""}.</p>}
+              </div>
             ) : <p className="f1v-vuoto">Nessuna gara in programma.</p>}
 
             {constructorStandings.length > 0 && (
-              <details className="f1v-classifica">
-                <summary>Classifica costruttori</summary>
+              <details className="f1v-classifica" open={finita || undefined}>
+                <summary>{finita ? "Classifica finale" : "Classifica costruttori"}</summary>
                 <ol>
                   {constructorStandings.map((c) => (
                     <li key={c.constructorId} className={c.constructorId === team.id ? "mia" : ""}>

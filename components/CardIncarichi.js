@@ -1,5 +1,6 @@
 "use client";
 
+import { pcJarvis } from "@/lib/app";
 import { useEffect, useState } from "react";
 import { cachedFetch } from "@/lib/fetchCache";
 import { IconTarget } from "./icons";
@@ -18,6 +19,7 @@ import { togliIncarico } from "@/lib/togliIncarico";
 const INCARICHI_TABS = ["watch", "research", "action"];
 
 export default function CardIncarichi({ grouped = false, onStats = null }) {
+  const [sceltaPc, setSceltaPc] = useState("watch");
   const [profile, setProfile] = useState(null);
   useEffect(() => {
     cachedFetch("/api/profile", { ttlMs: 60000 }).then((d) => setProfile(d.profile)).catch(() => {});
@@ -318,6 +320,20 @@ export default function CardIncarichi({ grouped = false, onStats = null }) {
   // "Grouped": le tre specie una sotto l'altra, ognuna con la sua
   // intestazione — una scheda a testa, così ScreenIncarichi.js le mette
   // nella sua griglia come farebbe con tre schede qualunque.
+  if (grouped && pcJarvis()) {
+    // sul computer di Jarvis un solo riquadro: si sceglie cosa chiedere, e si vede una cosa alla volta (6 dic 2026, sezione rifatta)
+    const SCELTE = [["watch", "Tieni d'occhio", watchPane], ["cerca", "Cercami", researchPane], ["azione", "Scrivi un'email", actionPane]];
+    return (
+      <div className="card c12 incarichi-card incarichi-compositore">
+        <h2 className="incarichi-domanda">Cosa faccio per te?</h2>
+        <div className="corpo-linguette" role="tablist" aria-label="Tipo di incarico">
+          {SCELTE.map(([id, nome]) => <button key={id} type="button" role="tab" aria-selected={sceltaPc === id} className={sceltaPc === id ? "on" : ""} onClick={() => setSceltaPc(id)}>{nome}</button>)}
+        </div>
+        {SCELTE.find(([id]) => id === sceltaPc)?.[2]}
+      </div>
+    );
+  }
+
   if (grouped) {
     return (
       <>

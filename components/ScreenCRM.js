@@ -25,7 +25,7 @@ import TaskRiquadri, { RIQUADRI } from "./TaskRiquadri";
 import Pc3 from "./Pc3";
 import { useIsMobile } from "@/lib/useIsMobile";
 import { IconUser, IconFolder, IconCalendar, IconLink, IconClipboardCheck } from "./icons";
-import { haFunzione } from "@/lib/app";
+import { haFunzione, pcJarvis } from "@/lib/app";
 
 export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   const [tasks, setTasks] = useState([]);
@@ -857,6 +857,8 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
           <button className={view === "periodo" ? "active" : ""} onClick={(e) => { setView("periodo"); scrollTabIntoView(e.currentTarget); }}>Periodo</button>
         </div>
         <div className="crm-toolbar-right">
+          {/* sul computer di Jarvis la Review non è più in barra laterale (6 dic 2026): si apre da qui e dai comandi (K) */}
+          {pcJarvis() && <button type="button" className="crm-review" onClick={() => window.dispatchEvent(new CustomEvent("jarvis:vai", { detail: "review" }))}>Review della settimana</button>}
           {searchResultIds && (
             <span className="crm-total-count">{`${visibleTasks.length} risultat${visibleTasks.length === 1 ? "o" : "i"}`}</span>
           )}

@@ -10,7 +10,8 @@ import CardSalute from "./CardSalute";
 import CorpoRiassunto from "./CorpoRiassunto";
 import CorpoTesta from "./CorpoTesta";
 import CorpoAndamento from "./CorpoAndamento";
-import { haFunzione } from "@/lib/app";
+import { haFunzione, pcJarvis } from "@/lib/app";
+import RiepilogoCorpo from "./pc/RiepilogoCorpo";
 import TitoloGrande from "./TitoloGrande";
 import VitaScelta from "./VitaScelta";
 import Pc3 from "./Pc3";
@@ -83,11 +84,18 @@ export default function ScreenCorpo({ active }) {
       ) : aPagine ? <><TitoloGrande chi="salute">Vita</TitoloGrande><VitaScelta attiva="corpo" /></> : <TitoloGrande>Corpo</TitoloGrande>}
       {!aPagine && <div className="corpo-linguette" role="tablist" aria-label="Viste di Corpo">
         {viste.map((v) => (
-          <button key={v.id} type="button" role="tab" id={`corpo-vista-${v.id}`} aria-selected={vista === v.id} aria-controls="corpo-pannello" className={vista === v.id ? "on" : ""} onClick={() => apri(v.id)}>{v.nome}</button>
+          <button key={v.id} type="button" role="tab" id={`corpo-vista-${v.id}`} aria-selected={vista === v.id} aria-controls="corpo-pannello" className={vista === v.id ? "on" : ""} onClick={() => apri(v.id)}>{pcJarvis() ? { oggi: "Riepilogo", cibo: "Alimentazione" }[v.id] || v.nome : v.nome}</button>
         ))}
       </div>}
       <div id="corpo-pannello" role={aPagine ? undefined : "tabpanel"} aria-labelledby={aPagine ? undefined : `corpo-vista-${vista}`}>
-        {vista === "oggi" && (
+        {/* sul computer di Jarvis la pagina Corpo è rifatta da capo (components/pc/RiepilogoCorpo.js) */}
+        {vista === "oggi" && pcJarvis() && (
+          <>
+            <RiepilogoCorpo active={active} vai={apri} />
+            <CorpoRiassunto />
+          </>
+        )}
+        {vista === "oggi" && !pcJarvis() && (
           <>
             <CorpoTesta active={active} vai={apri} righe={aPagine} parte={pc3 ? "grafico" : "tutto"} />
             {aPagine && pc3 ? null : aPagine ? (
