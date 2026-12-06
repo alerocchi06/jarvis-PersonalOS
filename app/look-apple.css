@@ -689,3 +689,17 @@
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-cerchio::after { inset: 7px; border: 2px solid var(--text-faint); border-radius: 50%; }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-cerchio:active { background: transparent; color: var(--accent); }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-cerchio:active::after { border-color: var(--accent); }
+/* (6 dic) con la ricerca aperta la barra in alto torna piena: il campo non si appoggia più sopra il titolo grande */
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #topbar.search-open {
+  background: var(--bg) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-bottom: 0.5px solid var(--ios-bar-line) !important;
+}
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar.search-open .profilo-btn) .screen.active :is(.titolo-grande, .corpo-pagina-testa) { visibility: hidden; }
+/* (6 dic) scorrendo, quando in alto compare il titolo piccolo, il titolo grande sparisce: non resta più mezzo tagliato sotto la barra */
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #grid-container .titolo-grande { transition: opacity 0.18s ease; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .brand-titolo.visibile):has(#topbar .profilo-btn) .screen.active .titolo-grande { opacity: 0; }
+/* (6 dic) il meteo in fondo a Oggi: un riquadro che si legge da solo */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-meteo { display: flex; align-items: center; gap: 14px; margin: 14px 0 6px; padding: 14px 16px; background: var(--bg-card); border-radius: 16px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-meteo-icona { font-size: 30px; line-height: 1; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-meteo-testi { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-meteo-testi b { font: 600 16px var(--font-sans); text-transform: none; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-meteo-testi small { font-size: 13.5px; color: var(--text-dim); }

@@ -19,19 +19,11 @@ import { salvaCampoProfilo } from "@/lib/profiloSalva";
 import { avvisaNonSalvato } from "@/lib/avviso";
 import { useDueTocchi } from "@/lib/dueTocchi";
 import { haFunzione } from "@/lib/app";
+import { fasciaPasto } from "@/lib/fasciaPasto";
 import CiboSettimana from "./CiboSettimana";
 
-// Colore della barra a sinistra di ogni pasto, dedotto dall'orario — non
-// c'è un campo "colazione/pranzo/cena" salvato, ma la fascia si vede
-// benissimo dall'ora e dare un colore per fascia aiuta a leggere la
-// giornata alimentare a colpo d'occhio, come nelle altre schede.
-function mealBand(time) {
-  const h = new Date(time).getHours();
-  if (h < 11) return "colazione";
-  if (h < 15) return "pranzo";
-  if (h < 19) return "spuntino";
-  return "cena";
-}
+// La fascia di ogni pasto (colore della barra e riga del Diario): dal pasto della dieta se c'è, altrimenti dall'ora (lib/fasciaPasto.js).
+const mealBand = fasciaPasto;
 
 // Modifichi un macro → le calorie si ricalcolano con la formula, all'istante,
 // senza chiamate. Modifichi le calorie → il modello ridistribuisce i macro,
@@ -532,7 +524,7 @@ export default function CardNutrizione({ active }) {
   const rigaPasto = (m) => (
           <div key={m.id}>
             <div
-              className={`meal-row meal-row-${mealBand(m.time)}`}
+              className={`meal-row meal-row-${mealBand(m)}`}
               role="button"
               tabIndex={0}
               onClick={() => (editingId === m.id ? setEditingId(null) : openEdit(m))}
@@ -615,7 +607,7 @@ export default function CardNutrizione({ active }) {
       {s2 && (
         <div className="cb2-fasce">
           {FASCE_PASTI.map(([id, nome]) => {
-            const pasti = meals.filter((m) => mealBand(m.time) === id);
+            const pasti = meals.filter((m) => mealBand(m) === id);
             const kcal = pasti.reduce((t, m) => t + (m.calories || 0), 0);
             const aperta = fasciaAperta === id;
             return (

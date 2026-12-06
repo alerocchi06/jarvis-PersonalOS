@@ -489,6 +489,11 @@ export default function JarvisMode({ onClose, initialAgent = null }) {
   // Senza una stanza scelta le proposte seguono l'ora (come la Home): a pranzo il cibo, la sera domani.
   const quick = senzaStudio(chosen ? suggestionsFor(chosen, agentsData?.recent || []) : suggerimentiPerOra(faseDelGiorno(getCurrentHour())));
   const showIntro = !busy && !answer && actions.length === 0 && !failed;
+  // (6 dic) con l'invito e le domande proposte in vista, il pannello parte dall'inizio: scendere in fondo tagliava la prima riga
+  // ("Chiedi a Finanze: …") quando si sceglie un agente
+  useEffect(() => {
+    if (showIntro && !storia.length) panelRef.current?.scrollTo({ top: 0 });
+  }, [showIntro, chosen, storia.length]);
   answerRef.current = answer;
   answerAgentRef.current = answerAgent;
 
