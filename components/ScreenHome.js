@@ -28,6 +28,7 @@ import { haFunzione } from "@/lib/app";
 import { useTelefono } from "@/lib/useTelefono";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import TitoloGrande from "./TitoloGrande";
+import { useWeather } from "@/lib/useWeather";
 import { IconRepeat, IconTrophy, IconFlag } from "./icons";
 import { anteprimaPartita, anteprimaGara, anteprimaAbitudini } from "@/lib/anteprime";
 
@@ -154,7 +155,10 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
     window.addEventListener("jarvis:apri-giornata", apri);
     return () => window.removeEventListener("jarvis:apri-giornata", apri);
   }, [s2]);
-  // la prossima gara per la riga F1 (6 dic 2026): /api/f1, già in memoria se la scheda F1 l'ha letto, solo con la Home aperta
+  // (6 dic 2026, "sposta il meteo da un'altra parte") data e meteo in una riga sottile sotto il titolo di Oggi, non più in fondo.
+  // useWeather legge da Open-Meteo con la sua cache di mezz'ora: chiamarlo anche qui non costa niente.
+  const meteo = useWeather(s2 ? dati.citta : null);
+    // la prossima gara per la riga F1 (6 dic 2026): /api/f1, già in memoria se la scheda F1 l'ha letto, solo con la Home aperta
   const [garaF1, setGaraF1] = useState(null);
   const conF1 = s2 && haFunzione("f1") && !hiddenCards.includes("f1");
   useEffect(() => {
@@ -173,6 +177,10 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
     return (
       <section id="screen-home" className={`screen${active ? " active" : ""}`}>
         <TitoloGrande>Oggi</TitoloGrande>
+        <p className="oggi2-data">
+          <span>{new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Rome" }).format(new Date())}</span>
+          {meteo && <span className="oggi2-data-meteo" aria-label={`Meteo: ${meteo.temp} gradi, ${meteo.label}, minima ${meteo.min}, massima ${meteo.max}`}><span aria-hidden="true">{meteo.icon}</span> {meteo.temp}° {meteo.label} · {meteo.min}°/{meteo.max}°</span>}
+        </p>
         {casaPixel}
         <HomeRiquadri dati={dati} onChangeScreen={onChangeScreen} onApriGiornata={() => setAperta("giornata")} sotto={(
           <div className="corpo-righe oggi2-altre" role="list" aria-label="Altre schede">
@@ -190,7 +198,7 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
           <div className="home-foglio" role="dialog" aria-modal="true" aria-label={aperta === "giornata" ? "La tua giornata" : aperta} onClick={() => setAperta(null)}>
             <div className="home-foglio-corpo" onClick={(e) => e.stopPropagation()}>
               <button type="button" className="home-foglio-chiudi" onClick={() => setAperta(null)} aria-label="Chiudi">✕</button>
-              {aperta === "giornata" && <><CardDailyPlanner active={active} onOpenTask={onOpenTask} /><CardCalendario active={active} /></>}
+              {aperta === "giornata" && <><CardCalendario active={active} /><CardDailyPlanner active={active} onOpenTask={onOpenTask} /></>}
               {aperta === "abitudini" && <CardAbitudini active={active} />}
               {aperta === "sport" && <CardSport active={active} />}
               {aperta === "f1" && <CardF1 active={active} />}

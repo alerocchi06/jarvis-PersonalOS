@@ -437,9 +437,11 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
   const todayStr = now.toDateString();
   const todayEvents = [...events, ...sportEvents]
     .filter((e) => !e.allDay && new Date(e.start).toDateString() === todayStr)
-    .map((e) => ({
+    // (6 dic 2026) la chiave porta anche titolo e posizione: due impegni alla stessa ora senza id (la gara di F1 da due calendari)
+    // avevano la stessa chiave, e React poteva mostrarne uno solo o confonderli
+    .map((e, n) => ({
       kind: "event",
-      key: `e-${e.id || e.start}`,
+      key: `e-${e.id || `${e.start}-${e.title || ""}-${n}`}`,
       id: e.id || null,
       location: e.location || null,
       time: new Date(e.start),

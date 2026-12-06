@@ -786,3 +786,32 @@
 :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-voce .ps-item { flex: 1; min-width: 0; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-voce .ps-voce-mod { flex: none; width: 44px !important; min-height: 44px; margin: 0; border: 0 !important; border-radius: 0 !important; background: transparent; color: var(--text-faint); }
 :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #screen-universita .ps-trascina-nota { display: none; }
+/* (6 dic, "anche come è posto il calendario") il calendario come quello dell'iPhone: in cima il titolo con, sulla stessa riga, la capsula
+   ‹ oggi › e i tasti + e foto piccoli; gli impegni sono righe semplici separate da una linea (niente barra viola né scatola colorata),
+   l'ora a sinistra, il titolo, e sotto in piccolo il luogo e da quale calendario arriva */
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .card-head { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .card-title { order: 1; flex: 1 1 auto; min-width: 0; margin: 0; font: 700 20px var(--font-display); }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .card-title svg { display: none; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .week-nav { order: 2; display: flex; align-items: center; gap: 0; padding: 0; margin: 0; background: var(--bg-sunken); border-radius: 20px; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .week-nav button { min-width: 40px; height: 40px; padding: 0 8px; border: 0; border-radius: 20px; background: transparent; color: var(--text); font: 600 15px var(--font-sans); box-shadow: none; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .week-nav .week-nav-today { color: var(--accent); visibility: visible; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .week-nav .week-nav-today.is-current { color: var(--text-faint); }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario :is(.cal-add-btn, .cal-scan-btn) { order: 3; width: 40px; height: 40px; flex: none; margin: 0; border: 0; border-radius: 50%; background: var(--bg-sunken); color: var(--accent); display: grid; place-items: center; box-shadow: none; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .cal-scan-btn svg { width: 18px; height: 18px; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .events { display: flex; flex-direction: column; gap: 0; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .event { display: grid; grid-template-columns: 56px 1fr auto; align-items: start; column-gap: 10px; margin: 0; padding: 12px 2px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .event::before { display: none; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .event + .event { border-top: 0.5px solid var(--border); }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .etime { font: 600 15px var(--font-sans); color: var(--accent); font-variant-numeric: tabular-nums; padding-top: 1px; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .ecal { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; font: 500 16px/1.3 var(--font-sans); color: var(--text); }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .ecal .eloc { order: 2; flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px var(--font-sans); color: var(--text-dim); background: none; padding: 0; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .ecal .ecal-source { order: 3; flex-basis: auto; font: 400 13px var(--font-sans); color: var(--text-dim); background: none; border: 0; padding: 0; border-radius: 0; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .ecal .eloc ~ .ecal-source::before { content: "· "; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .ecal::after { content: ""; order: 1; flex-basis: 100%; height: 0; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .now-marker { margin: 4px 0; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .now-next { font-size: 12.5px; }
+/* (6 dic, "sposta il meteo") data e meteo: una riga sottile sotto il titolo di Oggi, come la data sotto il titolo nelle app Apple */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-data { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; margin: -4px 2px 12px; font-size: 15px; color: var(--text-dim); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-data > span:first-child { display: inline-block; font-weight: 600; color: var(--text); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-data > span:first-child::first-letter { text-transform: uppercase; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-data-meteo { white-space: nowrap; font-variant-numeric: tabular-nums; }

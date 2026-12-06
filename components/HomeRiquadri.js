@@ -374,14 +374,6 @@ export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata, sot
           </button>
         </div>
         {sotto}
-        {/* (6 dic) il meteo detto per esteso, con la data sotto: prima era una riga sola difficile da capire ("☁️ 3° · 0°/9°") */}
-        <div className="oggi2-meteo">
-          {meteo && <span className="oggi2-meteo-icona" aria-hidden="true">{meteo.icon}</span>}
-          <span className="oggi2-meteo-testi">
-            {meteo && <b>{meteo.temp}° · {meteo.label}</b>}
-            <small>{meteo ? `Minima ${meteo.min}°, massima ${meteo.max}° · ` : ""}{data}</small>
-          </span>
-        </div>
       </>
     );
   }
