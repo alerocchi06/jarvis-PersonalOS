@@ -389,19 +389,7 @@ export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata, sot
         <div className="home-testa-testo">
           <h1 className="home-frase">{ok ? frase : " "}</h1>
           <p className="home-sub">{nome ? `${nome} · ` : ""}{data}{ok && fase ? ` · ${NOME_FASE[fase]}` : ""}</p>
-          {ok && (
-            <div className="home-riga">
-              {modificaFocus ? (
-                <form className="home-focus" onSubmit={(e) => { e.preventDefault(); salvaFocus(bozzaFocus); setModificaFocus(false); }}>
-                  <IconTarget />
-                  <input autoFocus value={bozzaFocus} onChange={(e) => setBozzaFocus(e.target.value)} onBlur={() => { salvaFocus(bozzaFocus); setModificaFocus(false); }} maxLength={140} placeholder="Qual è la cosa che conta oggi?" aria-label="Focus di oggi" />
-                </form>
-              ) : (
-                <button type="button" className={`home-focus${focus ? " pieno" : ""}`} onClick={() => { setBozzaFocus(focus); setModificaFocus(true); }}><IconTarget /> {focus || "Scegli un focus per oggi"}</button>
-              )}
-              {(() => { const s = testoStriscia({ striscia, record, settimana }); return s && <span className="home-striscia"><IconFlame /> {s.testo}{s.record ? <span className="home-record"> · {s.record}</span> : null}</span>; })()}
-            </div>
-          )}
+          {/* (6 dic 2026) il focus e la serie dei giorni non ci sono più nella testata di Oggi, come sul telefono (richiesta dell'utente) */}
         </div>
         {meteo && (
           <div className="home-meteo" role="group" aria-label={`Meteo: ${meteo.temp} gradi, ${meteo.label}`}>
