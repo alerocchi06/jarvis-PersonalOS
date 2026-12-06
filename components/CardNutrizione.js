@@ -20,7 +20,6 @@ import { avvisaNonSalvato } from "@/lib/avviso";
 import { useDueTocchi } from "@/lib/dueTocchi";
 import { haFunzione } from "@/lib/app";
 import { fasciaPasto } from "@/lib/fasciaPasto";
-import CiboSettimana from "./CiboSettimana";
 
 // La fascia di ogni pasto (colore della barra e riga del Diario): dal pasto della dieta se c'è, altrimenti dall'ora (lib/fasciaPasto.js).
 const mealBand = fasciaPasto;
@@ -609,7 +608,6 @@ export default function CardNutrizione({ active }) {
           </div>
         </div>
       )}
-      {s2 && <CiboSettimana active={active} />}
       {s2 && (
         <div className="cb2-fasce">
           {FASCE_PASTI.map(([id, nome]) => {

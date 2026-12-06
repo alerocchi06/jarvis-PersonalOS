@@ -5,6 +5,7 @@ import { numeroNeiLimiti, sanificaWatchWorkouts } from "@/lib/watchImport";
 import { eseguiAutomazioni } from "@/lib/automazioniEsegui";
 import { oreDiSonno, oreDaDurate } from "@/lib/sonno";
 import { totaliDaSalute, unisciTotaleYazio, percentualeGrasso } from "@/lib/cibiImport";
+import { soloCampiVuoti } from "@/lib/importVuoto";
 
 // Riceve dati da Salute (Apple Watch) via una Scorciatoia iOS — peso, passi,
 // calorie attive, sonno, allenamenti. Non fa nessuna chiamata al modello:
@@ -135,10 +136,16 @@ export async function POST(request) {
     }
   }
 
+  // Chiavi giuste ma tutte vuote (tipico appena dopo mezzanotte): niente da salvare, non è un errore.
+  if (Object.keys(patch).length === 0 && !totaliCibo && soloCampiVuoti(body)) {
+    return NextResponse.json({ date, messaggio: "Salute non ha ancora dati per questo giorno: niente di nuovo da salvare." });
+  }
+
   if (Object.keys(patch).length === 0 && !totaliCibo) {
     return NextResponse.json(
       {
         error: "nessun campo riconosciuto — usa weight, bodyFat, leanMass, steps, activeEnergy, sleepHours (o sonnoCampioni), restingHeartRate, hrv, watchWorkouts, workouts, dietaryKcal (con dietaryProtein, dietaryCarbs, dietaryFat)",
+        ricevuti: Object.keys(body),
         ...(Object.keys(rejected).length > 0 && { rejected }),
       },
       { status: 400 }

@@ -10,6 +10,7 @@ import { haFunzione } from "@/lib/app";
 
 // La pagina Notifiche, rifatta il 4 dic 2026 ("così com'è è inutile": era solo un archivio di riassunti della posta, metà dei
 // quali dicevano "nessuna email importante"). Ora due parti:
+//  (7 dic 2026, "non ho capito a cosa serva": "Adesso" è diventato "Da controllare" con una riga che lo spiega, e lo storico sta chiuso)
 //  - ADESSO: le poche cose che contano in questo momento (lib/avvisiAdesso.js): prossimo impegno, biglietto di oggi, esami vicini,
 //    task in ritardo, mail urgenti delle ultime ore. Ogni carta porta dove serve. Nessuna AI, dati che l'app legge già.
 //  - ARRIVATI: gli avvisi salvati (ricerche, incarichi, posta, biglietti) divisi per giorno, senza i riassunti vuoti; le schede
@@ -18,9 +19,10 @@ const ora = (iso) => new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome",
 
 export default function ScreenNotifiche({ active, onLette, onChangeScreen }) {
   const [dati, setDati] = useState({ notifiche: [], tabella: true, caricato: false });
-  const [contesto, setContesto] = useState({ eventi: [], tasks: [], esami: [] });
+  const [contesto, setContesto] = useState({ eventi: [], tasks: [], esami: [], collegamenti: [] });
   const [scheda, setScheda] = useState("tutte");
   const [aperta, setAperta] = useState(null);
+  const [storico, setStorico] = useState(false);
   const [adesso, setAdesso] = useState(() => Date.now());
 
   const carica = useCallback(async () => {
@@ -30,7 +32,9 @@ export default function ScreenNotifiche({ active, onLette, onChangeScreen }) {
       cachedFetch("/api/calendar", { ttlMs: 60000 }).catch(() => null),
       cachedFetch("/api/tasks", { ttlMs: 60000 }).catch(() => null),
       cachedFetch("/api/profile", { ttlMs: 5 * 60000 }).catch(() => null),
-    ]).then(([cal, tasks, prof]) => setContesto({
+      cachedFetch("/api/stato-collegamenti", { ttlMs: 10 * 60000 }).catch(() => null),
+    ]).then(([cal, tasks, prof, stato]) => setContesto({
+      collegamenti: stato?.voci || [],
       eventi: cal?.events || [],
       tasks: Array.isArray(tasks) ? tasks : tasks?.tasks || [],
       esami: prof?.profile?.university?.exams || [],
@@ -62,7 +66,8 @@ export default function ScreenNotifiche({ active, onLette, onChangeScreen }) {
   const giorni = arrivatiPerGiorno(dati.notifiche.filter((n) => scheda === "tutte" || schedaDi(n.tipo) === scheda), oggi);
 
   function apriCarta(c) {
-    if (c.notifica) { setScheda("tutte"); setAperta(c.notifica); document.getElementById(`notif-${c.notifica}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    if (c.href) { window.location.href = c.href; return; }
+    if (c.notifica) { setScheda("tutte"); setStorico(true); setAperta(c.notifica); setTimeout(() => document.getElementById(`notif-${c.notifica}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 60); return; }
     if (c.schermata) onChangeScreen?.(c.schermata);
   }
 
@@ -85,8 +90,9 @@ export default function ScreenNotifiche({ active, onLette, onChangeScreen }) {
       )}
       <div className="grid">
         <div className="card c12 notif notif-adesso" aria-label="Adesso">
-          <h2 className="notif-sezione">Adesso</h2>
-          {dati.caricato && carte.length === 0 && <p className="dim notif-vuoto">Niente che richieda la tua attenzione in questo momento.</p>}
+          <h2 className="notif-sezione">Da controllare</h2>
+          <p className="dim notif-spiega">Le cose che aspettano te adesso: impegni, scadenze, esami, mail urgenti e collegamenti rotti. Tocca una riga per andarci.</p>
+          {dati.caricato && carte.length === 0 && <p className="dim notif-vuoto">Tutto a posto: non c&apos;è niente da controllare.</p>}
           <div className="notif-carte">
             {carte.map((c) => (
               <button key={c.id} type="button" className={`notif-carta${c.icona === "🚨" ? " urgente" : ""}`} onClick={() => apriCarta(c)}>
@@ -101,9 +107,9 @@ export default function ScreenNotifiche({ active, onLette, onChangeScreen }) {
           </div>
         </div>
 
-        <div className="card c12 notif">
+        <details className="card c12 notif notif-storico" open={storico} onToggle={(e) => setStorico(e.currentTarget.open)}>
+          <summary><span>Messaggi che ti ho mandato</span><small>mail, biglietti, ricerche</small></summary>
           <div className="notif-arrivati-testa">
-            <h2 className="notif-sezione">Arrivati</h2>
             {schede.length > 2 && (
               <div className="notif-schede" role="tablist" aria-label="Tipo di avviso">
                 {schede.map((s) => (
@@ -133,7 +139,7 @@ export default function ScreenNotifiche({ active, onLette, onChangeScreen }) {
               </ul>
             </div>
           ))}
-        </div>
+        </details>
       </div>
     </section>
   );

@@ -294,7 +294,8 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
               {piano.nonCiStanno.length > 0 && <span><b>Non c'è più posto per:</b> {piano.nonCiStanno.map((v) => `${v.materia} ${v.testo}`).join(", ")}. Conviene liberare un giorno o allungare il periodo.</span>}
             </div>
           )}
-          <Avanzamento piano={piano} esami={esami} oggi={oggi} colorOf={colorOf} filtro={filtroValido} onFiltro={setFiltro} ritardi={Object.fromEntries(piano.indietro.map((x) => [x.materia, x.unita]))} />
+          {/* sul telefono (7 dic 2026) prima oggi e la settimana, le barre delle materie dopo */}
+          {!tel && <Avanzamento piano={piano} esami={esami} oggi={oggi} colorOf={colorOf} filtro={filtroValido} onFiltro={setFiltro} ritardi={Object.fromEntries(piano.indietro.map((x) => [x.materia, x.unita]))} />}
           {filtroValido && <p className="ps-filtro" role="status">Solo <b>{filtroValido}</b> nel calendario · <button type="button" className="ps-ghost" onClick={() => setFiltro("")}>mostra tutte</button></p>}
           {tel ? <CalendarioSettimana piano={pianoMostrato} onNuova={modificabile ? setNuovaIn : null} oggi={oggi} colorOf={colorOf} toggleVoce={toggleVoce} toggleLibero={toggleLibero} dove={dove} t={t} onApri={(k, v) => setAperta({ k, v })} modificabile={modificabile} tracce={planVisto?.tracce} onTastiera={spostaDaTastiera} /> : (
           <div className="ps-cal" role="table" aria-label="Calendario di studio">
@@ -393,6 +394,7 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
           {incolla && <IncollaPiano plan={plan} ops={ops} ctx={ctx} aggiungiTutte={aggiungiTutte} onChiudi={() => setIncolla(false)} />}
           {aperta && <SchedaVoce key={`${aperta.k}|${aperta.v.materia}|${aperta.v.testo}`} voce={aperta.v} giorno={aperta.k} ctx={ctx} aggiungi={aggiungi} onChiudi={() => setAperta(null)} />}
           {/* la legenda: una riga, il resto si apre a tocco (prima era un paragrafo di quattro righe sempre aperto) */}
+          {tel && <Avanzamento piano={piano} esami={esami} oggi={oggi} colorOf={colorOf} filtro={filtroValido} onFiltro={setFiltro} ritardi={Object.fromEntries(piano.indietro.map((x) => [x.materia, x.unita]))} />}
           <details className="ps-legenda">
             <summary>Come funziona il calendario · <span>mostra</span></summary>
             <p>{piano.aMano ? "Ogni giorno mostra quello che hai scritto: sopra la barra la mattina, sotto il pomeriggio. Tocca una voce per segnarla fatta; trascinala su un altro giorno o nel cestino; la matita ✎ apre le altre modifiche, il + aggiunge una voce. Se salti qualcosa, scivola sul prossimo posto della sua materia (i giorni liberi restano liberi; se manca posto si tolgono prima i ripassi), fino al giorno dell'esame. Tocca la data per rendere libero un giorno, trascinala su un altro giorno per scambiarli." : `Studio nuovo fino al ${shortDate(piano.fineStudio)}; da lì ripassi, simulazioni e temi completi. Tocca un passo per segnarlo fatto: se resti indietro, il resto si ridistribuisce da oggi.`}</p>

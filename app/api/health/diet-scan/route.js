@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
-import { updateState } from "@/lib/store";
+import { NextResponse, after } from "next/server";
+import { preparaCache } from "@/lib/shoppingList";
+import { updateState, readProfile, salvaDietaSpesa } from "@/lib/store";
 import { extractDietPlan } from "@/lib/dietScan";
 import { validateImagePayload } from "@/lib/imageUpload";
 
@@ -51,6 +52,18 @@ export async function POST(request) {
     const kcal = Math.round(Number(dietPlan.target?.kcal));
     const calorieGoal = Number.isFinite(kcal) && kcal > 0 ? kcal : state.profile.calorieGoal;
     return { ...state, profile: { ...state.profile, dietPlan, habits, calorieGoal } };
+  });
+
+  // La dieta è nuova: si leggono subito i suoi pasti, in sottofondo, così "Genera lista della spesa" è poi immediato.
+  after(async () => {
+    try {
+      const cache = await preparaCache(dietPlan);
+      if (!cache) return;
+      const { dietPlan: attuale } = await readProfile();
+      if (attuale) await salvaDietaSpesa({ dietPlan: { ...attuale, ingredientiCache: { ...attuale.ingredientiCache, ...cache } } });
+    } catch (error) {
+      console.error("preparazione della lista della spesa fallita:", error);
+    }
   });
 
   return NextResponse.json({ dietPlan: updated.profile.dietPlan, habits: updated.profile.habits, calorieGoal: updated.profile.calorieGoal });

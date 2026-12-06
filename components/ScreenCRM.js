@@ -989,7 +989,10 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
         </div>
       )}
       {/* liste condivise con i Jarvis collegati (idea 28, components/CardListeCondivise.js) */}
-      {!s2 && <div className="grid lc-posto"><CardListeCondivise active={active} /></div>}
+      {/* sul computer di Jarvis stanno chiuse (7 dic 2026, "rendilo più nascosto"): un tocco le apre */}
+      {!s2 && (pcJarvis()
+        ? <details className="lc-nascoste"><summary>Liste condivise</summary><div className="grid lc-posto"><CardListeCondivise active={active} /></div></details>
+        : <div className="grid lc-posto"><CardListeCondivise active={active} /></div>)}
       {/* chi ha le mie cose (dic 2026, components/CardPrestiti.js): compare solo se c'è qualcosa in prestito */}
       {(!s2 || radice) && <div className="grid lc-posto"><CardPrestiti active={active} /></div>}
       {rimanda && (

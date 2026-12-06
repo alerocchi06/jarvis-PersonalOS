@@ -678,6 +678,10 @@
    dei tasti; il titolo piccolo della barra non si ripete. */
 :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn):has(.screen.active .corpo-pagina-testa) #topbar .brand-titolo { opacity: 0; }
 :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn):has(.screen.active .corpo-pagina-testa) #topbar { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: transparent; }
+/* (7 dic) la barra trasparente stava sopra "‹ Oggi" e si prendeva il tocco: nelle sottopagine i tocchi la attraversano, solo i suoi tasti restano toccabili */
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn):has(.screen.active .corpo-pagina-testa) #topbar:not(.search-open) { pointer-events: none; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn):has(.screen.active .corpo-pagina-testa) #topbar:not(.search-open) :is(button, a, input) { pointer-events: auto; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn):has(.screen.active .corpo-pagina-testa) #topbar:not(.search-open) .brand-titolo { pointer-events: none; }
 :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #grid-container .corpo-pagina-testa { position: relative; z-index: 1; margin-top: var(--titolo-su, -52px); margin-right: 150px; grid-template-columns: auto 1fr; }
 :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #grid-container .corpo-pagina-testa::after { display: none; }
 :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #grid-container .corpo-pagina-titolo { text-align: left; font-size: 20px; }
@@ -1138,3 +1142,117 @@
   :root[data-app="jarvis"][data-look="nuovo"][data-theme="light"] #grid-container .pct-azioni .pct-primario { color: #fff; }
   :root[data-app="jarvis"][data-look="nuovo"][data-theme="light"] #grid-container .pct-pieno .pct-azioni .pct-primario { background: #fff; color: #9a2f0c; }
 }
+
+/* 30 (7 dic) — il calendario: niente più elenco tagliato a 190 px, testata su due righe sul telefono, righe a quattro colonne
+   (ora · titolo · biglietto · elimina) e sul computer titolo, viste e comandi su una riga sola */
+:root[data-app="jarvis"][data-look="nuovo"] #card-calendario .events { max-height: none; overflow: visible; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .event { grid-template-columns: 56px minmax(0, 1fr) auto auto; }
+:root[data-app="jarvis"][data-look="nuovo"] #card-calendario .event > .tra-tappe, :root[data-app="jarvis"][data-look="nuovo"] #card-calendario .event > .tappa { grid-column: 1 / -1; }
+:root[data-app="jarvis"][data-look="nuovo"] #card-calendario .day-overload { border: 0; background: none; padding: 4px 0; font-size: 13px; }
+@media (max-width: 900px) {
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .card-title { order: 0; flex: 1 1 calc(100% - 100px); margin: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .week-nav { order: 4; flex: 1 1 100%; justify-content: space-between; margin: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario :is(.cal-add-btn, .cal-scan-btn) { order: 1; }
+  /* il foglio: la ✕ ha una riga sua, non copre più la fotocamera */
+  :root[data-app="jarvis"][data-look="nuovo"] .home-foglio-chiudi { float: none; display: block; margin: 0 0 8px auto; position: sticky; top: 0; }
+}
+@media (min-width: 901px) {
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .card-title { margin: 0 auto 0 0; order: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .week-nav { order: 1; margin: 0; gap: 2px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario :is(.cal-add-btn, .cal-scan-btn, .week-nav button) { order: 2; width: 32px; min-width: 32px; height: 32px; min-height: 32px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .week-nav .week-nav-today { width: auto; padding: 0 10px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .events { gap: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .event { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto auto; align-items: center; column-gap: 10px; margin: 0; padding: 9px 2px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .event::before { display: none; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .event + .event { border-top: 0.5px solid var(--border); }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .etime { font: 600 14px var(--font-sans); color: var(--accent); }
+}
+
+/* 31 (7 dic) — meteo in alto a destra sul computer; Corpo con sonno, Watch e obiettivo di peso nel riepilogo */
+@media (min-width: 901px) {
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pc-saluto { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pc-saluto .home-meteo { flex: none; margin: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pcg-ospite > .card { height: 100%; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pcg-ospite .card-title { font: 700 15px var(--font-sans); color: var(--text-dim); }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .pcg-ospite .sonno-corpo > * { border: 0; background: transparent; box-shadow: none; padding-left: 0; }
+}
+
+/* 32 (7 dic) — Soldi in una scheda, righe di Salute senza testi sovrapposti, orario dell'università ordinato, regole della dieta chiuse */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .soldi2-riga { width: 100%; border: 0; border-top: 0.5px solid var(--border); margin: 4px 0; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .soldi2-tot-2 { font-size: 30px; }
+:root[data-app="jarvis"][data-look="nuovo"] .corpo2-righe .corpo-riga-testo { flex: 1 0 auto; }
+:root[data-app="jarvis"][data-look="nuovo"] .corpo2-righe .corpo2-valore { flex: 0 1 auto; min-width: 0; white-space: normal; text-align: right; }
+:root[data-app="jarvis"][data-look="nuovo"] .diet-regole > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; list-style: none; font-weight: 600; }
+:root[data-app="jarvis"][data-look="nuovo"] .diet-regole > summary::-webkit-details-marker { display: none; }
+:root[data-app="jarvis"][data-look="nuovo"] .diet-regole > summary::after { content: "›"; margin-left: 10px; color: var(--text-faint); font-size: 22px; }
+:root[data-app="jarvis"][data-look="nuovo"] .diet-regole[open] > summary::after { transform: rotate(90deg); }
+:root[data-app="jarvis"][data-look="nuovo"] .diet-regole > summary span { margin-left: auto; color: var(--text-faint); font-weight: 400; }
+@media (max-width: 900px) {
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-uni-orario .card-head { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px 8px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-uni-orario .card-title { margin: 0; font-size: 17px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-uni-orario .uni-add-btn { white-space: nowrap; margin: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-uni-orario .uni-range { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-uni-orario .uni-range label { display: grid; gap: 4px; min-width: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-uni-orario .uni-range input[type="date"] { width: 100%; min-width: 0; padding: 0 8px; }
+}
+
+/* 33 (7 dic) — le liste condivise sul computer stanno chiuse sotto i task */
+@media (min-width: 901px) {
+  :root[data-app="jarvis"][data-look="nuovo"] .lc-nascoste { margin-top: 24px; }
+  :root[data-app="jarvis"][data-look="nuovo"] .lc-nascoste > summary { cursor: pointer; width: max-content; padding: 6px 0; font-size: 14px; color: var(--text-faint); }
+  :root[data-app="jarvis"][data-look="nuovo"] .lc-nascoste > summary:hover { color: var(--text); }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-crm .lc-nascoste .lc-posto { margin-top: 10px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container .lc-nascoste #card-liste-condivise > .card-head { display: none; }
+}
+
+/* 34 (7 dic) — Soldi sul computer: Patrimonio, Spese, Mercati e Banca con la grammatica del Riepilogo (un riquadro in evidenza,
+   il resto in schede piene, righe invece di quadratini sparsi) */
+@media (min-width: 901px) {
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-finanze .soldi-b-patrimonio { background: var(--accent); color: #1a0d07; border: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-finanze .soldi-b-patrimonio :is(.rq-et, .rq-nota, .rq-grande, svg) { color: #1a0d07; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-finanze .soldi-b-patrimonio svg path[fill="none"] { stroke: #1a0d07; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-finanze :is(#card-spese, #card-mercati, #card-banca) { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 22px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-finanze #card-finanze-categorie > .card-head { justify-content: flex-start; gap: 8px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-finanze #card-finanze-categorie > .card-head .card-title { margin-right: auto; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-finanze .exp-gruppo-righe { display: flex; flex-direction: column; gap: 0; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-finanze .exp-gruppo-righe > * { width: 100%; max-width: none; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 10px 0; display: flex; align-items: center; gap: 14px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-finanze .exp-gruppo-righe > * + * { border-top: 0.5px solid var(--border); }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-finanze .exp-gruppo-righe .expense-info { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-finanze .exp-gruppo-righe .expense-desc { flex: 1; min-width: 0; }
+}
+
+/* 35 (7 dic) — Notifiche: cosa controllare in vista, lo storico dei messaggi chiuso */
+:root[data-app="jarvis"][data-look="nuovo"] .notif-spiega { margin: -4px 0 10px; font-size: 13.5px; line-height: 1.4; }
+:root[data-app="jarvis"][data-look="nuovo"] .notif-storico > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; list-style: none; font-weight: 600; }
+:root[data-app="jarvis"][data-look="nuovo"] .notif-storico > summary::-webkit-details-marker { display: none; }
+:root[data-app="jarvis"][data-look="nuovo"] .notif-storico > summary small { margin-left: auto; font-weight: 400; color: var(--text-faint); }
+:root[data-app="jarvis"][data-look="nuovo"] .notif-storico > summary::after { content: "›"; font-size: 22px; color: var(--text-faint); }
+:root[data-app="jarvis"][data-look="nuovo"] .notif-storico[open] > summary::after { transform: rotate(90deg); }
+@media (max-width: 480px) { :root[data-app="jarvis"][data-look="nuovo"] .notif-storico > summary small { display: none; } :root[data-app="jarvis"][data-look="nuovo"] .notif-storico > summary::after { margin-left: auto; } }
+
+/* 36 (7 dic) — le notizie in Oggi: tre righe compatte, senza la foto d'apertura */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-news .card { margin: 0 0 16px; padding: 14px 16px 4px; border: 0; border-radius: 16px; background: var(--bg-card); box-shadow: none; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-news .nw-apertura { display: none; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-news .nw-lato > :nth-child(n+4) { display: none; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-news .nw-riga:first-child { border-top: 0; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-news .nw-riga .nw-titolo { font-size: 15px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* 37 (7 dic) — piano di studio sul telefono: "Oggi" in un riquadro, testata su una riga */
+@media (max-width: 900px) {
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-universita .ps-today { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 14px; padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, var(--accent) 16%, transparent); font-size: 16px; line-height: 1.4; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-universita .ps-today .ps-ghost { flex-basis: 100%; min-height: 40px; margin: 4px 0 0; padding: 0; text-align: left; background: transparent; border: 0; color: var(--accent); font-weight: 600; }
+}
+
+/* 38 (7 dic) — Impostazioni: margine dentro i riquadri (toccava tutto i bordi) e ogni riquadro chiuso finché non lo tocchi */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-settings .card { padding: 6px 18px 16px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-settings .imp-chiuse .grid { display: flex; flex-direction: column; gap: 10px; columns: auto; max-width: 720px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-settings .imp-chiuse .card { margin: 0; width: 100%; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-settings .imp-chiuse .card > .card-head:first-child { min-height: 52px; margin: 0; cursor: pointer; align-items: center; flex-wrap: nowrap; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-settings .imp-chiuse .card > .card-head:first-child::after { content: "›"; margin-left: 8px; font-size: 22px; color: var(--text-faint); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-settings .imp-chiuse .card > .card-head:first-child .card-title { margin-right: auto; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-settings .imp-chiuse .card:not([data-aperta="1"]) { padding-bottom: 6px; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-settings .imp-chiuse .card:not([data-aperta="1"]) > :not(.card-head:first-child) { display: none !important; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-settings .imp-chiuse .card:not([data-aperta="1"]) > .card-head:first-child > :not(.card-title) { display: none; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-settings .imp-chiuse .card[data-aperta="1"] > .card-head:first-child::after { transform: rotate(90deg); }

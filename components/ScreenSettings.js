@@ -749,6 +749,29 @@ export default function ScreenSettings({ active }) {
 
   const connectedLinks = links.filter((l) => l.status === "collegato");
 
+  // (7 dic 2026, "semplifica quello che si vede aprendo una sezione") in Jarvis ogni riquadro è una riga col suo titolo: si apre
+  // toccandola. L'apertura sta in data-aperta sull'elemento, così nessun riquadro va riscritto. Cercando, si vede tutto aperto.
+  const aSchede = APP.id === "jarvis" && !searching;
+  const apriChiudi = (e) => {
+    if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+    const testa = e.target.closest(".card-head");
+    if (!testa || e.target.closest("button, a, input, select, label")) return;
+    e.preventDefault();
+    const card = testa.closest(".card");
+    card.dataset.aperta = card.dataset.aperta === "1" ? "0" : "1";
+    testa.querySelector(".card-title")?.setAttribute("aria-expanded", String(card.dataset.aperta === "1"));
+  };
+  useEffect(() => {
+    if (!aSchede) return;
+    for (const titolo of catsRef.current?.querySelectorAll(".card-head .card-title") || []) {
+      const card = titolo.closest(".card");
+      // lo stato dei collegamenti si apre da solo; tornando da Google, anche il riquadro di Gmail
+      if (!card.dataset.aperta && (card.id === "card-settings-stato-collegamenti" || (googleAuthMessage && card.id === "card-settings-ticket-alerts"))) card.dataset.aperta = "1";
+      titolo.tabIndex = 0;
+      titolo.setAttribute("aria-expanded", String(card.dataset.aperta === "1"));
+    }
+  }, [aSchede, cat, active, googleAuthMessage]);
+
   return (
     <section id="screen-settings" className={`screen${active ? " active" : ""}`}>
       <TitoloGrande>Impostazioni</TitoloGrande>
@@ -814,7 +837,7 @@ export default function ScreenSettings({ active }) {
         </div>
       )}
 
-      <div ref={catsRef}>
+      <div ref={catsRef} className={aSchede ? "imp-chiuse" : undefined} onClick={aSchede ? apriChiudi : undefined} onKeyDown={aSchede ? apriChiudi : undefined}>
         <SettingsProfilo cat={cat} chooseOrbMode={chooseOrbMode} form={form} handleSubmit={handleSubmit} handsFree={handsFree} hiddenCards={hiddenCards} orbMode={orbMode} saveError={saveError} savedAt={savedAt} saving={saving} searching={searching} setForm={setForm} setHandsFree={setHandsFree} setTheme={setTheme} theme={theme} toggleCardHidden={toggleCardHidden} usageStats={usageStats} />
         <SettingsAvvisi active={active} cat={cat} handleDisablePush={handleDisablePush} handleEnablePush={handleEnablePush} handleToggleMealReminders={handleToggleMealReminders} handleToggleMedicineReminders={handleToggleMedicineReminders} handleToggleMorningBriefing={handleToggleMorningBriefing} handleToggleVacation={handleToggleVacation} handleToggleWeeklySummary={handleToggleWeeklySummary} handleToggleWeightReminder={handleToggleWeightReminder} handleVacationUntilChange={handleVacationUntilChange} isMobile={isMobile} profile={profile} pushError={pushError} pushStatus={pushStatus} searching={searching} />
         <SettingsCollegamenti EXTERNAL_LINKS={EXTERNAL_LINKS} active={active} cat={cat} connectedLinks={connectedLinks} dueTocchi={dueTocchi} googleAuthMessage={googleAuthMessage} googleBusy={googleBusy} googleValido={googleValido} handleAcceptCode={handleAcceptCode} handleAddRestaurant={handleAddRestaurant} handleDeleteRestaurant={handleDeleteRestaurant} handleDisconnectGoogle={handleDisconnectGoogle} handleGenerateInvite={handleGenerateInvite} handleSaveTicketQuery={handleSaveTicketQuery} handleToggleLiberoAlerts={handleToggleLiberoAlerts} handleToggleTicketAlerts={handleToggleTicketAlerts} handleUnlink={handleUnlink} invite={invite} linkBusy={linkBusy} linkError={linkError} newRestaurantName={newRestaurantName} newRestaurantPhone={newRestaurantPhone} newRestaurantUrl={newRestaurantUrl} pasteCode={pasteCode} pasteUrl={pasteUrl} profile={profile} restaurantBusy={restaurantBusy} restaurantError={restaurantError} restaurants={restaurants} searching={searching} setNewRestaurantName={setNewRestaurantName} setNewRestaurantPhone={setNewRestaurantPhone} setNewRestaurantUrl={setNewRestaurantUrl} setPasteCode={setPasteCode} setPasteUrl={setPasteUrl} setTicketQueryDraft={setTicketQueryDraft} ticketQueryDraft={ticketQueryDraft} />

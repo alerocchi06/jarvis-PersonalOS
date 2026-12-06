@@ -15,7 +15,7 @@ import { cachedFetch, clearPersisted } from "@/lib/fetchCache";
 import { getPrivacyMode, setPrivacyMode, initPrivacyMode } from "@/lib/privacyMode";
 import { useWeather } from "@/lib/useWeather";
 import Ico from "./Ico";
-import { APP, haFunzione } from "@/lib/app";
+import { APP, haFunzione, pcJarvis } from "@/lib/app";
 
 // i colori delle iconcine della barra laterale del computer (come Promemoria e Note sul Mac)
 // parole in più per trovare una sezione dalla palette dei comandi ("finanze" trova Soldi, "esami" trova Università)
@@ -337,7 +337,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
             onClick={() => onChangeScreen(s.id)}
             title={i < 9 ? `Tasto ${i + 1}` : undefined}
           >
-            {(() => { const I = (haFunzione("struttura2") && s.Icon2) || s.Icon; return <I className="nav-icon" aria-hidden="true" />; })()}
+            {(() => { const I = ((haFunzione("struttura2") || pcJarvis()) && s.Icon2) || s.Icon; return <I className="nav-icon" aria-hidden="true" />; })()}
             {s.label}
             {s.id === "crm" && tasksDue > 0 && <span className="nav-badge">{tasksDue > 9 ? "9+" : tasksDue}</span>}
             {i < 9 && <kbd className="nav-kbd" aria-hidden="true">{i + 1}</kbd>}
@@ -503,7 +503,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
           type="button"
         >
           <span className="tab-icon-wrap">
-            {(() => { const I = (struttura2 && s.Icon2) || s.Icon; return <I />; })()}
+            {(() => { const I = ((struttura2 || pcJarvis()) && s.Icon2) || s.Icon; return <I />; })()}
             {s.id === "crm" && tasksDue > 0 && <span className="tab-badge">{tasksDue > 9 ? "9+" : tasksDue}</span>}
           </span>
           <span>{(struttura2 && s.corta) || s.label}</span>

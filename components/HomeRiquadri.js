@@ -387,14 +387,22 @@ export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata, sot
   return (
     <>
       {/* sul computer di Jarvis la testata è una sola cosa (6 dic 2026, "non mi piace quella sezione in alto"): il saluto e sotto data e meteo.
-          Niente frase che ripete i numeri dei riquadri, niente riquadro meteo staccato. */}
+          Niente frase che ripete i numeri dei riquadri. */}
       {pcJarvis() ? (
         <header className="pc-saluto">
-          <h1>{fase ? SALUTO[fase] : "Ciao"}{nome ? `, ${nome}` : ""}</h1>
-          <p>
-            <span>{data}</span>
-            {meteo && <span aria-label={`Meteo: ${meteo.temp} gradi, ${meteo.label}, minima ${meteo.min}, massima ${meteo.max}`}><span aria-hidden="true">{meteo.icon}</span> {meteo.temp}° {meteo.label}, da {meteo.min}° a {meteo.max}°</span>}
-          </p>
+          <div>
+            <h1>{fase ? SALUTO[fase] : "Ciao"}{nome ? `, ${nome}` : ""}</h1>
+            <p><span>{data}</span></p>
+          </div>
+          {/* (7 dic) il meteo torna nell'angolo in alto a destra, com'era prima */}
+          {meteo && (
+            <div className="home-meteo" role="group" aria-label={`Meteo: ${meteo.temp} gradi, ${meteo.label}, minima ${meteo.min}, massima ${meteo.max}`}>
+              <span className="home-meteo-icona" aria-hidden="true">{meteo.icon}</span>
+              <b>{meteo.temp}°</b>
+              <span className="home-meteo-label">{meteo.label}</span>
+              <span className="home-meteo-range">{meteo.min}° / {meteo.max}°</span>
+            </div>
+          )}
         </header>
       ) : (
       <header className="home-testa">

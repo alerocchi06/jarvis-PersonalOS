@@ -1,9 +1,11 @@
 "use client";
 
+import { campionatoFermo, PAUSA_F1, PAUSA_CALCIO } from "@/lib/f1Stagione";
 import { useEffect, useRef, useState } from "react";
 import { reazioniCasa } from "@/lib/casaReazioni";
 import CardCalendario from "./CardCalendario";
 import CardDailyPlanner from "./CardDailyPlanner";
+import CardNews from "./CardNews";
 import CardSport from "./CardSport";
 import CardAbitudini from "./CardAbitudini";
 import CardF1 from "./CardF1";
@@ -123,21 +125,24 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
   const meteo = useWeather(s2 ? dati.citta : null);
   const mobile = useIsMobile();
   const pc3 = s2 && mobile === false;   // il computer: l'agenda a sinistra, la casa a destra (components/Pc3.js)
-    // la prossima gara per la riga F1 (6 dic 2026): /api/f1, già in memoria se la scheda F1 l'ha letto, solo con la Home aperta
-  const [garaF1, setGaraF1] = useState(null);
-  const conF1 = s2 && haFunzione("f1") && !hiddenCards.includes("f1");
+  // la F1 per la riga in Oggi: /api/f1, già in memoria se la scheda F1 l'ha letto, solo con la Home aperta
+  const [f1, setF1] = useState(null);
+  const f1Voluta = haFunzione("f1") && !hiddenCards.includes("f1");
   useEffect(() => {
-    if (!active || !conF1) return;
-    cachedFetch("/api/f1", { ttlMs: 30 * 60000 }).then((d) => setGaraF1(d?.next || null)).catch(() => {});
-  }, [active, conF1]);
+    if (!active || !f1Voluta) return;
+    cachedFetch("/api/f1", { ttlMs: 30 * 60000 }).then((d) => setF1(d || null)).catch(() => {});
+  }, [active, f1Voluta]);
+  // a campionato fermo il riquadro sparisce e torna da solo un mese prima che ricominci (lib/f1Stagione.js)
+  const conF1 = f1Voluta && !campionatoFermo(f1, getTodayKey(), PAUSA_F1);
+  const conSport = !hiddenCards.includes("sport") && !campionatoFermo(extraCasa.sport, getTodayKey(), PAUSA_CALCIO);
   if (s2) {
     // Abitudini, Sport, F1 (6 dic 2026, rifatte su richiesta dell'utente): righe come quelle di Corpo, con l'iconcina colorata e a destra
     // il dato che conta (abitudini fatte oggi, la prossima partita, il prossimo Gran Premio). Un tocco apre la scheda intera in un foglio.
     const oggiK = getTodayKey();
     const altre = [
       { id: "abitudini", nome: "Abitudini", Icon: IconRepeat, colore: "#248a3d", info: dati.ok ? anteprimaAbitudini(dati.sum?.habitsDone || 0, dati.sum?.habitsTotal || 0) : "" },
-      !hiddenCards.includes("sport") && { id: "sport", nome: "Sport", Icon: IconTrophy, colore: "#3b6fd6", info: anteprimaPartita(extraCasa.sport?.next, oggiK) },
-      conF1 && { id: "f1", nome: "F1", Icon: IconFlag, colore: "#d70015", info: anteprimaGara(garaF1, oggiK) },
+      conSport && { id: "sport", nome: "Sport", Icon: IconTrophy, colore: "#3b6fd6", info: anteprimaPartita(extraCasa.sport?.next, oggiK) },
+      conF1 && { id: "f1", nome: "F1", Icon: IconFlag, colore: "#d70015", info: anteprimaGara(f1?.next, oggiK) },
     ].filter(Boolean);
     return (
       <section id="screen-home" className={`screen${active ? " active" : ""}`}>
@@ -173,6 +178,8 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
             ))}
           </div>
         )} />
+        {/* (7 dic 2026) le notizie in fondo a Oggi, sul telefono: tre titoli e "tutte" (feed dei giornali, nessuna AI) */}
+        {!pc3 && haFunzione("news") && !hiddenCards.includes("news") && <div className="oggi2-news"><CardNews active={active} compatta onApri={() => onChangeScreen?.("news")} /></div>}
         </Pc3>
         {aperta && (
           <div className="home-foglio" role="dialog" aria-modal="true" aria-label={aperta === "giornata" ? "La tua giornata" : aperta} onClick={() => setAperta(null)}>
@@ -206,7 +213,7 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
         {tel ? (
           <div className="home-tasti-schede">
             <div className="home-tasti-riga" role="group" aria-label="Altre schede">
-              {[["abitudini", "Abitudini"], ["sport", "Sport"], ["f1", "F1"]].filter(([id]) => (id === "sport" ? !hiddenCards.includes("sport") : id === "f1" ? haFunzione("f1") && !hiddenCards.includes("f1") : true)).map(([id, nome]) => (
+              {[["abitudini", "Abitudini"], ["sport", "Sport"], ["f1", "F1"]].filter(([id]) => (id === "sport" ? conSport : id === "f1" ? conF1 : true)).map(([id, nome]) => (
                 <button key={id} type="button" className="home-tasto-scheda" onClick={() => setAperta(id)}>{nome}<span aria-hidden="true"> ›</span></button>
               ))}
             </div>
@@ -214,8 +221,8 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
         ) : (
           <>
             <CardAbitudini active={active} />
-            {!hiddenCards.includes("sport") && <CardSport active={active} />}
-            {haFunzione("f1") && !hiddenCards.includes("f1") && <CardF1 active={active} />}
+            {conSport && <CardSport active={active} />}
+            {conF1 && <CardF1 active={active} />}
           </>
         )}
       </div>

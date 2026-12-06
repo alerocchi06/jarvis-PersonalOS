@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readProfile, updateState, patchShoppingListItem, addShoppingListItem, removeShoppingListItem } from "@/lib/store";
+import { readProfile, salvaDietaSpesa, patchShoppingListItem, addShoppingListItem, removeShoppingListItem } from "@/lib/store";
 import { extractShoppingList } from "@/lib/shoppingList";
 import { WEEKDAY_KEYS } from "@/lib/dietPlan";
 
@@ -41,13 +41,13 @@ export async function POST(request) {
     inStock: false,
   }));
 
-  const updated = await updateState((state) => ({
-    ...state,
-    // la memoria delle risposte per testo vive dentro la dieta (si azzera da sola quando la dieta cambia)
-    profile: { ...state.profile, dietPlan: { ...state.profile.dietPlan, ingredientiCache: cache }, shoppingList },
-  }));
+  // la memoria delle risposte per testo vive dentro la dieta (si azzera da sola quando la dieta cambia)
+  await salvaDietaSpesa({
+    shoppingList,
+    ...(cache !== profile.dietPlan.ingredientiCache && { dietPlan: { ...profile.dietPlan, ingredientiCache: cache } }),
+  });
 
-  return NextResponse.json({ shoppingList: updated.profile.shoppingList });
+  return NextResponse.json({ shoppingList });
 }
 
 // Tre stati per voce: "bought" (presa al supermercato), "inStock" (ce

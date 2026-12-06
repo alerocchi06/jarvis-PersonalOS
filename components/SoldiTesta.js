@@ -38,8 +38,7 @@ function Ciambella({ parti }) {
   );
 }
 
-// parte (solo nuova struttura, 5 dic 2026, uguale al prototipo): "radice" = le spese del mese con la barra del budget e la ciambella
-// "Dove sono andati"; "patrimonio" | "budget" | "persone" = la sezione di quella pagina. Senza parte: la cima di sempre.
+// parte (solo nuova struttura, 5 dic 2026): "radice" = una scheda con patrimonio, spese del mese e ciambella; "patrimonio" | "budget" | "persone" = la sezione di quella pagina. Senza parte: la cima di sempre.
 export default function SoldiTesta({ active, parte = null }) {
   const [d, setD] = useState({ ok: false, fin: null, spese: null, debiti: [], budgets: {}, regole: [] });
   const carica = useCallback(async () => {
@@ -79,24 +78,24 @@ export default function SoldiTesta({ active, parte = null }) {
   if (parte === "radice") {
     return (
       <div className="soldi2 privacy-sensitive">
-        <section className="soldi2-scheda" aria-label={`Spese di ${mese}`}>
+        {/* (7 dic) una scheda sola: il patrimonio, poi le spese del mese con "dove sono andati" */}
+        <section className="soldi2-scheda" aria-label="Patrimonio e spese">
+          <span className="soldi2-et">Patrimonio</span>
+          <b className="soldi2-tot">{!d.ok ? "…" : latest ? eur(latest.netWorth) : "—"}</b>
+          <span className="soldi2-righina"><span>{delta ? `${con(delta)} dall'ultima istantanea` : latest ? "Nessuna variazione" : d.ok ? "Nessuna istantanea ancora" : ""}</span></span>
+          <hr className="soldi2-riga" />
           <span className="soldi2-et">Spese di {mese}</span>
-          <b className="soldi2-tot">{!d.ok ? "…" : t ? eur(t.month) : "—"}</b>
+          <b className="soldi2-tot soldi2-tot-2">{!d.ok ? "…" : t ? eur(t.month) : "—"}</b>
           {budgetTot > 0 && t ? (
             <>
               <span className="soldi2-barra" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, t.month / budgetTot) * 100)} aria-label="Spese rispetto al budget"><i className={t.month > budgetTot ? "sopra" : ""} style={{ width: `${Math.min(1, t.month / budgetTot) * 100}%` }} /></span>
-              <span className="soldi2-righina"><span>{eur(t.month)} spesi</span><span>Budget {eur(budgetTot)}</span></span>
+              <span className="soldi2-righina"><span>Budget {eur(budgetTot)}</span></span>
             </>
           ) : (
             <span className="soldi2-righina"><span>{t ? `oggi ${eur(t.today)} · 7 giorni ${eur(t.week)}` : ""}</span><span>{vsMese == null ? "" : vsMese === 0 ? "come il mese scorso" : `${vsMese > 0 ? "+" : "−"} ${eur(Math.abs(vsMese))} sul mese scorso`}</span></span>
           )}
+          {categorieMese.length > 0 && <CiambellaSpese titolo="Spese del mese per categoria" fette={fetteCiambella(categorieMese).map((f) => ({ ...f, nome: senzaEmoji(f.nome) }))} formato={(v) => eur(v)} centro={t ? eur(t.month) : ""} sotto={`a ${mese}`} />}
         </section>
-        {categorieMese.length > 0 && (
-          <section className="soldi2-scheda" aria-label="Dove sono andati">
-            <span className="soldi2-et soldi2-maiuscolo">Dove sono andati</span>
-            <CiambellaSpese titolo="Spese del mese per categoria" fette={fetteCiambella(categorieMese).map((f) => ({ ...f, nome: senzaEmoji(f.nome) }))} formato={(v) => eur(v)} centro={t ? eur(t.month) : ""} sotto={`a ${mese}`} />
-          </section>
-        )}
       </div>
     );
   }

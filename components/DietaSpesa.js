@@ -727,9 +727,12 @@ export default function DietaSpesa({ active, vista = null }) {
                 </div>
 
                 {dietPlan.notes.length > 0 && (
-                  <ul className="diet-notes">
-                    {dietPlan.notes.map((n, i) => <li key={i}>{n}</li>)}
-                  </ul>
+                  <details className="diet-regole">
+                    <summary>Regole della dieta <span>{dietPlan.notes.length}</span></summary>
+                    <ul className="diet-notes">
+                      {dietPlan.notes.map((n, i) => <li key={i}>{n}</li>)}
+                    </ul>
+                  </details>
                 )}
 
                 {medicines.map((m) => {

@@ -38,7 +38,8 @@ export default function ScreenCorpo({ active }) {
   const mobile = useIsMobile();
   const pc3 = aPagine && mobile === false;   // il computer: elenco a sinistra, dettaglio a destra (components/Pc3.js)
   // con la nuova struttura (struttura2) il Cibo ha una scheda sua nella barra in basso: qui non si ripete
-  const viste = VISTE.filter((v) => (!v.funzione || haFunzione(v.funzione)) && !(v.id === "cibo" && haFunzione("struttura2")));
+  // sul computer di Jarvis Sonno e Peso stanno già dentro il Riepilogo (7 dic 2026): niente linguette loro
+  const viste = VISTE.filter((v) => (!v.funzione || haFunzione(v.funzione)) && !(v.id === "cibo" && haFunzione("struttura2")) && !(pcJarvis() && (v.id === "sonno" || v.id === "peso")));
   const [vista, setVista] = useState("oggi");
   const tel = useTelefono();
   const [andamentiAperti, setAndamentiAperti] = useState(false);

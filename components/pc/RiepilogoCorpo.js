@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Anelli from "./Anelli";
-import { GraficoBarre, GraficoLinea } from "../Grafici";
+import { GraficoBarre } from "../Grafici";
 import MappaMuscoli from "../MappaMuscoli";
 import { cachedFetch } from "@/lib/fetchCache";
+import CardObiettivoPeso from "../CardObiettivoPeso";
+import CardSonno from "../CardSonno";
+import CardWatch from "../CardWatch";
 import { useAutoRefresh, WATER_CHANGE_EVENT, notifyWaterChange } from "@/lib/useAutoRefresh";
 import { scriviAcqua, acquaInScrittura } from "@/lib/acquaCoda";
 import { getTodayKey } from "@/lib/date";
@@ -82,27 +85,17 @@ export default function RiepilogoCorpo({ active, vai }) {
         </div>
       </section>
 
-      <section className="pct pct-7" aria-label="Calorie della settimana">
-        <button type="button" className="pct-testa" onClick={() => vai("cibo")}><h2 className="pct-titolo">Calorie</h2><span>Alimentazione ›</span></button>
-        <p className="pct-grande privacy-sensitive">{media(calorie) != null ? num(media(calorie)) : "—"} <small>kcal di media{d.obiettivoKcal ? ` · obiettivo ${num(d.obiettivoKcal)}` : ""}</small></p>
-        <GraficoBarre titolo="Calorie per giorno" etichette={etichette} nomi={nomi} valori={calorie} unita="kcal" obiettivo={d.obiettivoKcal} />
-      </section>
-
-      <section className="pct pct-4" aria-label="Sonno">
-        <button type="button" className="pct-testa" onClick={() => vai("sonno")}><h2 className="pct-titolo">Sonno</h2><span>›</span></button>
-        <p className="pct-grande privacy-sensitive">{testoOre(ultimo(sonni)) || "—"} <small>{media(sonni) != null ? `media ${testoOre(media(sonni))}` : "nessun dato"}</small></p>
-        <GraficoBarre titolo="Ore di sonno" etichette={etichette} nomi={nomi} valori={sonni} unita="h" obiettivo={8} />
-      </section>
-
-      <section className="pct pct-4" aria-label="Peso">
-        <button type="button" className="pct-testa" onClick={() => vai("peso")}><h2 className="pct-titolo">Peso</h2><span>›</span></button>
+      {/* (7 dic) sonno, dati del Watch e peso con l'obiettivo stanno qui: le linguette Sonno e Peso non ci sono più */}
+      <section className="pct pct-7" aria-label="Peso">
+        <h2 className="pct-titolo">Peso</h2>
         <p className="pct-grande privacy-sensitive">{pesi.length ? `${num(pesi.at(-1).weight, 1)} kg` : "—"} <small>{pesi.length > 1 ? `${pesi.at(-1).weight - pesi[0].weight > 0 ? "+" : "−"}${num(Math.abs(pesi.at(-1).weight - pesi[0].weight), 1)} kg nel periodo` : ""}</small></p>
-        {pesi.length > 1
-          ? <GraficoLinea titolo="Peso" etichette={pesi.map((r) => String(Number(r.date.slice(8))))} valori={pesi.map((r) => r.weight)} unita="kg" />
-          : <div className="pct-vuoto"><p>Due pesate bastano per vedere l&apos;andamento.</p><button type="button" onClick={() => scrivi("Peso ")}>Segna il peso</button></div>}
+        <CardObiettivoPeso active={active} incorporata />
       </section>
 
-      <section className="pct pct-4" aria-label="Passi">
+      <div className="pct pct-7 pcg-ospite"><CardSonno active={active} /></div>
+      <div className="pct pct-5 pcg-ospite"><CardWatch active={active} /></div>
+
+      <section className="pct pct-5" aria-label="Passi">
         <h2 className="pct-titolo">Passi</h2>
         <p className="pct-grande">{ultimo(passi) != null ? num(ultimo(passi)) : "—"} <small>{media(passi) != null ? `media ${num(media(passi))}` : "nessun dato"}</small></p>
         {passi.some((v) => v != null)
@@ -110,14 +103,7 @@ export default function RiepilogoCorpo({ active, vai }) {
           : <div className="pct-vuoto"><p>Arrivano da Salute dell&apos;iPhone con la Scorciatoia.</p></div>}
       </section>
 
-      {haFunzione("palestra") && (
-        <section className="pct pct-7" aria-label="Muscoli allenati">
-          <button type="button" className="pct-testa" onClick={() => vai("allenamento")}><h2 className="pct-titolo">Muscoli, ultimi 30 giorni</h2><span>Palestra ›</span></button>
-          {muscoli.length ? <MappaMuscoli distribuzione={muscoli} giorni={30} /> : <div className="pct-vuoto"><p>Nessun allenamento negli ultimi 30 giorni.</p></div>}
-        </section>
-      )}
-
-      <section className={`pct ${haFunzione("palestra") ? "pct-5" : "pct-12"}`} aria-label="Pasti di oggi">
+      <section className="pct pct-7" aria-label="Pasti di oggi">
         <button type="button" className="pct-testa" onClick={() => vai("cibo")}><h2 className="pct-titolo">Pasti di oggi</h2><span>›</span></button>
         {d.pasti.length ? (
           <ul className="pct-righe">
@@ -127,6 +113,13 @@ export default function RiepilogoCorpo({ active, vai }) {
           </ul>
         ) : <div className="pct-vuoto"><p>Ancora niente oggi.</p><button type="button" onClick={() => scrivi("Ho mangiato ")}>Segna il primo pasto</button></div>}
       </section>
+
+      {haFunzione("palestra") && (
+        <section className="pct pct-12" aria-label="Muscoli allenati">
+          <button type="button" className="pct-testa" onClick={() => vai("allenamento")}><h2 className="pct-titolo">Muscoli, ultimi 30 giorni</h2><span>Palestra ›</span></button>
+          {muscoli.length ? <MappaMuscoli distribuzione={muscoli} giorni={30} /> : <div className="pct-vuoto"><p>Nessun allenamento negli ultimi 30 giorni.</p></div>}
+        </section>
+      )}
     </div>
   );
 }

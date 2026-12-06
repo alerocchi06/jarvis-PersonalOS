@@ -1,5 +1,6 @@
 "use client";
 
+import { oreImpegnate } from "@/lib/oreImpegnate";
 import { titoloBreve } from "@/lib/titoloBreve";
 import { useEffect, useRef, useState } from "react";
 import { useAutoRefresh, notifyCapture } from "@/lib/useAutoRefresh";
@@ -378,16 +379,8 @@ export default function CardCalendario({ active }) {
     : null;
   const untilNext = nextEvent ? formatUntil(new Date(nextEvent.start) - today) : null;
 
-  // Solo gli impegni con un orario contano — i task non hanno una durata
-  // nel modello dati attuale, quindi questo resta un avviso parziale,
-  // mai un blocco: solo testo, mai una notifica. Un "tutto il giorno" (es.
-  // un anniversario) ha spesso comunque un `end` nell'iCal (il giorno
-  // dopo) — sommarlo come se fosse ore vere faceva superare le 24h in un
-  // solo giorno, un totale assurdo che si vedeva a colpo d'occhio.
-  const plannedHours = dayEvents.reduce((sum, e) => {
-    if (!e.end || e.allDay) return sum;
-    return sum + (new Date(e.end) - new Date(e.start)) / 3600000;
-  }, 0);
+  // Solo gli impegni con un orario (mai i task): ore davvero occupate, vedi lib/oreImpegnate.js.
+  const plannedHours = oreImpegnate(dayEvents, selectedDay);
 
   // Vista "Da fare": non tutta l'agenda, solo quello che manca — task
   // aperti in ritardo/oggi più gli impegni non ancora passati nei
@@ -661,7 +654,7 @@ export default function CardCalendario({ active }) {
         )}
         {plannedHours > 8 && (
           <div className="day-overload" title="Somma solo gli impegni con orario, non i task">
-            ⚠ Hai pianificato {plannedHours.toFixed(1).replace(".0", "")}h di impegni su questa giornata
+            ⚠ Hai pianificato {plannedHours.toFixed(1).replace(".0", "").replace(".", ",")}h di impegni su questa giornata
           </div>
         )}
         {items.map((item, i) =>

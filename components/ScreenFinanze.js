@@ -355,7 +355,7 @@ export default function ScreenFinanze({ active }) {
           <button key={x.id} type="button" role="tab" aria-selected={vista === x.id} className={vista === x.id ? "on" : ""} onClick={() => apriVista(x.id)}>{x.nome}</button>
         ))}
       </div>
-      {vista === "patrimonio" && <SoldiTesta active={active} />}
+      {vista === "patrimonio" && <SoldiTesta active={active} parte={pcJarvis() ? "patrimonio" : null} />}
       {vista === "riepilogo" && <RiepilogoSoldi active={active} vai={apriVista} />}
       </>)}
       <div className="grid soldi-grid">
