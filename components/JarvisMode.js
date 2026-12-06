@@ -593,6 +593,9 @@ export default function JarvisMode({ onClose, initialAgent = null }) {
             <div className="jm-chips">
               {quick.map((s) => <button key={s} type="button" onClick={() => send(s)}>{s}</button>)}
               {!chosen && <button type="button" className="jm-day" onClick={readDay}>🌅 Leggimi la giornata</button>}
+              {/* (6 dic 2026, barra Oggi · Task · Uni · Soldi · Vita) Incarichi e Agenti si aprono da qui, non più dal profilo */}
+              {!chosen && haFunzione("struttura2") && haFunzione("incarichi") && <button type="button" className="jm-day" onClick={() => { onClose(); window.dispatchEvent(new CustomEvent("jarvis:vai", { detail: "incarichi" })); }}>📋 Incarichi in corso</button>}
+              {!chosen && haFunzione("struttura2") && <button type="button" className="jm-day" onClick={() => { onClose(); window.dispatchEvent(new CustomEvent("jarvis:vai", { detail: "agenti" })); }}>🧠 Cosa fanno gli agenti</button>}
             </div>
           </div>
         )}

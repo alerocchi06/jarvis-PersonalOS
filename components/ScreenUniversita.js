@@ -16,6 +16,8 @@ import AppuntiCard from "./AppuntiCard";
 import ImportaPiano from "./ImportaPiano";
 import { suCopiaFresca } from "@/lib/universitaSalva";
 import TitoloGrande from "./TitoloGrande";
+import { IconClipboardCheck } from "./icons";
+import { haFunzione } from "@/lib/app";
 
 // Solo-Jarvis (come i biglietti o Restoo): l'orario delle lezioni è
 // personale a chi studia, non ha senso in Profilo2. Vive in un solo campo
@@ -448,6 +450,16 @@ export default function ScreenUniversita({ active }) {
     <section id="screen-universita" className={`screen${active ? " active" : ""}`}>
       <TitoloGrande>Università</TitoloGrande>
       <header className="corpo-testa"><h1 className="home-frase">{frase}</h1></header>
+      {/* (6 dic 2026, la barra Oggi · Task · Uni · Soldi · Vita) la revisione della settimana si apre da qui (e da Task) */}
+      {haFunzione("struttura2") && (
+        <div className="corpo-righe uni-review-riga" role="list">
+          <button type="button" role="listitem" className="corpo-riga" onClick={() => window.dispatchEvent(new CustomEvent("jarvis:vai", { detail: "review" }))}>
+            <span className="corpo-riga-icona" style={{ background: "#8944ab" }} aria-hidden="true"><IconClipboardCheck /></span>
+            <span className="corpo-riga-testo"><b>Review della settimana</b></span>
+            <span className="corpo-riga-freccia" aria-hidden="true">›</span>
+          </button>
+        </div>
+      )}
       {avvisoSalva && <div className="uni-avviso" role="alert">{avvisoSalva} <button type="button" className="ps-ghost" onClick={() => setAvvisoSalva("")}>ok</button></div>}
       {/* uni-schede, non uni-grid: quella è la griglia dell'orario, che sotto i 640 px si nasconde (e si portava via l'intera pagina) */}
       {tel && (

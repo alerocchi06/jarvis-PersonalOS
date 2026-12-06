@@ -22,7 +22,7 @@ import TaskPannello from "./TaskPannello";
 import TaskVistaPersone from "./TaskVistaPersone";
 import TitoloGrande from "./TitoloGrande";
 import TaskRiquadri, { RIQUADRI } from "./TaskRiquadri";
-import { IconUser, IconFolder, IconCalendar, IconLink } from "./icons";
+import { IconUser, IconFolder, IconCalendar, IconLink, IconClipboardCheck } from "./icons";
 import { haFunzione } from "@/lib/app";
 
 export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
@@ -754,7 +754,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
     }
   }
 
-  const NOMI = { oggi: "Oggi", programmati: "Programmati", tutti: "Tutti", ritardo: "In ritardo", persone: "Persone", progetti: "Progetti", periodo: "Per periodo", condivise: "Liste condivise" };
+  const NOMI = { oggi: "Oggi", programmati: "Programmati", tutti: "Tutti", ritardo: "In ritardo", persone: "Persone", progetti: "Progetti", periodo: "Per periodo", condivise: "Liste condivise", review: "Review della settimana" };
   const VISTA_DI = { tutti: "kanban", persone: "persona", progetti: "progetto", periodo: "periodo" };
   function apriPagina(id) {
     if (VISTA_DI[id]) setView(VISTA_DI[id]);
@@ -769,6 +769,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
     { id: "progetti", Icon: IconFolder, colore: "#8a5cd1" },
     { id: "periodo", Icon: IconCalendar, colore: "#e8622f" },
     { id: "condivise", Icon: IconLink, colore: "#248a3d" },
+    { id: "review", Icon: IconClipboardCheck, colore: "#8944ab", fuori: true },   // la revisione della settimana è una schermata sua
   ];
 
   return (
@@ -791,7 +792,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
           <h2 className="oggi2-sezione task-liste-titolo">Le mie liste</h2>
           <div className="corpo-righe" role="list" aria-label="Le mie liste">
             {LISTE.map((l) => (
-              <button key={l.id} type="button" role="listitem" className="corpo-riga" onClick={() => apriPagina(l.id)}>
+              <button key={l.id} type="button" role="listitem" className="corpo-riga" onClick={() => (l.fuori ? window.dispatchEvent(new CustomEvent("jarvis:vai", { detail: l.id })) : apriPagina(l.id))}>
                 <span className="corpo-riga-icona" style={{ background: l.colore }} aria-hidden="true"><l.Icon /></span>
                 <span className="corpo-riga-testo"><b>{NOMI[l.id]}</b></span>
                 <span className="corpo-riga-freccia" aria-hidden="true">›</span>

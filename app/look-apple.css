@@ -703,3 +703,16 @@
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-meteo-testi { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-meteo-testi b { font: 600 16px var(--font-sans); text-transform: none; }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-meteo-testi small { font-size: 13.5px; color: var(--text-dim); }
+/* (6 dic) Calendario e Notifiche in alto su Oggi, cerchi grigi come la ricerca; con cinque tasti il titolo ha meno spazio */
+:root[data-app="jarvis"][data-look="nuovo"] #topbar .oggi-tasto-alto { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 0; background: var(--bg-sunken); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+:root[data-app="jarvis"][data-look="nuovo"] #topbar .oggi-tasto-alto svg { width: 18px; height: 18px; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .oggi-tasto-alto) #screen-home .titolo-grande { max-width: calc(100% - 245px); }
+/* (6 dic) Vita: la scelta Alimentazione | Salute in cima a Cibo e Corpo, controllo segmentato come Diario/Dieta/Spesa */
+:root[data-app="jarvis"] .vita-scelta { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 3px; margin: 0 0 14px; background: var(--bg-card); border-radius: 12px; }
+:root[data-app="jarvis"] .vita-scelta button { min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--text-dim); font: 600 15px var(--font-sans); cursor: pointer; }
+:root[data-app="jarvis"] .vita-scelta button.on { background: var(--bg-sunken); color: var(--text); }
+:root[data-app="jarvis"] .uni-review-riga { margin: 6px 0 12px; }
+/* (6 dic) Uni nella barra: le parti dell'Università (Piano, Esami, Orario, Ripasso) come controllo segmentato, come Vita e il Diario */
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #grid-container .uni-linguette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 3px; background: var(--bg-card); border-radius: 12px; border: 0; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #grid-container .uni-linguette button { min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--text-dim); font: 600 14.5px var(--font-sans); box-shadow: none; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #grid-container .uni-linguette button.on { background: var(--bg-sunken); color: var(--text); }

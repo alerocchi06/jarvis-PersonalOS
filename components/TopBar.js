@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { IconSettings, IconHeart, IconEye, IconEyeOff, IconSearch, IconHome, IconList, IconPulse, IconClipboardCheck, IconBook, IconTarget, IconSparkles, IconBell, IconNews, IconFork, IconSun, IconWallet, IconChecklist } from "./icons";
+import { IconSettings, IconHeart, IconEye, IconEyeOff, IconSearch, IconHome, IconList, IconPulse, IconClipboardCheck, IconBook, IconTarget, IconSparkles, IconBell, IconNews, IconFork, IconSun, IconWallet, IconChecklist, IconCap, IconCalendar } from "./icons";
 import FoglioProfilo from "./FoglioProfilo";
 import { useAutoRefresh, TASKS_DUE_EVENT } from "@/lib/useAutoRefresh";
 import { useIsMobile } from "@/lib/useIsMobile";
@@ -18,7 +18,7 @@ const TUTTE_LE_SCHERMATE = [
   { id: "cibo", label: "Cibo", Icon: IconFork, funzione: "struttura2" },   // nuova struttura (5 dic 2026): il Cibo ha la sua scheda
   { id: "finanze", label: "Soldi", Icon: IconPulse, Icon2: IconWallet },
   { id: "crm", label: "Task", Icon: IconList, Icon2: IconChecklist },
-  { id: "universita", label: "Università", Icon: IconBook, desktopOnly: true, funzione: "universita" },
+  { id: "universita", label: "Università", corta: "Uni", Icon: IconBook, Icon2: IconCap, desktopOnly: true, funzione: "universita" },
   { id: "incarichi", label: "Incarichi", Icon: IconTarget, desktopOnly: true, funzione: "incarichi" },
   { id: "news", label: "News", Icon: IconNews, desktopOnly: true, funzione: "news" },
   { id: "notifiche", label: "Notifiche", Icon: IconBell, desktopOnly: true, funzione: "notifiche" },
@@ -237,12 +237,15 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
   // Il titolo piccolo nella barra (5 dic 2026, struttura in stile Apple): sul telefono, quando il titolo grande della schermata
   // (TitoloGrande.js) esce scorrendo, il suo nome compare al centro della barra, come la barra di navigazione di iOS.
   const titoliGrandi = haFunzione("titoli") && isMobile === true;
-  const nomeSchermata = TUTTE_LE_SCHERMATE.find((s) => s.id === activeScreen)?.label || "";
+  const nomeSchermata = haFunzione("struttura2") && (activeScreen === "cibo" || activeScreen === "corpo") ? "Vita" : TUTTE_LE_SCHERMATE.find((s) => s.id === activeScreen)?.label || "";
   const terzo = SCREENS.find((s) => s.id === tabScelta) || SCREENS.find((s) => s.id === TAB_DI_SERIE);
   // nuova struttura (struttura2, 5 dic 2026): Oggi · Task · Cibo · Soldi · Corpo; il resto sta nel foglio del profilo (FoglioProfilo.js)
   const struttura2 = haFunzione("struttura2");
+  // (6 dic 2026, scelta dell'utente sul brainstorming: "la terza proposta di Gemini") Oggi · Task · Uni · Soldi · Vita. Uni è Università;
+  // Vita non è una schermata: è Cibo + Corpo, con la scelta Alimentazione / Salute in cima (VitaScelta.js); si apre sull'ultima usata.
+  const VITA = { id: "vita", label: "Vita", Icon: IconHeart };
   const barra = struttura2
-    ? ["home", "crm", "cibo", "finanze", "corpo"].map((id) => SCREENS.find((s) => s.id === id)).filter(Boolean)
+    ? ["home", "crm", "universita", "finanze", "vita"].map((id) => (id === "vita" ? VITA : SCREENS.find((s) => s.id === id))).filter(Boolean)
     : SCREENS.filter((s) => !s.desktopOnly).map((s) => (s.id === TAB_DI_SERIE ? terzo : s)).filter(Boolean);
   const conFoglio = struttura2 && isMobile === true;
   const nellAltro = ["universita", "incarichi", "agenti", "review", "settings", "news", "notifiche", TAB_DI_SERIE].filter((id) => !barra.some((s) => s.id === id));
@@ -325,6 +328,13 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
         )}
         <span>{userName}</span>
         <div className="avatar">{initials}</div>
+        {/* (6 dic 2026) Calendario e Notifiche: due tasti in alto solo su Oggi (nuova struttura, sul telefono) */}
+        {conFoglio && activeScreen === "home" && (
+          <>
+            <button className="oggi-tasto-alto" aria-label="Calendario e giornata" title="Calendario" type="button" onClick={() => window.dispatchEvent(new Event("jarvis:apri-giornata"))}><IconCalendar /></button>
+            {SCREENS.some((x) => x.id === "notifiche") && <button className="oggi-tasto-alto" aria-label="Notifiche" title="Notifiche" type="button" onClick={() => onChangeScreen("notifiche")}><IconBell /></button>}
+          </>
+        )}
         <button
           className={`search-toggle-btn${searchOpen ? " active" : ""}`}
           aria-label={searchOpen ? "Chiudi la ricerca" : "Cerca"}
@@ -387,11 +397,13 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
       {barra.map((s) => (
         <button
           key={s.id}
-          className={activeScreen === s.id || (s.id === "altro" && nellAltro.includes(activeScreen)) ? "active" : ""}
+          className={activeScreen === s.id || (s.id === "altro" && nellAltro.includes(activeScreen)) || (s.id === "vita" && (activeScreen === "cibo" || activeScreen === "corpo")) ? "active" : ""}
           onClick={() => {
+            // Vita apre l'ultima metà usata (Alimentazione = cibo, Salute = corpo); già aperta, si comporta come le altre
+            const dest = s.id === "vita" ? (activeScreen === "cibo" || activeScreen === "corpo" ? activeScreen : (() => { try { return localStorage.getItem("jarvis:vita") === "corpo" ? "corpo" : "cibo"; } catch { return "cibo"; } })()) : s.id;
             // Toccare la scheda già aperta riporta in cima, come nelle app native.
-            if (activeScreen === s.id) { window.scrollTo({ top: 0, behavior: "smooth" }); window.dispatchEvent(new CustomEvent("jarvis:ritocca", { detail: s.id })); }
-            else onChangeScreen(s.id);
+            if (activeScreen === dest) { window.scrollTo({ top: 0, behavior: "smooth" }); window.dispatchEvent(new CustomEvent("jarvis:ritocca", { detail: dest })); }
+            else onChangeScreen(dest);
           }}
           type="button"
         >
@@ -399,7 +411,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
             {(() => { const I = (struttura2 && s.Icon2) || s.Icon; return <I />; })()}
             {s.id === "crm" && tasksDue > 0 && <span className="tab-badge">{tasksDue > 9 ? "9+" : tasksDue}</span>}
           </span>
-          <span>{s.label}</span>
+          <span>{(struttura2 && s.corta) || s.label}</span>
         </button>
       ))}
     </nav>

@@ -1,25 +1,17 @@
 "use client";
 
 import { useEffect } from "react";
-import { IconBell, IconBook, IconNews, IconClipboardCheck, IconSettings, IconSparkles, IconTarget, IconEyeOff, IconCalendar } from "./icons";
+import { IconNews, IconSettings, IconEyeOff } from "./icons";
 import { APP } from "@/lib/app";
 
 // Il foglio del profilo (5 dic 2026, nuova struttura approvata sul prototipo): sul telefono prende il posto della scheda "Altro", dell'occhio
 // e dell'ingranaggio. Si apre dal cerchio con l'iniziale in alto a destra e sale dal basso; si chiude toccando fuori, con la maniglia o Esc.
 // Le voci che il profilo non ha non compaiono (available = le schermate di questa app).
+// (6 dic 2026, barra scelta dall'utente: Oggi · Task · Uni · Soldi · Vita) nel profilo restano solo le News, il nascondi-soldi e le
+// Impostazioni: Calendario e Notifiche sono in alto su Oggi, Università e Review in Uni, Incarichi e Agenti nella Modalità Jarvis (✦).
 const GRUPPI = [
   [
-    { id: "calendario", label: "Calendario", Icon: IconCalendar, colore: "#0062cc" },
-    { id: "universita", label: "Università", Icon: IconBook, colore: "#5856d6" },
-    { id: "review", label: "Review", Icon: IconClipboardCheck, colore: "#8944ab" },
-  ],
-  [
-    { id: "notifiche", label: "Notifiche", Icon: IconBell, colore: "#d70015" },
     { id: "news", label: "News", Icon: IconNews, colore: "#c93400" },
-  ],
-  [
-    { id: "incarichi", label: "Incarichi", Icon: IconTarget, colore: "#0071a4" },
-    { id: "agenti", label: "Agenti", Icon: IconSparkles, colore: "#5e5ce6" },
   ],
 ];
 

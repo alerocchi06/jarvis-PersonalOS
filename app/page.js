@@ -77,6 +77,13 @@ export default function Home() {
     window.addEventListener("jarvis:open-mode", open);
     return () => window.removeEventListener("jarvis:open-mode", open);
   }, []);
+  // (6 dic 2026) "vai a una schermata" da qualunque parte (Modalità Jarvis, Uni, le due metà di Vita): detail = id della schermata
+  useEffect(() => {
+    const vai = (e) => { if (typeof e.detail === "string" && SCREENS.some((x) => x.id === e.detail)) activateScreen(e.detail); };
+    window.addEventListener("jarvis:vai", vai);
+    return () => window.removeEventListener("jarvis:vai", vai);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [focusTaskId, setFocusTaskId] = useState(null);
   const [focusPerson, setFocusPerson] = useState(null);
   const [quickAction, setQuickAction] = useState(null);

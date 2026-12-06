@@ -12,6 +12,7 @@ import CorpoTesta from "./CorpoTesta";
 import CorpoAndamento from "./CorpoAndamento";
 import { haFunzione } from "@/lib/app";
 import TitoloGrande from "./TitoloGrande";
+import VitaScelta from "./VitaScelta";
 
 // Corpo (nov 2026, terza versione): le linguette stanno FISSE in alto, sempre visibili anche scorrendo — Oggi | Cibo | Sonno | Peso | Palestra —
 // e un tocco cambia vista, senza pagine che si aprono sopra e senza tasto indietro (la versione a pagine chiedeva troppi tocchi). "Oggi" ha la
@@ -60,10 +61,10 @@ export default function ScreenCorpo({ active }) {
     <section id="screen-corpo" className={`screen${active ? " active" : ""}`}>
       {aPagine && vista !== "oggi" ? (
         <div className="corpo-pagina-testa">
-          <button type="button" className="corpo-indietro" onClick={() => apri("oggi")}>‹ Corpo</button>
+          <button type="button" className="corpo-indietro" onClick={() => apri("oggi")}>‹ Salute</button>
           <h2 className="corpo-pagina-titolo">{NOMI_PAGINA[vista] || ""}</h2>
         </div>
-      ) : <TitoloGrande>Corpo</TitoloGrande>}
+      ) : aPagine ? <><TitoloGrande chi="salute">Vita</TitoloGrande><VitaScelta attiva="corpo" /></> : <TitoloGrande>Corpo</TitoloGrande>}
       {!aPagine && <div className="corpo-linguette" role="tablist" aria-label="Viste di Corpo">
         {viste.map((v) => (
           <button key={v.id} type="button" role="tab" id={`corpo-vista-${v.id}`} aria-selected={vista === v.id} aria-controls="corpo-pannello" className={vista === v.id ? "on" : ""} onClick={() => apri(v.id)}>{v.nome}</button>
