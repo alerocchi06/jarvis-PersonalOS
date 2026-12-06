@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import TopBar, { SCREENS } from "@/components/TopBar";
 import JarvisHome from "@/components/ScreenHome";
 import Profilo2Home from "@/components/profilo2/ScreenHomeProfilo2";
-import { APP, haFunzione } from "@/lib/app";
+import { APP, haFunzione, impostaPcVecchio } from "@/lib/app";
 import { bloccaTocchi, installaGuardiaTocchi } from "@/lib/toccoFantasma";
 import { installaScrittureInFila } from "@/lib/scrittureInFila";
 
@@ -70,6 +70,17 @@ export default function Home() {
   // render del client deve uguagliare l'HTML del server (errore 418).
   const [activeScreen, setActiveScreen] = useState("home");
   // La Modalità Jarvis (schermo intero): si apre dal pulsante in alto, da ⌘J o da un evento.
+  // (6 dic 2026) sul computer la nuova struttura è spenta (lib/app.js, impostaPcVecchio): si decide dopo il primo disegno e, se si passa da
+  // una larghezza all'altra (finestra ridimensionata, tablet girato), si ridisegna tutto con l'epoca nuova
+  const [epoca, setEpoca] = useState(0);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 901px)");
+    impostaPcVecchio(mq.matches);
+    if (mq.matches) { setEpoca((e) => e + 1); setActiveScreen((a) => (a === "cibo" ? "corpo" : a)); }   // sul computer il Cibo sta dentro Corpo, come prima
+    const on = (e) => { impostaPcVecchio(e.matches); setEpoca((n) => n + 1); setActiveScreen((a) => (e.matches && a === "cibo" ? "corpo" : a)); };
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
   const [jarvisModeOpen, setJarvisModeOpen] = useState(false);
   const [jarvisAgente, setJarvisAgente] = useState(null);   // l'agente su cui apre la Modalità Jarvis (toccando una stanza della Home)
   useEffect(() => {
@@ -374,7 +385,7 @@ export default function Home() {
   }, []);
 
   return (
-    <>
+    <Fragment key={epoca}>
       {/* Solo per screen reader — le vere "intestazioni" visive sono nel
           logo del TopBar, ma senza un h1 chi naviga per intestazioni non
           ha nessun punto di partenza sulla pagina. */}
@@ -415,6 +426,6 @@ export default function Home() {
           <span className="app-splash-word">{APP.nome}</span>
         </div>
       )}
-    </>
+    </Fragment>
   );
 }

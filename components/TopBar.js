@@ -315,7 +315,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
         </nav>
       ) : (
       <nav id="screen-nav">
-        {SCREENS.filter((s) => !s.mobileOnly && (!s.desktopOnly || isMobile === false)).map((s, i) => (
+        {SCREENS.filter((s) => !s.mobileOnly && (!s.desktopOnly || isMobile === false) && (!s.funzione || haFunzione(s.funzione))).map((s, i) => (
           <button
             key={s.id}
             className={activeScreen === s.id ? "active" : ""}
