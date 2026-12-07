@@ -12,7 +12,7 @@ import { improntaAttuale } from "@/lib/sessioneImpronta";
 // task, e quelle che verranno) — bussa un altro Jarvis collegato, non
 // questa istanza. Ognuna di queste si protegge da sola, con il proprio
 // segreto — vedi i commenti nelle rispettive rotte.
-const EXCLUDED_PREFIXES = ["/login", "/api/auth", "/api/telegram/webhook", "/api/whatsapp/webhook", "/api/cron", "/api/link/ping", "/api/phone/turn", "/api/phone/status", "/api/widget", "/api/mcp", "/api/mac", "/api/siri"];
+const EXCLUDED_PREFIXES = ["/login", "/api/auth", "/api/telegram/webhook", "/api/whatsapp/webhook", "/api/cron", "/api/link/ping", "/api/phone/turn", "/api/phone/status", "/api/widget", "/api/mcp", "/api/mac", "/api/siri", "/privacy", "/informazioni"];
 
 function isExcluded(pathname) {
   if (pathname.startsWith("/api/link/") && pathname.endsWith("-sync")) return true;
