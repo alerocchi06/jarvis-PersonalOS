@@ -1,5 +1,6 @@
 "use client";
 
+import { unoAlGiorno } from "@/lib/unoAlGiorno";
 import { useCallback, useState } from "react";
 import AreaChart from "../AreaChart";
 import CardObiettivi from "../CardObiettivi";
@@ -64,7 +65,7 @@ export default function RiepilogoSoldi({ active, vai }) {
         <button type="button" className="pct-testa" onClick={() => vai("patrimonio")}><h2 className="pct-titolo">Patrimonio</h2><span>Voci e storico ›</span></button>
         <p className="pct-grande privacy-sensitive">{latest ? eur(latest.netWorth) : "—"}</p>
         {punti.length >= 2
-          ? <div className="privacy-sensitive"><AreaChart points={punti} format={(v) => eur(v)} fill timeScale /></div>
+          ? <div className="privacy-sensitive"><AreaChart points={unoAlGiorno(punti)} format={(v) => eur(v)} fill timeScale estremi /></div>
           : <div className="pct-vuoto"><p>{latest ? "Alla prossima istantanea compare il grafico." : "Scrivi dove tieni i soldi per vedere il totale nel tempo."}</p><button type="button" onClick={() => vai("patrimonio")}>{latest ? "Aggiorna le voci" : "Aggiungi le voci"}</button></div>}
       </section>
 

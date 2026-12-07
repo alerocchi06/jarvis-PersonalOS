@@ -14,7 +14,7 @@ import { useEffect, useId, useRef, useState } from "react";
 // `timeScale`: l'asse orizzontale segue le DATE e non il numero dei punti (pesate irregolari: un buco di due settimane si vede come
 // un buco, non come due punti vicini). `until`: la data a cui arriva l'asse (di solito oggi): se l'ultimo dato è vecchio, il grafico
 // si ferma prima del bordo destro invece di fingere che sia recente.
-export default function AreaChart({ points, format = (v) => v, height = 120, color = "var(--accent)", invert = false, fill = false, timeScale = false, until = null }) {
+export default function AreaChart({ points, format = (v) => v, height = 120, color = "var(--accent)", invert = false, fill = false, timeScale = false, until = null, estremi = false }) {
   const id = useId();
   const svgRef = useRef(null);
   const plotRef = useRef(null);
@@ -119,9 +119,11 @@ export default function AreaChart({ points, format = (v) => v, height = 120, col
             <stop offset="100%" stopColor="var(--chart-color)" stopOpacity="0" />
           </linearGradient>
         </defs>
-        {[0.25, 0.5, 0.75].map((f) => (
+        {(estremi ? [0, 1] : [0.25, 0.5, 0.75]).map((f) => (
           <line key={f} x1={padX} x2={W - padX} y1={padTop + f * (H - padTop - padBottom)} y2={padTop + f * (H - padTop - padBottom)} className="area-chart-grid" />
         ))}
+        {/* `estremi`: le due righe sono il valore più alto e il più basso, con la cifra scritta: senza, la linea non si sa leggere */}
+        {estremi && [[max, padTop - 4], [min, H - padBottom - 4]].map(([v, ty], k) => (max !== min || k === 0) && <text key={k} x={W - padX} y={ty} textAnchor="end" className="area-chart-tick">{format(v)}</text>)}
         <path d={area} fill={`url(#${id}-fill)`} className="area-chart-area" />
         <path d={line} fill="none" className="area-chart-line" vectorEffect="non-scaling-stroke" pathLength="1" />
         {tacche.map((t, k) => (

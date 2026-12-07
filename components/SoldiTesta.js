@@ -7,6 +7,7 @@ import { groupByCategory } from "@/lib/expenseCategories";
 import { righeBudget, testoBudget } from "@/lib/budget";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import AreaChart from "./AreaChart";
+import { unoAlGiorno } from "@/lib/unoAlGiorno";
 import { IconTrendUp, IconReceipt, IconHandshake, IconDatabase } from "./icons";
 import { Ciambella as CiambellaSpese } from "./Grafici";
 import { fetteCiambella } from "@/lib/grafici";
@@ -52,7 +53,7 @@ export default function SoldiTesta({ active, parte = null }) {
   const latest = d.fin?.latest || null;
   const prec = d.fin?.previous || null;
   const delta = latest && prec ? Math.round(latest.netWorth - prec.netWorth) : null;
-  const punti = (d.fin?.snapshots || []).map((s) => ({ date: s.extractedAt, value: s.netWorth }));
+  const punti = unoAlGiorno((d.fin?.snapshots || []).map((s) => ({ date: s.extractedAt, value: s.netWorth })));
   const liq = latest ? sommaTipo(latest.categories, "liquidita") : 0;
   const inv = latest ? sommaTipo(latest.categories, "investito") : 0;
   const senzaRip = liq + inv > 0 && (liq === 0 || inv === 0);
@@ -109,8 +110,9 @@ export default function SoldiTesta({ active, parte = null }) {
         {mostra("patrimonio") && <section className={`rq soldi-b-patrimonio${senzaRip ? " tutta" : ""}`} aria-label="Patrimonio netto">
           <span className="rq-et"><IconTrendUp /> Patrimonio</span>
           <span className="rq-grande">{!d.ok ? "…" : latest ? eur(latest.netWorth) : "—"}</span>
-          <span className="rq-nota">{delta ? `${con(delta)} dall'ultima istantanea` : latest ? "Nessuna variazione" : "Nessuna istantanea ancora"}</span>
-          {punti.length >= 2 && <AreaChart points={punti} format={(v) => eur(v)} fill timeScale />}
+          {punti.length >= 2
+            ? <AreaChart points={punti} format={(v) => eur(v)} fill timeScale estremi />
+            : <span className="rq-nota">{delta ? `${con(delta)} dall'ultima istantanea` : latest ? "Nessuna variazione" : "Nessuna istantanea ancora"}</span>}
         </section>}
 
         {/* La ripartizione si mostra solo se dice qualcosa: con tutto in una voce sola (un anello pieno "Liquidità 100%") occupava 316 px per niente */}
