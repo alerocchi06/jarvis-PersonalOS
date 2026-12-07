@@ -56,7 +56,7 @@ export default function RiepilogoCorpo({ active, vai }) {
   const obGym = obiettivoDa(d.gym);
   const sett = statoSettimana(d.righe, oggi, obGym);
   const acquaDef = d.abitudini.find((h) => h.id === "acqua" && h.type === "counter") || null;
-  const muscoli = haFunzione("palestra") ? distribuzioneMuscoli(d.righe, oggi, 30) : [];
+  const muscoli = haFunzione("palestra") ? distribuzioneMuscoli(d.righe, oggi, 7) : [];
 
   function aggiungiAcqua() {
     if (!acquaDef) return;
@@ -116,8 +116,8 @@ export default function RiepilogoCorpo({ active, vai }) {
 
       {haFunzione("palestra") && (
         <section className="pct pct-12" aria-label="Muscoli allenati">
-          <button type="button" className="pct-testa" onClick={() => vai("allenamento")}><h2 className="pct-titolo">Muscoli, ultimi 30 giorni</h2><span>Palestra ›</span></button>
-          {muscoli.length ? <MappaMuscoli distribuzione={muscoli} giorni={30} /> : <div className="pct-vuoto"><p>Nessun allenamento negli ultimi 30 giorni.</p></div>}
+          <button type="button" className="pct-testa" onClick={() => vai("allenamento")}><h2 className="pct-titolo">Muscoli, questa settimana</h2><span>Palestra ›</span></button>
+          <MappaMuscoli distribuzione={muscoli} giorni={7} />
         </section>
       )}
     </div>

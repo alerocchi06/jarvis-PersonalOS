@@ -42,7 +42,7 @@ export default function PalestraLyfta({ active }) {
   const [lyfta, setLyfta] = useState(ultimaLyfta);
   const [popup, setPopup] = useState(null);       // la scheda aperta nel popup: { data, id }
   const [tutti, setTutti] = useState(false);
-  const [finestra, setFinestra] = useState(30);   // i giorni della distribuzione dei muscoli
+  const [finestra, setFinestra] = useState(7);   // i giorni della distribuzione dei muscoli
   const [scelto, setScelto] = useState(null);     // l'esercizio dei progressi
   const [nome, setNome] = useState("");
   const [serie, setSerie] = useState("");
