@@ -1,89 +1,165 @@
-# Jarvis — a personal "life dashboard" with an assistant that knows your data
+<div align="center">
 
-![Home di Jarvis (mockup con dati finti)](docs/immagini/home.png)
+![Jarvis — Self-Hosted Personal OS & AI Assistant](docs/immagini/banner.jpg)
 
-*Immagine: il disegno della Home, con dati di esempio inventati (non sono dati reali).*
+# Jarvis — Self-Hosted Personal OS & AI Assistant
 
-> **Status: early, personal-project quality, shared for feedback.** It works and I use it every day, but it is opinionated, Italian-language, and not packaged as a product. **Feedback is the whole point of publishing it** — please open an Issue or a Discussion.
+**One place to capture your life by text, voice, photo, or WhatsApp — with 9 specialized agents, a live pixel-art house, headless Mac AI bots, a privacy-filtered PDF Second Brain, and AI automations.**
 
-Jarvis is a self-hosted web app (Next.js 16 + Supabase) where you capture things by **typing, talking or sending a screenshot** — "ho pagato 40 euro di benzina", "peso 82", "dentista giovedì alle 15" — and they land in the right place on their own: tasks, people, money, debts, nutrition, health, goals, memory, calendar. On top of that there are screens that show it all, an assistant you can **ask questions** ("quanto ho speso questo mese?", "cosa ho in agenda domani?") or **tell to do things** (it only proposes actions; nothing happens without your tap), **local AI bots on your Mac**, a **privacy-filtered Second Brain** over your local PDFs/slides, and an **AI Automations engine**.
+[![CI](https://github.com/alerocchi06/jarvis-PersonalOS/actions/workflows/ci.yml/badge.svg)](https://github.com/alerocchi06/jarvis-PersonalOS/actions/workflows/ci.yml)
+![Tests](https://img.shields.io/badge/tests-889%20passing-brightgreen)
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ecf8e?logo=supabase)
+![MCP](https://img.shields.io/badge/Safe%20MCP-%3Fsicuro%3D1-f2a93b)
+![License](https://img.shields.io/badge/license-Apache%202.0-blue)
 
-## What's in the box
+[**Quick Start**](#-quick-start) · [**Architecture**](#%EF%B8%8F-architecture--privacy-firewall) · [**WhatsApp Guide**](docs/whatsapp.md) · [**Mac Bots & Second Brain**](mac-companion/README.md) · [**Changelog**](CHANGELOG.md)
 
-- **Today (Home)** that changes with the hour of the day: morning → next event; lunch/dinner → the meal from your diet to log with one tap; evening → close-the-day summary. Animated cards and a live pixel-art "house" where your internal agents and local Mac bots live.
-- **Capture bar** (text, voice or screenshot, also from WhatsApp, a Telegram bot or an iOS Shortcut) with a classifier that routes into nine destinations: task, people, money, nutrition, health, goals, memory, debts, calendar.
-- **Assistant ("Jarvis mode", ⌘J)**: full-screen orb with fixed Quick Prompts (left) and Today panel (right), 9 specialised agents (money, health, mail, planner, study, people, interests, sport, general), live data cards while it reads your data, voice replies, a visible **"what I know about you"** memory you can edit.
-- **WhatsApp (optional, Meta Cloud API)**: talk to Jarvis from WhatsApp — captures, questions, voice notes, **all Jarvis notifications delivered to WhatsApp**, quick commands (`oggi`, `spesa`, `peso`, `/agenti`, `/doc`), and **chat screenshots / forwarded messages** automatically extracted into your calendar (full guide in `docs/whatsapp.md`).
-- **Local Mac AI bots + Safe MCP (optional)**: a lightweight headless bridge (`mac-companion/jarvis-mausbot.mjs`, zero GUI window, ~0% idle battery) connects local Mac agents to Jarvis, the pixel-art House and WhatsApp (`/agenti`). External bots only talk to the **safe MCP endpoint** (`/api/mcp?sicuro=1`), which exposes agenda, tasks, study, notes and flashcard creation while strictly blocking money, health and email.
-- **Mac Second Brain (optional)**: opt-in local document reader (`mac-companion/jarvis-docs.mjs`, default `~/Jarvis-Documenti`) for PDFs (Apple PDFKit), Word/RTF/ODT, PowerPoint (`.pptx`) and Markdown/text. A local privacy firewall (`lib/macDocsSicuri.js`) blocks sensitive filenames (IDs, bank statements, medical reports) and redacts IBANs, card numbers and tax IDs before anything leaves your Mac. Bots can summarize slides and save **FSRS flashcards** straight into Jarvis (`aggiungi_ripasso`). See `mac-companion/README.md`.
-- **Autopilot & AI Automations**: write rules in plain Italian (*"When I spend more than 80 € alert me on WhatsApp"*, *"Every Sunday evening ask a Mac bot for my weekly plan"*), enable 4 one-tap ready-made recipes, or test any rule live with `▶ Prova`. Triggers cover expenses, weight, sleep, important emails, new appointments and scheduled slots; actions cover notifications, WhatsApp, tasks, calendar events and Mac bots (with an automatic privacy guard blocking money/health/mail from leaving to external bots).
-- **Nutrition**: import your diet from a document, choose between the alternatives of each meal, calories count only what you eat; shopping list; photo of a dish → calorie estimate.
-- **Money**: net worth snapshots, expenses, budgets, debts, market watchlist (gold, FX…), optional open-banking link.
-- **Health/body**: habits, water, weight, sleep, workouts, medicines, optional integrations.
-- **Mail & tickets**: finds tickets/bookings in your mail and puts them in the calendar; draft/send emails with two-tap confirmation.
-- **Sport**: your favourite football team and F1 team (picked in Settings, ESPN team search & transparent dark/light crests), news feeds, optional ticket-sale alerts.
-- **Study** (optional): study plan, FSRS spaced-repetition cards, exam countdown; an **adapter** for one university timetable is included as an *example* of how to plug in your own.
-- **Tasks & calendar**: urgency bands, overdue tasks on top in red, swipe to **postpone** (it suggests the emptiest day), sub-steps, recurring tasks; one unified calendar that merges iCal/Apple/Google calendars, editable appointments synced to Google Calendar, lessons, exams and birthdays, flags **overlaps** and shows **travel time** between two places (OpenStreetMap, no key).
-- **"When am I free?"**: agents get your free slots already computed in code (calendar + lessons + exams), so the model never does time arithmetic.
-- **Notifications that matter**: a "Now" page with the few things that count right now (next event, exams, overdue tasks, urgent mail) plus an evening recap — forwarded to WhatsApp when enabled.
-- **Shared lists** between two linked instances (e.g. a household shopping list).
-- **Security**: one password with attempt limits, reset code via Telegram, sliding sessions that **stop working when the password changes**, "log out all other devices", strict CSP with nonces, every external entry point (cron, webhooks, widget, Mac, MCP) with its own secret compared in constant time.
-- **Multiple apps from one codebase**: `lib/app.js` defines *profiles* (Jarvis, Profilo2, Profilo3). Each deploy picks one with `NEXT_PUBLIC_APP`, turning features on/off per person. Fix a bug once, every profile gets it.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Falerocchi06%2Fjarvis-PersonalOS)
 
-## Design rules (the interesting part, tell me if they're wrong)
-
-1. **No AI call on page load.** Models are called only on a user action.
-2. **Private data stays on the main model.** Money, health and mail only go to the primary model (and never to external Mac bots or free models); simple public questions (markets, translations, web, rule drafting) may use a free model. Unit tests enforce the split (`tests/politicaIA.test.mjs`, `tests/mcpSicuro.test.mjs`, `tests/macDocsSicuri.test.mjs`).
-3. **Data only through one module** (`lib/store.js`); all tables use Row Level Security with no policies (only the server key reads/writes).
-4. **Pure logic is tested** (`npm test`, ~877 tests): the "smart" parts are rules on your data, not prompts.
-5. **Confirm before acting**: the assistant proposes, you tap.
-
-## Quick start
-
-```bash
-git clone https://github.com/alerocchi06/jarvis-PersonalOS.git && cd jarvis-PersonalOS
-npm install
-cp .env.example .env.local     # fill in the "Required" block
-```
-
-1. Create a free **Supabase** project and run `supabase/schema_jarvis.sql` in the SQL editor (idempotent). Newer changes live in `supabase/migration_*.sql`; run the ones above your schema's level.
-2. Put the Supabase URL + service-role key, a dashboard password, three random secrets and an Anthropic key in `.env.local`.
-3. `npm run dev` → http://localhost:3000 and log in with your password.
-4. (Optional) deploy on Vercel; the scheduled jobs are in `vercel.json` (`/api/cron/*`, protected by `CRON_SECRET`). Test them without sending messages with `?prova=1`.
-
-Each integration (WhatsApp, Telegram, Google, Mac bridge, voice, markets, bank…) is opt-in via its env vars — see `.env.example`.
-
-## Testing without touching your real data
-
-```bash
-npm test               # ~877 pure unit tests (no server or database needed)
-npm run prova:dati     # writes a fake user "prova" (refuses any other user)
-npm run dev:prova      # dev server on :3005 with USER_ID=prova
-npm run e2e:prova      # live checks (routes + a 390 px browser)
-npm run qualita        # 12 screens × phone/desktop × dark/light: overflow, tap targets < 40 px, contrast < 4.5:1, unnamed buttons, page errors
-npm run velocita       # load time of every screen and its slowest API calls
-```
-
-The e2e scripts need a local Chrome (`CHROME_PATH`) and only ever talk to `localhost`.
-
-## Personalisation
-
-Nothing about the author is hard-coded: your name, city, favourite team, F1 team, university, diet and habits are all set in the app (Settings / first captures). Defaults are empty/neutral. The UI language is **Italian**; `Europe/Rome` is the default timezone (`USER_TIMEZONE`). Translating the UI would be a welcome contribution.
-
-## Layout
-
-`app/` Next.js routes and `app/api/*` · `components/` UI · `lib/` pure logic and the store · `supabase/` schema + migrations · `tests/` · `mac-companion/` (Mac helper, headless AI bots bridge & Second Brain document reader) · `raycast-extension/` · `design/` (static mockup) · `docs/` (guides and images) · `e2e/` (live checks) · `scripts/` (test data, migrations helper, lint config)
-
-## Feedback welcome
-
-What would you change? What's confusing? Is the "five-rules" design sensible? Open an Issue or Discussion. See `CONTRIBUTING.md`. Security reports: `SECURITY.md`.
-
-## License
-
-Apache License 2.0 — see `LICENSE` and `NOTICE`. This project is not affiliated with Marvel/Disney ("Jarvis" is a common assistant name); no logos or assets of third parties are included.
+</div>
 
 ---
 
-### In breve (italiano)
+> **Built and used daily as a real Personal OS.** Opinionated, pure JavaScript (no TypeScript bloat), currently Italian UI (English i18n contributions are super welcome!). If you find the architecture useful, please **star the repo** or open a [Discussion](https://github.com/alerocchi06/jarvis-PersonalOS/discussions)!
 
-Jarvis è una dashboard personale (Next.js 16 + Supabase) dove scrivi, parli o mandi screenshot (anche da WhatsApp o Telegram) e tutto finisce da solo nel posto giusto; include 9 agenti interni, bot AI locali sul Mac con Secondo Cervello documentale (PDF/Office con filtro privacy e flashcard automatiche) e un motore di automazioni AI in italiano. È un progetto personale reso pubblico per **raccogliere consigli**: apri una Issue o una Discussion. Avvio rapido e variabili d'ambiente sono qui sopra e in `.env.example`.
+## Screenshots *(running on fake sandbox data)*
+
+<table>
+  <tr>
+    <td width="66%">
+      <b>Jarvis Mode (⌘J)</b> — 3D Orb, 9 specialized agents, fixed Quick Prompts & Today panels, live Mac bots & clickable Second Brain<br/><br/>
+      <img src="docs/immagini/jarvis-mode.png" alt="Jarvis Mode with 3D Orb and 9 AI agents" />
+    </td>
+    <td width="34%" rowspan="2">
+      <b>Mobile-first (iPhone)</b> — Live Pixel-Art House, floating capture bar, ≥40px touch targets<br/><br/>
+      <img src="docs/immagini/home-mobile.png" alt="Jarvis Mobile Home with live Pixel-Art House" />
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <b>Adaptive Home + Live Pixel-Art House</b> — Changes with the time of day, agents & Mac bots live inside their rooms<br/><br/>
+      <img src="docs/immagini/home-desktop.png" alt="Jarvis Desktop Home with live Pixel-Art House" />
+    </td>
+  </tr>
+</table>
+
+---
+
+## Why Jarvis is Different (6 Hard Engineering Rules)
+
+Most open-source AI assistants are fragile chat wrappers that leak private data to random models, burn tokens on page load, and have zero tests. Jarvis is built around **six test-enforced rules**:
+
+| Rule | How Jarvis Enforces It |
+|---|---|
+| **1. Zero AI calls on page load** | Every dashboard, morning briefing, conflict check, and adaptive Home layout is computed by pure deterministic code. Models run *only* when you act. |
+| **2. Hard Privacy Split** | Money, health, sleep, and private mail **stay strictly on the primary model (Claude)** and never touch free LLMs or external Mac bots. Enforced by `tests/politicaIA.test.mjs` and `tests/mcpSicuro.test.mjs`. |
+| **3. Safe MCP (`?sicuro=1`) & Local Firewall** | External Mac bots connect through a locked-down MCP endpoint exposing only non-sensitive tools (calendar, tasks, study, notes, FSRS flashcards). Sensitive PDFs (IDs, bank statements, medical reports) are blocked before leaving your Mac, with automatic IBAN/card/tax-ID redaction. |
+| **4. Prompt-Injection & Anti-Loop Shields** | External PDFs and emails pass through a prompt-injection & credential scrubber (`lib/scudoTesto.js`). Agent loops run a ping-pong & duplicate-call guard (`lib/loopGuard.js`) so agents never burn credits in circles. |
+| **5. Confirm Before Acting** | Agents propose actions (creating/moving calendar events, sending emails, running Mac commands) — **nothing executes without your explicit two-tap confirmation**. |
+| **6. 889 Unit Tests, 1 Codebase → N Apps** | Pure business logic is tested with zero servers needed (`npm test`, ~3s). Feature-flagged profiles (`lib/app.js`) let you deploy multiple tailored instances from a single repo. |
+
+---
+
+## 🏗️ Architecture & Privacy Firewall
+
+```mermaid
+flowchart LR
+    U["You (Web · iPhone · WhatsApp · Voice)"] --> C["Capture & Router"]
+    C -->|"Money · Health · Mail"| CL["Primary Model (Claude)"]
+    C -->|"Public · Web · Study · Rules"| FR["Free LLMs (Groq / Gemini)"]
+    C -->|"Screenshots · Forwarded Chats"| CAL["Unified Calendar (iCal · Google · Apple)"]
+
+    subgraph MAC["Optional Mac Companion (0% idle battery)"]
+        MB["Headless Mac Bots (OpenCode CLI)"]
+        SB["Second Brain (PDFKit · Office · Apple Notes)"]
+        FW["Privacy Firewall + Injection Shield"]
+        SB --> FW --> MB
+    end
+
+    U <-->|"/agenti · /doc · /podcast"| MB
+    MB <-->|"Safe MCP (?sicuro=1): No Money/Health/Mail"| DB[("Supabase Postgres + RLS")]
+    CL <--> DB
+    FR <--> DB
+```
+
+---
+
+## ✨ What's in the Box
+
+- **Universal Capture (Text, Voice, Photo, WhatsApp, Telegram, iOS Shortcuts):** Type or speak naturally (*"spent 40€ on gas"*, *"weight 82.4"*, *"dentist Thursday at 3pm"*) — automatically routed into 9 structured destinations (tasks, people, money, nutrition, health, goals, memory, debts, calendar) with 8-second Undo.
+- **WhatsApp Cloud API + Morning Voice Podcast (`/podcast`):**
+  - Full two-way assistant on WhatsApp (captures, questions, voice notes, `oggi`, `spesa`, `peso`, `/agenti`, `/doc`).
+  - **All Jarvis notifications delivered to WhatsApp** (free inside Meta's 24h window).
+  - **`/podcast`** synthesizes a crisp spoken daily briefing (events, tasks, upcoming exams) and sends it as a **real WhatsApp voice note**!
+  - **Forward any chat message or send a chat screenshot** → Jarvis extracts the appointment and saves it straight to your calendar.
+- **Jarvis Mode (`⌘J`) & Live Pixel-Art House:**
+  - 9 specialized internal agents (Money, Health, Mail, Planner, Study, People, Interests, Sport, General) + Executor with two-tap confirmation.
+  - Real-time neural Italian/English voice with automatic TTS failover (Cartesia / Deepgram Aura-2 / Azure Speech), smoother sentence chunking, and live WebRTC voice mode.
+  - Pixel-art house reflecting seasons, meals, habits, and live working status of both internal agents and Mac bots.
+- **Headless Mac AI Bots + PDF Second Brain (Optional):**
+  - Zero-GUI LaunchAgent (`mac-companion/jarvis-mausbot.mjs`) wakes up on demand (**0% idle battery**).
+  - **Full-text passage search** inside local PDFs (Apple PDFKit <100ms), Word/RTF/ODT, PowerPoint (`.pptx`), Markdown/text, and opt-in **Apple Notes** folders (`mac-companion/jarvis-docs.mjs`).
+  - Bots can summarize slides and save **FSRS spaced-repetition flashcards** straight into Jarvis (`aggiungi_ripasso`).
+- **Autopilot & AI Automations:**
+  - Describe any rule in natural language (*"Every Sunday evening ask Clover to prepare my week"*, *"Alert me on WhatsApp if I spend over 80€"*), enable 4 one-tap recipes, edit inline, or test live with **`▶ Prova`**.
+  - Triggers: expenses, weight, sleep, important emails, new appointments, scheduled slots (`morning`, `evening`, `Sunday evening`, `Monday morning`).
+- **Complete Life Modules:**
+  - **Nutrition:** import diet plans from PDF/photo, dish-photo calorie estimation, smart shopping list.
+  - **Money:** net worth snapshots, expenses with self-learning categories, budgets, debts, market watchlist, optional PSD2 open-banking sync.
+  - **Health & Body:** habits, water, weight, sleep, workouts (Lyfta sync), anatomical muscle map, medicines.
+  - **Tasks & Unified Calendar:** merges iCal/Apple/Google calendars, editable appointments synced to Google Calendar, overlap warnings, travel time via OpenStreetMap, pre-computed free slots.
+  - **Study:** adaptive study plan, FSRS flashcards, exam countdown, pluggable university timetable adapter.
+  - **Security:** single-password login with rate limiting, sliding sessions invalidated on password change, strict CSP with nonces, Supabase RLS with no public policies, constant-time secret verification on every webhook/cron/MCP route.
+
+---
+
+## 🚀 Quick Start
+
+```bash
+git clone https://github.com/alerocchi06/jarvis-PersonalOS.git
+cd jarvis-PersonalOS
+npm install
+cp .env.example .env.local   # fill in the "Required" block
+```
+
+1. Create a free **[Supabase](https://supabase.com)** project and run `supabase/schema_jarvis.sql` in the SQL Editor (idempotent). Run any newer `supabase/migration_*.sql` files above the schema baseline.
+2. Fill the **Required** block in `.env.local` (Supabase URL + service-role key, dashboard password, random secrets, Anthropic API key).
+3. Start locally:
+   ```bash
+   npm run dev   # http://localhost:3000
+   ```
+4. *(Optional)* Deploy on **Vercel** — every integration (WhatsApp, Telegram, Google Calendar/Gmail, Mac bots, voice TTS, markets, open banking) is opt-in via environment variables in `.env.example`.
+
+---
+
+## 🧪 Testing Without Touching Real Data
+
+```bash
+npm test               # 889 pure unit tests (~3s, zero server or DB required)
+npm run prova:dati     # seeds an isolated fake user "prova" (refuses any other user)
+npm run dev:prova      # dev server on :3005 with USER_ID=prova
+npm run e2e:prova      # live e2e checks (API routes + 390px mobile browser)
+npm run qualita        # 12 screens × phone/desktop × dark/light: overflow, tap targets <40px, contrast <4.5:1
+```
+
+---
+
+## 🌍 Help Wanted & Contributing
+
+- **English UI / i18n:** The UI is currently in Italian (`Europe/Rome` default timezone). Extracting strings for multi-language support is the #1 most welcome contribution!
+- **New Integrations & Adapters:** Additional university timetable adapters, calendar connectors, or voice backends.
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md), or open an [Issue](https://github.com/alerocchi06/jarvis-PersonalOS/issues) / [Discussion](https://github.com/alerocchi06/jarvis-PersonalOS/discussions).
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Not affiliated with Marvel/Disney.
+
+---
+
+<details>
+<summary><b>🇮🇹 In breve (italiano)</b></summary>
+
+Jarvis è un **Personal OS self-hosted** (Next.js 16 + Supabase) dove scrivi, parli o mandi screenshot (da web, iPhone, WhatsApp o Telegram) e tutto finisce nel posto giusto: task, calendario, soldi, cibo, salute, studio, persone e memoria. Include **9 agenti AI interni**, una **Casa Pixel viva**, **bot AI locali sul Mac** (0% batteria a riposo) con **Secondo Cervello documentale** (ricerca dentro PDF, Office e Note Apple + flashcard FSRS automatiche), **briefing vocale `/podcast` su WhatsApp**, **motore di automazioni AI in italiano** e **889 test automatici** con rigida separazione privacy.
+
+</details>
