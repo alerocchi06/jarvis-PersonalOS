@@ -94,7 +94,9 @@ export default function VoiceLive() {
       };
       const dc = pc.createDataChannel("oai-events");
       state.dc = dc;
-      dc.onmessage = (e) => handleEvent(JSON.parse(e.data));
+      dc.onmessage = (e) => {
+        try { handleEvent(JSON.parse(e.data)); } catch {}
+      };
 
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
@@ -102,6 +104,7 @@ export default function VoiceLive() {
         method: "POST",
         body: offer.sdp,
         headers: { Authorization: `Bearer ${session.token}`, "Content-Type": "application/sdp" },
+        signal: typeof AbortSignal?.timeout === "function" ? AbortSignal.timeout(15000) : undefined,
       });
       if (state.ended) return;
       if (!answer.ok) throw new Error("Non riesco a collegarmi alla voce. Riprova tra poco.");

@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { readTasksForList, readMemory, readExpensesSince, readDebts, readGoals, readAppointmentsLight } from "@/lib/store";
+import { getTimezone } from "@/lib/date";
 
 function fmtDate(iso) {
   if (!iso) return "";
-  return new Date(iso).toLocaleDateString("it-IT", { day: "2-digit", month: "short" });
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("it-IT", { timeZone: getTimezone(), day: "2-digit", month: "short" });
 }
 
 // Minuscole e senza accenti da entrambe le parti: "caffe" deve trovare

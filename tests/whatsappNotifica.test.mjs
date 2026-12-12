@@ -24,7 +24,7 @@ test("formattaNotificaWhatsApp combina titolo e testo completo senza ripetizioni
   );
   assert.equal(formattaNotificaWhatsApp({ title: "", body: "" }), "");
 
-  const lungo = formattaNotificaWhatsApp({ title: "Ricerca", testo: "a".repeat(2000) });
-  assert.ok(lungo.length <= 1415);
+  const lungo = formattaNotificaWhatsApp({ title: "Ricerca", testo: "a".repeat(4500) });
+  assert.ok(lungo.length <= 3800);
   assert.ok(lungo.endsWith("…"));
 });

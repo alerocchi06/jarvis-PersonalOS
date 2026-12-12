@@ -1,5 +1,5 @@
 import { NextResponse, after } from "next/server";
-import { readAppointmentsLight, updateState } from "@/lib/store";
+import { deleteAppointmentById, readAppointmentsLight, updateState } from "@/lib/store";
 import { deleteAppleCalendarEvent } from "@/lib/appleCalendar";
 import { deleteGoogleCalendarEvent, updateGoogleCalendarEvent } from "@/lib/googleCalendar";
 import { correggiOraLocale } from "@/lib/date";
@@ -72,10 +72,7 @@ export async function DELETE(request, { params }) {
     const appointments = await readAppointmentsLight();
     const target = appointments.find((a) => a.id === id);
 
-    await updateState((s) => ({
-      ...s,
-      appointments: (s.appointments || []).filter((a) => a.id !== id),
-    }));
+    await deleteAppointmentById(id);
 
     if (target?.appleEventUrl) {
       after(() => deleteAppleCalendarEvent(target.appleEventUrl));
