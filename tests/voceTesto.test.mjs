@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { preparaTestoVoce, numeroInItaliano, estraiFrasiPronte } from "../lib/voceTesto.js";
+import { preparaTestoVoce, numeroInItaliano, estraiFrasiPronte, unisciFrasiCorte } from "../lib/voceTesto.js";
 
 test("numeroInItaliano: elisioni, accenti, centinaia e migliaia", () => {
   assert.equal(numeroInItaliano(0), "zero");
@@ -72,4 +72,27 @@ test("estraiFrasiPronte: estrae frasi complete in streaming senza spezzare numer
   const r3 = estraiFrasiPronte("Prima frase lunga abbastanza.\nSeconda frase ");
   assert.deepEqual(r3.frasi, ["Prima frase lunga abbastanza."]);
   assert.equal(r3.resto, "Seconda frase ");
+});
+
+test("preparaTestoVoce: pulisce <think>, link lunghi, markdown, blocchi di codice e pause negli elenchi", () => {
+  assert.equal(
+    preparaTestoVoce("<think>ragionamento interno</think>Vedi [il calendario](https://esempio.it/cal) su https://esempio.it/lungo"),
+    "Vedi il calendario su",
+  );
+  assert.match(preparaTestoVoce("Ecco il codice:\n```js\nconst x = 1;\n```\nFine."), /codice omesso/i);
+  assert.equal(
+    preparaTestoVoce("- Primo impegno\n- Secondo impegno"),
+    "Primo impegno. Secondo impegno.",
+  );
+});
+
+test("unisciFrasiCorte: fonde le micro-frasi per evitare pause robotiche", () => {
+  assert.deepEqual(
+    unisciFrasiCorte(["Certo!", "Ecco il riepilogo della tua giornata di oggi."]),
+    ["Certo! Ecco il riepilogo della tua giornata di oggi."],
+  );
+  assert.deepEqual(
+    unisciFrasiCorte(["Frase lunga abbastanza da stare sola.", "Ok."]),
+    ["Frase lunga abbastanza da stare sola. Ok."],
+  );
 });

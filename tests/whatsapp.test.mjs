@@ -41,6 +41,8 @@ test("i messaggi utili di una chiamata, senza le conferme di lettura", () => {
 test("i comandi a parole", () => {
   assert.deepEqual(comandoDi("Oggi"), { tipo: "oggi" });
   assert.deepEqual(comandoDi("/oggi"), { tipo: "oggi" });
+  assert.deepEqual(comandoDi("/podcast"), { tipo: "podcast" });
+  assert.deepEqual(comandoDi("briefing vocale"), { tipo: "podcast" });
   assert.deepEqual(comandoDi("/agenti"), { tipo: "agenti" });
   assert.deepEqual(comandoDi("agenti"), { tipo: "agenti" });
   assert.deepEqual(comandoDi("/bot"), { tipo: "agenti" });

@@ -1,7 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { timingSafeEqual } from "@/lib/auth";
 import { firmaValida, messaggiDi, soloCifre } from "@/lib/whatsappTesti";
-import { inviaTesto, scaricaMedia, whatsappConfigurato } from "@/lib/whatsapp";
+import { inviaAudio, inviaTesto, scaricaMedia, whatsappConfigurato } from "@/lib/whatsapp";
 import { gestisciMessaggio } from "@/lib/whatsappGiro";
 
 export const maxDuration = 60;
@@ -41,6 +41,7 @@ export async function POST(request) {
         try {
           await gestisciMessaggio(m, {
             invia: (t) => inviaTesto(m.da, t),
+            inviaAudio: (buf, mime) => inviaAudio(m.da, buf, mime),
             scaricaAudio: async (x) => (await scaricaMedia(x.mediaId)).buffer,
             scaricaImmagine: async (x) => scaricaMedia(x.mediaId),
           });

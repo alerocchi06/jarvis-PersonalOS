@@ -12,7 +12,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { execFor, validateMacCommand } from "../lib/macCommands.js";
 import { stanzaPerBot } from "../lib/mausbotPonte.js";
-import { elencaDocumenti, preparaContestoDocumenti } from "./jarvis-docs.mjs";
+import { elencaTuttoSecondoCervello, preparaContestoDocumenti } from "./jarvis-docs.mjs";
 
 const POLL_QUIET_MS = 15000;
 const POLL_FAST_MS = 4000;
@@ -41,6 +41,7 @@ function loadConfig() {
     musicApp: process.env.MUSIC_APP || file.musicApp || "Music",
     autoSleepMin: Number(file.autoSleepMin) > 0 ? Number(file.autoSleepMin) : 10,
     docsDirs: Array.isArray(file.docsDirs) ? file.docsDirs : null,
+    appleNotesFolders: Array.isArray(file.appleNotesFolders) ? file.appleNotesFolders : null,
   };
 }
 
@@ -145,7 +146,7 @@ function parseOpencodeJson(stdout) {
 async function runMausbotJob({ bot: wantedName, testo }, cfg) {
   const target = loadLocalBot(wantedName);
   const botName = target?.name || wantedName;
-  const { testo: contestoDoc, nomi: nomiDoc } = await preparaContestoDocumenti(testo, cfg?.docsDirs).catch(() => ({ testo: "", nomi: [] }));
+  const { testo: contestoDoc, nomi: nomiDoc } = await preparaContestoDocumenti(testo, cfg?.docsDirs, { appleNotesFolders: cfg?.appleNotesFolders }).catch(() => ({ testo: "", nomi: [] }));
   if (nomiDoc.length) log(`Secondo Cervello: allego ${nomiDoc.join(", ")} per ${botName}.`);
   const promptParts = [
     `Sei ${botName}${target?.title ? ` (${target.title})` : ""}, uno dei bot personali di Mario.`,
@@ -184,7 +185,9 @@ async function callJarvis(cfg, endpoint, body) {
 async function sendStatus(cfg, { occupato = null } = {}) {
   const openmausbotAperto = await isOmbAlive();
   const bots = readLocalBotsSummary();
-  const docs = elencaDocumenti(cfg.docsDirs).slice(0, 60).map(({ nome, cartella, mtime }) => ({ nome, cartella, mtime }));
+  const docs = (await elencaTuttoSecondoCervello(cfg.docsDirs, cfg.appleNotesFolders).catch(() => []))
+    .slice(0, 60)
+    .map(({ nome, cartella, mtime }) => ({ nome, cartella, mtime }));
   await callJarvis(cfg, "/api/mac/mausbot-stato", { openmausbotAperto, occupato, docs, ...(bots ? { bots } : {}) }).catch(() => {});
 }
 
