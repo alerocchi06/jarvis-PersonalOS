@@ -703,7 +703,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
         // L'appuntamento è stato creato ma il task originale non è stato
         // tolto: meglio avvisare (rischio di duplicato: stesso impegno in
         // due posti) che chiudere il pannello come se fosse tutto ok.
-        window.alert("Appuntamento creato, ma non sono riuscito a togliere il task originale — toglilo a mano.");
+        avvisaNonSalvato("la rimozione del task originale (appuntamento già salvato)");
       }
       setSelectedId(null);
       // notifyCapture() PRIMA di refreshTasks() (stesso ordine già

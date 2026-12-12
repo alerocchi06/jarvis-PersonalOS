@@ -167,7 +167,7 @@ export default function CardNutrizione({ active }) {
         body: JSON.stringify({ description: item.name, macros: { calories: item.calories, protein: item.protein, carbs: item.carbs, fat: item.fat } }),
       });
       if (!res.ok) {
-        window.alert("Non sono riuscito ad aggiungerlo — riprova.");
+        avvisaNonSalvato("il pasto");
         return;
       }
       const data = await res.json();
@@ -205,7 +205,7 @@ export default function CardNutrizione({ active }) {
         body: JSON.stringify({ description: desc }),
       });
       if (!res.ok) {
-        window.alert("Non sono riuscito a registrarlo — riprova.");
+        avvisaNonSalvato("il pasto");
         return;
       }
       const data = await res.json();
@@ -363,7 +363,7 @@ export default function CardNutrizione({ active }) {
         }),
       });
       if (!res.ok) {
-        window.alert("Non sono riuscito a registrarlo — riprova.");
+        avvisaNonSalvato("il pasto");
         return;
       }
       const data = await res.json();
@@ -435,7 +435,7 @@ export default function CardNutrizione({ active }) {
         }),
       });
       if (!res.ok) {
-        window.alert("Non sono riuscito a registrarlo — riprova.");
+        avvisaNonSalvato("il pasto");
         return;
       }
       const data = await res.json();
@@ -491,7 +491,7 @@ export default function CardNutrizione({ active }) {
         body: JSON.stringify({ description: item.name, macros: { calories: item.calories, protein: item.protein, carbs: item.carbs, fat: item.fat } }),
       });
       if (!res.ok) {
-        window.alert("Non sono riuscito ad aggiungerlo — riprova.");
+        avvisaNonSalvato("il pasto");
         return;
       }
       const data = await res.json();
@@ -518,7 +518,7 @@ export default function CardNutrizione({ active }) {
         }),
       });
       if (!res.ok) {
-        window.alert("Non sono riuscito ad aggiungerlo — riprova.");
+        avvisaNonSalvato("il pasto");
         return;
       }
       const data = await res.json();
@@ -543,7 +543,7 @@ export default function CardNutrizione({ active }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ description: testoDelPasto(pasto.testo, scelteDieta[pasto.chiave], pasto.chiave), dietTotalKcal: dietaProf.dieta?.target?.kcal, dietMealKey: pasto.chiave }),
       });
-      if (!res.ok) { window.alert("Non sono riuscito a registrarlo — riprova."); return; }
+      if (!res.ok) { avvisaNonSalvato("il pasto"); return; }
       const data = await res.json();
       setMeals(data.meals || []);
       notifyCapture();

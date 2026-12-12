@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { enqueueMacCommand, readMacCommandById, readProfile, readRecentMausbotJobs } from "@/lib/store";
+import { enqueueMacCommand, readMacCommandById, readMausbotStato, readRecentMausbotJobs } from "@/lib/store";
 import { codificaRichiestaBot, decodificaRichiestaBot, eDatoPrivatoPerBotMac, statoMacLive } from "@/lib/mausbotPonte";
 
 export const dynamic = "force-dynamic";
@@ -22,8 +22,8 @@ export async function GET(request) {
         doneAt: job.done_at || null,
       });
     }
-    const [profilo, jobs] = await Promise.all([readProfile(), readRecentMausbotJobs(8)]);
-    const live = statoMacLive(profilo.university?.mausbotStato || null);
+    const [statoRaw, jobs] = await Promise.all([readMausbotStato(), readRecentMausbotJobs(8)]);
+    const live = statoMacLive(statoRaw);
     const recenti = jobs.map((j) => {
       const req = decodificaRichiestaBot(j.argomento);
       return {
@@ -52,8 +52,8 @@ export async function POST(request) {
     return NextResponse.json({ error: "Per privacy soldi e salute restano dentro Jarvis e non vanno ai bot del Mac." }, { status: 400 });
   }
   try {
-    const profilo = await readProfile();
-    const live = statoMacLive(profilo.university?.mausbotStato || null);
+    const statoRaw = await readMausbotStato();
+    const live = statoMacLive(statoRaw);
     const id = await enqueueMacCommand({
       comando: "mausbot",
       argomento: codificaRichiestaBot({ bot, testo, fonte: "jarvis" }),

@@ -3,20 +3,24 @@
 import { useCallback, useState } from "react";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import { giorniDa } from "@/lib/prestiti";
+import { useDueTocchi } from "@/lib/dueTocchi";
+import { avvisaNonSalvato } from "@/lib/avviso";
 
 // Chi ha le mie cose (5 dic 2026, lib/prestiti.js): gli oggetti prestati e quelli che hai in prestito, con da quanti giorni.
 // Si aggiungono dalla barra ("ho prestato il caricatore a Giulia", "Marco mi ha prestato la bici"); qui si chiudono con "restituito".
 // Pagina Task (components/ScreenCRM.js). Se non c'è niente in prestito la scheda non compare.
 export default function CardPrestiti({ active = true }) {
   const [prestiti, setPrestiti] = useState(null);
+  const dueTocchi = useDueTocchi();
   const carica = useCallback(() => fetch("/api/prestiti").then((r) => (r.ok ? r.json() : null)).then((d) => d && setPrestiti(d.prestiti || [])), []);
   useAutoRefresh(carica, 5 * 60000, active);
 
   async function restituito(id) {
+    if (!dueTocchi.chiedi(id)) return;
     const prima = prestiti;
     setPrestiti((p) => p.filter((x) => x.id !== id));
     const r = await fetch("/api/prestiti", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => null);
-    if (!r?.ok) setPrestiti(prima);
+    if (!r?.ok) { setPrestiti(prima); avvisaNonSalvato("il prestito restituito"); }
   }
 
   if (!prestiti?.length) return null;
@@ -30,7 +34,9 @@ export default function CardPrestiti({ active = true }) {
           <b>{x.cosa}</b> · {x.tipo === "dato" ? "a" : "di"} {x.chi}
           {quando && <span className="dim"> · {quando}</span>}
         </span>
-        <button type="button" className="prestiti-reso" onClick={() => restituito(x.id)}>restituito</button>
+        <button type="button" className={`prestiti-reso${dueTocchi.armato === x.id ? " in-conferma" : ""}`} onClick={() => restituito(x.id)}>
+          {dueTocchi.armato === x.id ? "Conferma?" : "restituito"}
+        </button>
       </li>
     );
   };

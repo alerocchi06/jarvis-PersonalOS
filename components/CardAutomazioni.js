@@ -53,7 +53,7 @@ export default function CardAutomazioni({ active }) {
   const [aiStato, setAiStato] = useState({ carica: false, bozza: null, nota: null, errore: null });
   const [provaEsito, setProvaEsito] = useState({}); // { [id]: { ok, testo } }
   const [stato, setStato] = useState({ salvo: false, errore: null });
-  const [armatoDel, toccaDel] = useDueTocchi();
+  const dueTocchi = useDueTocchi();
 
   useAutoRefresh(() => {
     cachedFetch("/api/profile").then((d) => setRegole(d.profile?.automationRules || [])).catch(() => {});
@@ -272,11 +272,12 @@ export default function CardAutomazioni({ active }) {
                 <button type="button" onClick={() => salvaElenco(regole.map((x) => (x.id === r.id ? { ...x, attiva: x.attiva === false } : x)))} disabled={stato.salvo}>{r.attiva === false ? "Accendi" : "Spegni"}</button>
                 <button
                   type="button"
-                  onClick={() => toccaDel(r.id, () => salvaElenco(regole.filter((x) => x.id !== r.id)))}
+                  className={dueTocchi.armato === r.id ? "in-conferma" : ""}
+                  onClick={() => { if (dueTocchi.chiedi(r.id)) salvaElenco(regole.filter((x) => x.id !== r.id)); }}
                   disabled={stato.salvo}
-                  aria-label={armatoDel === r.id ? `Conferma eliminazione di ${r.nome}` : `Elimina la regola ${r.nome}`}
+                  aria-label={dueTocchi.armato === r.id ? `Conferma eliminazione di ${r.nome}` : `Elimina la regola ${r.nome}`}
                 >
-                  {armatoDel === r.id ? "Conferma?" : "Elimina"}
+                  {dueTocchi.armato === r.id ? "Conferma?" : "Elimina"}
                 </button>
               </div>
             </li>

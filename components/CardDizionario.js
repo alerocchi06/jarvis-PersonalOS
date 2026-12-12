@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import InfoButton from "./InfoButton";
+import { useDueTocchi } from "@/lib/dueTocchi";
+import { avvisaNonSalvato } from "@/lib/avviso";
 
 // Il dizionario personale (5 dic 2026, lib/dizionario.js): le tue parole e cosa vogliono dire per te. Jarvis le usa per capire le
 // catture ("da Gino" → la pizzeria, "al Ateneo" → l'università). Sta in Impostazioni → Profilo e aspetto (components/SettingsProfilo.js).
@@ -12,6 +14,7 @@ export default function CardDizionario() {
   const [significato, setSignificato] = useState("");
   const [errore, setErrore] = useState(null);
   const [invio, setInvio] = useState(false);
+  const dueTocchi = useDueTocchi();
 
   useEffect(() => {
     fetch("/api/dizionario").then((r) => (r.ok ? r.json() : { voci: [] })).then((d) => setVoci(d.voci || [])).catch(() => setVoci([]));
@@ -36,10 +39,11 @@ export default function CardDizionario() {
   }
 
   async function togli(id) {
+    if (!dueTocchi.chiedi(id)) return;
     const prima = voci;
     setVoci((v) => v.filter((x) => x.id !== id));
     const r = await fetch("/api/dizionario", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => null);
-    if (!r?.ok) setVoci(prima);
+    if (!r?.ok) { setVoci(prima); avvisaNonSalvato("la rimozione della parola"); }
   }
 
   return (
@@ -66,7 +70,14 @@ export default function CardDizionario() {
             <li key={v.id}>
               <b>{v.parola}</b>
               <span className="dim">{v.significato}</span>
-              <button type="button" className="dizionario-togli" aria-label={`Togli ${v.parola}`} onClick={() => togli(v.id)}>×</button>
+              <button
+                type="button"
+                className={`dizionario-togli${dueTocchi.armato === v.id ? " in-conferma" : ""}`}
+                aria-label={dueTocchi.armato === v.id ? `Conferma rimozione di ${v.parola}` : `Togli ${v.parola}`}
+                onClick={() => togli(v.id)}
+              >
+                {dueTocchi.armato === v.id ? "Togli?" : "×"}
+              </button>
             </li>
           ))}
         </ul>

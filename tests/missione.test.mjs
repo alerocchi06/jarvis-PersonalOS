@@ -47,3 +47,9 @@ test("un passo che non è diventato un task non blocca la missione", () => {
   assert.equal(p.totale, 1);
   assert.equal(p.finita, true);
 });
+
+test("la data della missione segue il fuso italiano anche dopo mezzanotte", () => {
+  // 23:30 UTC in estate è già l'01:30 del giorno dopo in Italia
+  const m = nuovaMissione({ titolo: "Notturna", passi: [{ frase: "step 1", taskId: "t1" }], now: new Date("2026-06-15T23:30:00Z") });
+  assert.equal(m.creata, "2026-06-16");
+});

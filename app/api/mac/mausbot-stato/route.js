@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { macAllowed } from "@/lib/macAuth";
-import { updateState } from "@/lib/store";
+import { saveMausbotStato } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -37,20 +37,7 @@ export async function POST(request) {
   };
 
   try {
-    await updateState((st) => {
-      const uni = st.profile.university || {};
-      const prev = uni.mausbotStato || {};
-      return {
-        ...st,
-        profile: {
-          ...st.profile,
-          university: {
-            ...uni,
-            mausbotStato: { ...prev, ...stato },
-          },
-        },
-      };
-    });
+    await saveMausbotStato(stato);
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("mac/mausbot-stato fallita:", error);

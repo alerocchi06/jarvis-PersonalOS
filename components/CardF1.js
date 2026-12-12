@@ -7,6 +7,7 @@ import { useAutoRefresh, notifyCapture } from "@/lib/useAutoRefresh";
 import { cachedFetch } from "@/lib/fetchCache";
 import { IconFlag } from "./icons";
 import { statoSessioni, perGiorno } from "@/lib/f1Weekend";
+import { avvisaNonSalvato } from "@/lib/avviso";
 
 // Né jolpica-f1 né TheSportsDB hanno gli stemmi delle scuderie (quest'ultima
 // conosce "Scuderia Ferrari" come squadra ma senza badge caricato) — presi
@@ -141,7 +142,7 @@ export default function CardF1({ active }) {
         body: JSON.stringify({ id: t.constructorId, name: t.name }),
       });
       if (!res.ok) {
-        window.alert("Non sono riuscito a salvare la scuderia — riprova.");
+        avvisaNonSalvato("la scuderia");
         return;
       }
       setResults(null);
@@ -157,7 +158,7 @@ export default function CardF1({ active }) {
   async function handleRemoveTeam() {
     const res = await fetch("/api/f1", { method: "DELETE" });
     if (!res.ok) {
-      window.alert("Non sono riuscito a rimuoverla — riprova.");
+      avvisaNonSalvato("la rimozione della scuderia");
       return;
     }
     setChanging(true);

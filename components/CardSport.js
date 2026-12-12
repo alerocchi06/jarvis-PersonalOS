@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useAutoRefresh, notifyCapture } from "@/lib/useAutoRefresh";
 import { cachedFetch } from "@/lib/fetchCache";
 import { IconTrophy } from "./icons";
+import { avvisaNonSalvato } from "@/lib/avviso";
 
 // Stemma trasparente della squadra: sceglie automaticamente la variante chiara (per tema scuro)
 // o standard (per tema chiaro), e se un indirizzo fallisce ripiega sull'altro o si nasconde pulito.
@@ -146,7 +147,7 @@ export default function CardSport({ active }) {
         body: JSON.stringify({ id: t.id, name: t.name, league: t.league, leagueId: t.leagueId, badge: t.badge }),
       });
       if (!res.ok) {
-        window.alert("Non sono riuscito a salvare la squadra — riprova.");
+        avvisaNonSalvato("la squadra");
         return;
       }
       setResults(null);
@@ -162,7 +163,7 @@ export default function CardSport({ active }) {
   async function handleRemoveTeam() {
     const res = await fetch("/api/sport", { method: "DELETE" });
     if (!res.ok) {
-      window.alert("Non sono riuscito a rimuoverla — riprova.");
+      avvisaNonSalvato("la rimozione della squadra");
       return;
     }
     setChanging(true);

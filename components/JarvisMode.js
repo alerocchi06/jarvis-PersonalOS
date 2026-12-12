@@ -232,14 +232,17 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
     if (!haBotMac) return undefined;
     let alive = true;
     const leggi = () => {
+      if (document.hidden) return;
       fetch("/api/mausbot", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => { if (alive && d) setMacInfo(d); })
         .catch(() => {});
     };
+    const suVisibile = () => { if (!document.hidden) leggi(); };
     leggi();
-    const id = setInterval(leggi, 20000);
-    return () => { alive = false; clearInterval(id); };
+    const id = setInterval(leggi, 25000);
+    document.addEventListener("visibilitychange", suVisibile);
+    return () => { alive = false; clearInterval(id); document.removeEventListener("visibilitychange", suVisibile); };
   }, [haBotMac, refreshKey]);
 
   const macBots = useMemo(() => (macInfo?.bots?.length ? macInfo.bots : BOT_MAC_PREDEFINITI), [macInfo]);

@@ -31,7 +31,7 @@ export default function ScreenAgenti({ active }) {
   const [error, setError] = useState(false);
   const [missioni, setMissioni] = useState([]);
   const [macInfo, setMacInfo] = useState(null);
-  const [armatoMis, toccaMis] = useDueTocchi();
+  const dueTocchi = useDueTocchi();
 
   function load() {
     // le missioni (obiettivi grandi con i loro passi) e a che punto sono
@@ -143,10 +143,10 @@ export default function ScreenAgenti({ active }) {
                 </details>
                 <button
                   type="button"
-                  className="mis-x"
-                  onClick={() => toccaMis(m.id, () => togli(m.id))}
+                  className={`mis-x${dueTocchi.armato === m.id ? " in-conferma" : ""}`}
+                  onClick={() => { if (dueTocchi.chiedi(m.id)) togli(m.id); }}
                 >
-                  {armatoMis === m.id ? "Conferma?" : "Togli dall'elenco"}
+                  {dueTocchi.armato === m.id ? "Conferma?" : "Togli dall'elenco"}
                 </button>
               </li>
             ))}

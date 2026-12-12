@@ -508,7 +508,7 @@ export default function DietaSpesa({ active, vista = null }) {
     if (!dueTocchi.chiedi("dieta")) return;
     const res = await fetch("/api/health/diet-scan", { method: "DELETE" });
     if (!res.ok) {
-      window.alert("Non sono riuscito a rimuoverla — riprova.");
+      avvisaNonSalvato("la rimozione della dieta");
       return;
     }
     setDietPlan(null);

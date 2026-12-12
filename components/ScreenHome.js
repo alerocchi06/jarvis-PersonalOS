@@ -99,10 +99,15 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
   useEffect(() => {
     if (!active || APP.id !== "jarvis") return undefined;
     let alive = true;
-    const leggiMac = () => cachedFetch("/api/mausbot", { ttlMs: 25000 }).then((d) => { if (alive && d) setMacInfo(d); }).catch(() => {});
+    const leggiMac = () => {
+      if (document.hidden) return;
+      cachedFetch("/api/mausbot", { ttlMs: 50000 }).then((d) => { if (alive && d) setMacInfo(d); }).catch(() => {});
+    };
+    const suVisibile = () => { if (!document.hidden) leggiMac(); };
     leggiMac();
-    const id = setInterval(leggiMac, 30000);
-    return () => { alive = false; clearInterval(id); };
+    const id = setInterval(leggiMac, 60000);
+    document.addEventListener("visibilitychange", suVisibile);
+    return () => { alive = false; clearInterval(id); document.removeEventListener("visibilitychange", suVisibile); };
   }, [active]);
   const vita = dati.ok ? vitaCasa({ tasks: dati.task, esami: dati.uni?.exams || [], eventi: dati.eventi, persone: extraCasa.persone, sport: extraCasa.sport, oggi: getTodayKey() }) : null;
 
