@@ -111,8 +111,10 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   useAutoRefresh(refreshTasks, 90000, active);
 
   useEffect(() => {
-    const saved = localStorage.getItem(VIEW_STORAGE_KEY);
-    if (saved === "kanban" || saved === "persona" || saved === "periodo" || saved === "progetto") setView(saved);
+    try {
+      const saved = localStorage.getItem(VIEW_STORAGE_KEY);
+      if (saved === "kanban" || saved === "persona" || saved === "periodo" || saved === "progetto") setView(saved);
+    } catch {}
     setViewLoaded(true);
   }, []);
 
@@ -145,7 +147,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
     // il valore predefinito di questo render può sovrascrivere quello
     // salvato prima ancora che venga applicato.
     if (!viewLoaded) return;
-    localStorage.setItem(VIEW_STORAGE_KEY, view);
+    try { localStorage.setItem(VIEW_STORAGE_KEY, view); } catch {}
   }, [view, viewLoaded]);
 
   useEffect(() => {

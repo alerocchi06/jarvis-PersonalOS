@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readMemory, updateState } from "@/lib/store";
+import { addMemoryEntry, readMemory } from "@/lib/store";
 
 export async function GET() {
   try {
@@ -21,9 +21,8 @@ export async function POST(request) {
   const body = await request.json().catch(() => null);
   const text = typeof body?.text === "string" ? body.text.trim().slice(0, 500) : "";
   if (text.length < 3) return NextResponse.json({ error: "serve il testo della nota" }, { status: 400 });
-  const note = { id: crypto.randomUUID(), text, source: "memoria", createdAt: new Date().toISOString() };
   try {
-    await updateState((state) => ({ ...state, memory: [...state.memory, note] }));
+    const note = await addMemoryEntry(text, "memoria");
     return NextResponse.json({ note });
   } catch (error) {
     console.error("POST /api/memoria fallita:", error);

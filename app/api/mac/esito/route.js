@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { macAllowed } from "@/lib/macAuth";
-import { finishMacCommand, updateState } from "@/lib/store";
+import { finishMacCommand, saveMausbotStato } from "@/lib/store";
 import { decodificaRichiestaBot } from "@/lib/mausbotPonte";
 import { notifica } from "@/lib/notifica";
 
@@ -17,20 +17,7 @@ export async function POST(request) {
       const req = decodificaRichiestaBot(done.argomento);
       const nomeBot = req?.bot || "Bot Mac";
       const testo = String(body.esito || "").trim() || (body.ok ? "Fatto." : "Non sono riuscito a completarlo.");
-      await updateState((st) => {
-        const uni = st.profile.university || {};
-        const prev = uni.mausbotStato || {};
-        return {
-          ...st,
-          profile: {
-            ...st.profile,
-            university: {
-              ...uni,
-              mausbotStato: { ...prev, occupato: null, aggiornatoAt: new Date().toISOString() },
-            },
-          },
-        };
-      }).catch(() => {});
+      await saveMausbotStato({ occupato: null, aggiornatoAt: new Date().toISOString() }).catch(() => {});
       await notifica({
         tipo: "incarico",
         titolo: `🤖 ${nomeBot}`,
