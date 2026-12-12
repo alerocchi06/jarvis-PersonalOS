@@ -444,3 +444,42 @@
 @media (min-width: 1180px) { .jm:not(.jm-lato) .jm-solo-stretto { display: none; } }
 .jm-lato .jm-mac-bar { flex-wrap: wrap; row-gap: 6px; padding: 2px 18px 4px; }
 .jm-lato .jm-mac-bots { flex-wrap: wrap; overflow: visible; }
+
+/* Secondo Cervello sul Mac: cassetto documenti in Modalità Jarvis + scheda in ScreenAgenti */
+.jm-mac-docs {
+  position: relative; z-index: 3; flex: 0 0 auto;
+  width: min(100%, 640px); margin: 4px auto 2px; padding: 10px 14px;
+  border-radius: 14px; background: rgba(255, 255, 255, 0.045); border: 1px solid var(--jm-line);
+}
+.jm-mac-docs-empty { margin: 0; font-size: 12.5px; color: var(--jm-dim); line-height: 1.45; }
+.jm-mac-docs-empty b { color: var(--jm-ink); }
+.jm-mac-docs-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 120px; overflow-y: auto; }
+.jm-mac-doc-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 36px; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 12px; color: var(--jm-ink);
+  background: rgba(242, 169, 59, 0.08); border: 1px solid var(--jm-line);
+  transition: background 0.16s, border-color 0.16s;
+}
+.jm-mac-doc-chip:hover { background: rgba(242, 169, 59, 0.18); border-color: var(--jm-amber); }
+.jm-mac-doc-dir { font-size: 11px; color: var(--jm-amber-hot); font-weight: 600; }
+:root[data-theme="light"] .jm .jm-mac-docs { background: var(--bg-sunken); }
+:root[data-theme="light"] .jm .jm-mac-doc-dir { color: var(--accent); }
+@media (pointer: coarse), (max-width: 600px) { .jm-mac-doc-chip { min-height: 40px; } }
+
+.agenti-mac-card { margin-bottom: 16px; }
+.agenti-mac-stato { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-dim); font-weight: 600; }
+.agenti-mac-sub { margin: 4px 0 12px; font-size: 13.5px; line-height: 1.45; }
+.agenti-mac-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.agenti-mac-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 6px 13px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 13.5px; color: var(--text);
+  background: var(--bg-sunken); border: 1px solid var(--border-strong);
+  transition: border-color 0.16s, background 0.16s;
+}
+.agenti-mac-pill:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--bg-sunken)); }
+.agenti-mac-pill small { font-size: 12px; color: var(--text-dim); font-weight: 400; }
+.agenti-mac-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; line-height: 1.45; padding-top: 10px; border-top: 1px solid var(--border); }
+.agenti-mac-docs-tags { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.agenti-mac-doc-tag { padding: 3px 9px; border-radius: 999px; font-size: 12px; background: var(--bg-sunken); border: 1px solid var(--border); color: var(--text); }

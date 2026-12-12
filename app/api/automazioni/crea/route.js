@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import OpenAI from "openai";
 import Anthropic from "@anthropic-ai/sdk";
 import { freeLlmConfig } from "@/lib/agents";
-import { BOT_AUTOMAZIONI, EVENTI, CONDIZIONI, AZIONI, FASCE_PROGRAMMA, validaRegola } from "@/lib/automazioni";
+import { BOT_AUTOMAZIONI, EVENTI, EVENTI_PRIVATI_PER_BOT, CONDIZIONI, AZIONI, FASCE_PROGRAMMA, validaRegola } from "@/lib/automazioni";
+import { eDatoPrivatoPerBotMac } from "@/lib/mausbotPonte";
+import { looksSensitive } from "@/lib/finanza";
 import { MODELLO_HAIKU, senzaPensiero } from "@/lib/modelliClaude";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +34,7 @@ Valori consentiti:
 - Dai un "nome" corto (max 40 caratteri).`;
 
 async function chiediModello(frase) {
-  const free = freeLlmConfig(process.env);
+  const free = looksSensitive(frase) ? null : freeLlmConfig(process.env);
   if (free) {
     try {
       const client = new OpenAI({ apiKey: free.apiKey, baseURL: free.baseURL, timeout: 18000, maxRetries: 1 });
@@ -74,9 +76,17 @@ export async function POST(request) {
     const b = raw.lastIndexOf("}");
     if (a < 0 || b < a) return NextResponse.json({ error: "Non sono riuscito a trasformarla in una regola — prova a riscriverla più semplice." }, { status: 422 });
     const parsed = JSON.parse(raw.slice(a, b + 1));
+    let nota = null;
+    if (
+      parsed?.allora?.azione === "chiedi_bot_mac" &&
+      (EVENTI_PRIVATI_PER_BOT.has(parsed?.quando) || eDatoPrivatoPerBotMac(parsed?.allora?.testo))
+    ) {
+      parsed.allora = { azione: "avvisa_whatsapp", testo: parsed.allora.testo || frase };
+      nota = "Per privacy soldi, salute ed email non vanno ai bot del Mac: ho impostato un avviso diretto su WhatsApp e Notifiche.";
+    }
     const v = validaRegola({ ...parsed, id: crypto.randomUUID(), attiva: true });
     if (!v.ok) return NextResponse.json({ error: `Regola incompleta: ${v.errore}` }, { status: 422 });
-    return NextResponse.json({ ok: true, regola: v.regola });
+    return NextResponse.json({ ok: true, regola: v.regola, ...(nota ? { nota } : {}) });
   } catch (error) {
     console.error("POST /api/automazioni/crea fallita:", error?.message || error);
     return NextResponse.json({ error: "Non sono riuscito a creare la regola — riprova." }, { status: 500 });

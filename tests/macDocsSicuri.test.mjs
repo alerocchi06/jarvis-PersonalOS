@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   eNomeFileSensibile,
   estensioneSupportata,
+  eFileGuida,
+  suggerisciPromptDocumento,
   pulisciTestoDocumento,
   cercaFilePertinenti,
   formattaIndiceDocs,
@@ -54,4 +56,22 @@ test("formattaIndiceDocs mostra cartelle o istruzioni se vuoto", () => {
   assert.match(txt, /Università/);
   assert.match(txt, /Limiti\.pdf/);
   assert.match(txt, /Mac pronto/);
+});
+
+test("eFileGuida ignora LEGGIMI/README e suggerisciPromptDocumento sceglie il bot giusto", () => {
+  assert.equal(eFileGuida("LEGGIMI.txt"), true);
+  assert.equal(eFileGuida("readme.md"), true);
+  assert.equal(eFileGuida("Analisi1.pdf"), false);
+
+  const uni = suggerisciPromptDocumento({ nome: "Limiti.pdf", cartella: "Università" });
+  assert.equal(uni.bot, "Archimede");
+  assert.match(uni.prompt, /flashcard/i);
+
+  const contr = suggerisciPromptDocumento({ nome: "Affitto.pdf", cartella: "Contratti" });
+  assert.equal(contr.bot, "Kiwi");
+  assert.match(contr.prompt, /clausole/i);
+
+  const app = suggerisciPromptDocumento({ nome: "Note.md", cartella: "Appunti" });
+  assert.equal(app.bot, "Archimede");
+  assert.match(app.prompt, /Note\.md/);
 });

@@ -5,7 +5,7 @@ import { execFile } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { extname, join, relative } from "node:path";
-import { cercaFilePertinenti, eNomeFileSensibile, estensioneSupportata, pulisciTestoDocumento } from "../lib/macDocsSicuri.js";
+import { cercaFilePertinenti, eFileGuida, eNomeFileSensibile, estensioneSupportata, pulisciTestoDocumento } from "../lib/macDocsSicuri.js";
 
 const MAX_FILES = 120;
 const MAX_DEPTH = 4;
@@ -81,7 +81,7 @@ export function elencaDocumenti(cfgDirs = null) {
       if (eNomeFileSensibile(rel)) continue;
       if (ent.isDirectory()) {
         walk(root, full, depth + 1);
-      } else if (ent.isFile() && estensioneSupportata(ent.name)) {
+      } else if (ent.isFile() && estensioneSupportata(ent.name) && !eFileGuida(ent.name)) {
         try {
           const st = statSync(full);
           if (st.size <= 0 || st.size > MAX_SIZE_BYTES) continue;

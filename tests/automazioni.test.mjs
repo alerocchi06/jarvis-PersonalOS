@@ -80,6 +80,23 @@ test("nuovi eventi (email, appuntamento, programma) e nuove azioni (WhatsApp, bo
   assert.equal(dom.regola.allora.bot, "Clover");
   assert.equal(corrisponde(dom.regola, { tipo: "programma", fascia: "domenica_sera" }), true);
   assert.equal(corrisponde(dom.regola, { tipo: "programma", fascia: "mattina" }), false);
+
+  const bloccataSpesa = validaRegola({
+    id: "priv1",
+    nome: "Spesa a bot",
+    quando: "spesa",
+    se: { tipo: "qualsiasi" },
+    allora: { azione: "chiedi_bot_mac", bot: "Clover", testo: "Controlla la spesa" },
+  });
+  assert.equal(bloccataSpesa.ok, false);
+  const bloccataTesto = validaRegola({
+    id: "priv2",
+    nome: "Salute a bot",
+    quando: "programma",
+    se: { tipo: "fascia", valore: "sera" },
+    allora: { azione: "chiedi_bot_mac", bot: "Clover", testo: "Controlla il mio peso e il mio saldo" },
+  });
+  assert.equal(bloccataTesto.ok, false);
   assert.equal(validaRegola({ ...dom.regola, se: { tipo: "fascia", valore: "mai" } }).ok, false);
 
   const cal = validaRegola({

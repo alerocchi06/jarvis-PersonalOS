@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { APP } from "@/lib/app";
 import { fraseAgenti } from "@/lib/agentiFrase";
 import { avvisaNonSalvato } from "@/lib/avviso";
+import { useDueTocchi } from "@/lib/dueTocchi";
+import { BOT_MAC_PREDEFINITI } from "@/lib/mausbotPonte";
 import TitoloGrande from "./TitoloGrande";
 
 // Chi risponde alle tue domande e cosa fa ognuno: una scheda per agente
@@ -21,11 +24,14 @@ function fmtWhen(iso) {
 const PROVIDER_LABEL = { claude: "Claude", groq: "Groq (gratis)", gemini: "Gemini (gratis)", classico: "Claude (modo classico)" };
 
 export default function ScreenAgenti({ active }) {
+  const haBotMac = APP.id === "jarvis";
   // Le schede degli agenti: sul telefono righe chiuse (si aprono al tocco), sullo schermo largo già aperte
   const [apertiDi] = useState(() => typeof window !== "undefined" && window.innerWidth >= 900);
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const [missioni, setMissioni] = useState([]);
+  const [macInfo, setMacInfo] = useState(null);
+  const [armatoMis, toccaMis] = useDueTocchi();
 
   function load() {
     // le missioni (obiettivi grandi con i loro passi) e a che punto sono
@@ -34,6 +40,12 @@ export default function ScreenAgenti({ active }) {
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => { setData(d); setError(false); })
       .catch(() => setError(true));
+    if (haBotMac) {
+      fetch("/api/mausbot", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d) setMacInfo(d); })
+        .catch(() => {});
+    }
   }
 
   useEffect(() => { if (active) load(); }, [active]);
@@ -47,6 +59,8 @@ export default function ScreenAgenti({ active }) {
   }
 
   const byId = Object.fromEntries((data?.agents || []).map((a) => [a.id, a]));
+  const macBots = macInfo?.bots?.length ? macInfo.bots : BOT_MAC_PREDEFINITI;
+  const macDocs = macInfo?.docs || [];
 
   return (
     <section id="screen-agenti" className={`screen${active ? " active" : ""}`}>
@@ -69,6 +83,49 @@ export default function ScreenAgenti({ active }) {
         </p>
       )}
 
+      {haBotMac && (
+        <div className="card agenti-mac-card">
+          <div className="card-head">
+            <h3 className="card-title">Bot sul Mac &amp; Secondo Cervello</h3>
+            <span className="agenti-mac-stato">
+              <i className={`jm-mac-dot ${macInfo?.occupato ? "work" : macInfo?.macAcceso ? "on" : "off"}`} aria-hidden="true" />
+              {macInfo?.occupato ? `${macInfo.occupato} al lavoro` : macInfo?.macAcceso ? "Mac pronto" : "Mac spento"}
+            </span>
+          </div>
+          <p className="dim agenti-mac-sub">
+            Lavorano gratis sul tuo Mac in modalità silenziosa e accedono solo a strumenti sicuri (mai soldi, salute o email). Tocca un bot per parlarci subito:
+          </p>
+          <div className="agenti-mac-pills">
+            {macBots.map((b) => (
+              <button
+                key={b.nome}
+                type="button"
+                className="agenti-mac-pill"
+                title={b.ruolo || "Bot sul Mac"}
+                onClick={() => window.dispatchEvent(new CustomEvent("jarvis:open-mode", { detail: { macBot: b.nome } }))}
+              >
+                <span aria-hidden="true">{b.icona || "🤖"}</span>
+                <b>{b.nome}</b>
+                {b.ruolo && <small>{b.ruolo}</small>}
+              </button>
+            ))}
+          </div>
+          <div className="agenti-mac-docs">
+            <span className="dim">📚 Secondo Cervello (<code>Jarvis-Documenti</code>):</span>
+            {macDocs.length === 0 ? (
+              <span className="dim"> nessun documento ancora — trascina PDF, slide o contratti nella cartella sul Mac (poi usa <code>/doc</code> su WhatsApp).</span>
+            ) : (
+              <span className="agenti-mac-docs-tags">
+                {macDocs.slice(0, 8).map((d) => (
+                  <span key={`${d.cartella}/${d.nome}`} className="agenti-mac-doc-tag">{d.cartella} · {d.nome}</span>
+                ))}
+                {macDocs.length > 8 && <span className="dim">+{macDocs.length - 8} altri</span>}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
       {missioni.length > 0 && (
         <div className="card agent-recent missioni">
           <div className="card-head"><h3 className="card-title">Missioni</h3></div>
@@ -84,7 +141,13 @@ export default function ScreenAgenti({ active }) {
                 <details className="mis-passi"><summary className="dim">I passi</summary>
                   <ul>{m.passi.filter((p) => p.stato !== "sparito").map((p, i) => <li key={i} className={p.stato}>{p.stato === "fatto" ? "✓" : "○"} {p.frase}</li>)}</ul>
                 </details>
-                <button type="button" className="mis-x" onClick={() => togli(m.id)}>Togli dall&apos;elenco</button>
+                <button
+                  type="button"
+                  className="mis-x"
+                  onClick={() => toccaMis(m.id, () => togli(m.id))}
+                >
+                  {armatoMis === m.id ? "Conferma?" : "Togli dall'elenco"}
+                </button>
               </li>
             ))}
           </ul>

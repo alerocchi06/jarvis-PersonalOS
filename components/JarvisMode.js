@@ -21,6 +21,7 @@ import { getCurrentHour } from "@/lib/date";
 import { HudAvvio, HudOrologio, HudSchede, HudMemoria } from "./JarvisHud";
 import { avvisaNonSalvato } from "@/lib/avviso";
 import { BOT_MAC_PREDEFINITI, eDatoPrivatoPerBotMac, estraiRichiestaBot, stanzaPerBot } from "@/lib/mausbotPonte";
+import { suggerisciPromptDocumento } from "@/lib/macDocsSicuri";
 
 // L'anello vero della Home (three.js), riusato tal quale: reagisce da solo
 // agli eventi "jarvis:orb-state" / "jarvis:orb-voice" / "jarvis:orb-speaking".
@@ -136,6 +137,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
   const [chosen, setChosen] = useState(!initialMacBot && initialAgent && initialAgent !== "operativo" ? initialAgent : null); // agente scelto toccando una stanza (resta finché non lo togli)
   const haBotMac = APP.id === "jarvis";
   const [macInfo, setMacInfo] = useState(null);
+  const [docsAperti, setDocsAperti] = useState(false);
   const [chosenMacBot, setChosenMacBot] = useState(initialMacBot || null);
   useEffect(() => {
     if (initialMacBot) { setChosen(null); setChosenMacBot(initialMacBot); }
@@ -830,7 +832,48 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
                 </button>
               );
             })}
+            <button
+              type="button"
+              className={`jm-mac-bot jm-mac-doc-btn${docsAperti ? " on" : ""}`}
+              aria-expanded={docsAperti}
+              title="Documenti del Secondo Cervello sul Mac (~/Jarvis-Documenti)"
+              onClick={() => setDocsAperti((v) => !v)}
+            >
+              📚 {(macInfo?.docs || []).length > 0 ? `${macInfo.docs.length} file` : "Documenti"}
+            </button>
           </div>
+        </div>
+      )}
+
+      {haBotMac && !arreda && docsAperti && (
+        <div className="jm-mac-docs" aria-label="Documenti del Secondo Cervello sul Mac">
+          {(macInfo?.docs || []).length === 0 ? (
+            <p className="jm-mac-docs-empty">
+              Metti PDF, slide, Word o appunti in <b>Jarvis-Documenti</b> sul tuo Mac: appariranno qui e su WhatsApp con <b>/doc</b>.
+            </p>
+          ) : (
+            <div className="jm-mac-docs-list">
+              {(macInfo.docs || []).slice(0, 12).map((d) => (
+                <button
+                  key={`${d.cartella}/${d.nome}`}
+                  type="button"
+                  className="jm-mac-doc-chip"
+                  title={`${d.cartella} · ${d.nome}`}
+                  onClick={() => {
+                    const { bot, prompt } = suggerisciPromptDocumento(d);
+                    setChosen(null);
+                    setChosenMacBot(bot);
+                    setText(prompt);
+                    setDocsAperti(false);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  <span className="jm-mac-doc-dir">{d.cartella}</span>
+                  <span>{d.nome}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
