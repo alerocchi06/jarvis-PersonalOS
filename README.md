@@ -28,8 +28,8 @@
 <table>
   <tr>
     <td width="66%">
-      <b>Jarvis Mode (⌘J)</b> — 3D Orb, 9 specialized agents, fixed Quick Prompts & Today panels, live Mac bots & clickable Second Brain<br/><br/>
-      <img src="docs/immagini/jarvis-mode.png" alt="Jarvis Mode with 3D Orb and 9 AI agents" />
+      <b>Jarvis Mode (⌘J)</b> — Live Pixel-Art House where 9 internal agents & local Mac bots work in real time, fixed Quick Prompts & Today panels, clickable Second Brain<br/><br/>
+      <img src="docs/immagini/jarvis-mode.png" alt="Jarvis Mode in dark theme with live Pixel-Art House and AI agents" />
     </td>
     <td width="34%" rowspan="2">
       <b>Mobile-first (iPhone)</b> — Live Pixel-Art House, floating capture bar, ≥40px touch targets<br/><br/>
