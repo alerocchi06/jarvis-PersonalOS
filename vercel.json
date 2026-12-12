@@ -49,6 +49,14 @@
     {
       "path": "/api/cron/offerte",
       "schedule": "0 10 * * *"
+    },
+    {
+      "path": "/api/cron/subscription-reminders",
+      "schedule": "30 7 * * *"
+    },
+    {
+      "path": "/api/cron/subscription-price-changes",
+      "schedule": "40 7 * * *"
     }
   ],
   "regions": [

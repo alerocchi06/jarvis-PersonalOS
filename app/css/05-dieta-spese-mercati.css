@@ -338,6 +338,7 @@
 #card-spese .subs-row:last-child { border-bottom: none; }
 #card-spese .subs-desc { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #card-spese .subs-amount { font-family: var(--font-mono); flex-shrink: 0; }
+#card-spese .subs-next { font-size: var(--fs-xs); color: var(--text-dim); flex-shrink: 0; }
 #card-spese .scan-btn {
   appearance: none; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text-dim);
   border-radius: 999px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;

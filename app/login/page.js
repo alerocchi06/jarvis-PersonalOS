@@ -136,7 +136,7 @@ export default function LoginPage() {
               <input
                 type="text"
                 inputMode="numeric"
-                placeholder="Codice a 6 cifre"
+                placeholder="Codice a 8 cifre"
                 value={resetCode}
                 onChange={(e) => setResetCode(e.target.value)}
                 autoFocus

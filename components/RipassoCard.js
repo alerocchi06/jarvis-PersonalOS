@@ -55,12 +55,14 @@ export default function RipassoCard({ university, persist, subjects }) {
   }
   async function preparaDomanda(id, lista) {
     const c = lista.find((x) => x.id === id);
-    if (!c || c.qa !== undefined) return;
+    if (!c || c.qa) return;
     setCarica(true);
     try {
       const res = await fetch("/api/ripasso", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ materia: c.materia, argomento: c.testo }) });
       const d = await res.json();
-      const qa = d.domanda ? { d: d.domanda, r: d.risposta } : null;
+      // se l'AI non risponde non si salva niente: prima la carta restava senza domanda per sempre (si riprova la volta dopo)
+      if (!d.domanda) return;
+      const qa = { d: d.domanda, r: d.risposta };
       cambiaCarte((fresche) => fresche.map((x) => (x.id === id ? { ...x, qa } : x)));
     } catch {} finally { setCarica(false); }
   }
@@ -106,9 +108,9 @@ export default function RipassoCard({ university, persist, subjects }) {
       {sessione && corrente && (
         <div className="rip-sessione">
           <div className="dim" style={{ fontSize: "12px" }}>{corrente.materia} · ancora {sessione.coda.length} {sessione.coda.length === 1 ? "carta" : "carte"}</div>
-          <p className="rip-testo">{carica && corrente.qa === undefined ? "Preparo la domanda…" : corrente.qa ? corrente.qa.d : `Spiega con parole tue: ${corrente.testo}`}</p>
+          <p className="rip-testo">{carica && !corrente.qa ? "Preparo la domanda…" : corrente.qa ? corrente.qa.d : `Spiega con parole tue: ${corrente.testo}`}</p>
           {!mostra ? (
-            <button type="button" className="uni-add-btn" onClick={() => setMostra(true)} disabled={carica && corrente.qa === undefined}>Mostra la risposta</button>
+            <button type="button" className="uni-add-btn" onClick={() => setMostra(true)} disabled={carica && !corrente.qa}>Mostra la risposta</button>
           ) : (
             <>
               <div className="int-feedback">{corrente.qa ? corrente.qa.r : `Controlla sui tuoi appunti: ${corrente.testo}`}</div>

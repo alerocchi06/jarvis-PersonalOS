@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { updateDailyLog } from "@/lib/store";
 import { getTodayKey } from "@/lib/date";
-import { numeroNeiLimiti, sanificaWatchWorkouts } from "@/lib/watchImport";
+import { numeroNeiLimiti, sanificaWatchWorkouts, unisciPalestra } from "@/lib/watchImport";
 import { eseguiAutomazioni } from "@/lib/automazioniEsegui";
 import { oreDiSonno, oreDaDurate } from "@/lib/sonno";
 import { totaliDaSalute, unisciTotaleYazio, percentualeGrasso } from "@/lib/cibiImport";
@@ -91,6 +91,7 @@ export async function POST(request) {
     totaliCibo = totaliDaSalute({ kcal: body.dietaryKcal, protein: body.dietaryProtein, carbs: body.dietaryCarbs, fat: body.dietaryFat });
     if (!totaliCibo) rejected.dietaryKcal = { value: body.dietaryKcal, motivo: "calorie non valide (serve un numero tra 1 e 10000)" };
   }
+  let palestra = null;
   for (const key of EDITABLE_FIELDS) {
     if (!(key in body)) continue;
     if (key === "restingHeartRate" || key === "hrv") {
@@ -131,17 +132,17 @@ export async function POST(request) {
               : `supera il limite di sanità (${max})`,
         };
       }
-    } else {
-      patch[key] = body[key];
+    } else if (key === "workouts" && Array.isArray(body[key]) && body[key].length) {
+      palestra = body[key];   // si unisce al registro del giorno, non lo sostituisce (unisciPalestra)
     }
   }
 
   // Chiavi giuste ma tutte vuote (tipico appena dopo mezzanotte): niente da salvare, non è un errore.
-  if (Object.keys(patch).length === 0 && !totaliCibo && soloCampiVuoti(body)) {
+  if (Object.keys(patch).length === 0 && !totaliCibo && !palestra && soloCampiVuoti(body)) {
     return NextResponse.json({ date, messaggio: "Salute non ha ancora dati per questo giorno: niente di nuovo da salvare." });
   }
 
-  if (Object.keys(patch).length === 0 && !totaliCibo) {
+  if (Object.keys(patch).length === 0 && !totaliCibo && !palestra) {
     return NextResponse.json(
       {
         error: "nessun campo riconosciuto — usa weight, bodyFat, leanMass, steps, activeEnergy, sleepHours (o sonnoCampioni), restingHeartRate, hrv, watchWorkouts, workouts, dietaryKcal (con dietaryProtein, dietaryCarbs, dietaryFat)",
@@ -154,10 +155,11 @@ export async function POST(request) {
 
   let prima = {};
   let updated = null;
-  if (Object.keys(patch).length > 0) {
+  if (Object.keys(patch).length > 0 || palestra) {
     updated = await updateDailyLog(date, (log) => {
       prima = log.health || {};
-      return { ...log, health: { ...log.health, ...patch, updatedAt: new Date().toISOString() } };
+      const voci = palestra && unisciPalestra(prima.workouts, palestra);
+      return { ...log, health: { ...log.health, ...patch, ...(voci ? { workouts: voci } : {}), updatedAt: new Date().toISOString() } };
     });
   }
   let ciboInfo = null;

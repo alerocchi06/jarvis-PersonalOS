@@ -138,6 +138,7 @@ async function importNewTickets(config, mail = gmail, mailArgs = { refreshToken:
                 createdAt: now.toISOString(),
               };
               await addAppointment(newAppointment);
+              ownAppointments.push(newAppointment);   // due mail dello stesso evento nello stesso giro (ordine e biglietto) non lo raddoppiano
               return newAppointment.id;
             })();
         if (document) {

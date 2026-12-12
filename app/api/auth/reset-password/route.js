@@ -12,8 +12,8 @@ const REASON_MESSAGES = {
 // Pubblica come /api/auth/forgot-password qui accanto — chi arriva qui
 // deve dimostrare di conoscere il codice appena mandato su Telegram,
 // null altro. Il tetto ai tentativi (RESET_MAX_ATTEMPTS in lib/store.js)
-// è la vera difesa contro chi provasse a indovinarlo: 6 cifre a caso
-// sarebbero un milione di combinazioni, ma solo 5 tentativi per codice.
+// è la vera difesa contro chi provasse a indovinarlo: 8 cifre a caso
+// (90 milioni di combinazioni) e solo 5 tentativi per codice.
 export async function POST(request) {
   const body = await request.json().catch(() => null);
   const code = typeof body?.code === "string" ? body.code.trim() : "";

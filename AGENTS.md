@@ -7,3 +7,5 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+Se in questa cartella c'è il file `GUIDA-PER-LE-AI.md`, leggilo prima di lavorare. Se c'è anche `MENTORE-PER-LE-AI.md` (il metodo di lavoro: verifiche, rapporto onesto, errori già fatti), leggi anche quello.

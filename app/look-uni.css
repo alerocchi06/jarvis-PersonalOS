@@ -6,8 +6,8 @@
 [data-look="nuovo"] .uni-esame-giorni small { font-size: 0.4em; font-weight: 600; letter-spacing: 0; margin-left: 4px; color: var(--text-dim); }
 [data-look="nuovo"] .uni-esame-materia { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 650; margin-top: 8px; }
 [data-look="nuovo"] .uni-esame-materia i { width: 10px; height: 10px; border-radius: 50%; background: var(--bar-color, var(--accent)); flex: none; }
-[data-look="nuovo"] .uni-esame-quando { font-size: 12.5px; color: var(--text-dim); }
-[data-look="nuovo"] .uni-esame-prep { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 0 0; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--text-dim); font: inherit; font-size: 12.5px; cursor: pointer; text-align: left; }
+[data-look="nuovo"] .uni-esame-quando { font-size: 13px; color: var(--text-dim); }
+[data-look="nuovo"] .uni-esame-prep { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 0 0; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--text-dim); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
 [data-look="nuovo"] .uni-esame-prep > span:last-child { margin-left: auto; }
 [data-look="nuovo"] .uni-esame-barra { flex: 0 0 56px; height: 6px; border-radius: 99px; background: var(--bg-sunken-2); overflow: hidden; }
 [data-look="nuovo"] .uni-esame-barra i { display: block; height: 100%; border-radius: 99px; background: var(--bar-color, var(--accent)); }

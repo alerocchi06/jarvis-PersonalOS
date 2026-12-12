@@ -544,7 +544,13 @@ export default function CardAbitudini({ active }) {
                     {timer?.habitId === h.id ? `■ ${fmtClock(Math.max(0, Math.floor((Date.now() - timer.startedAt) / 1000)))}` : "▶"}
                   </button>
                   {editingGoalId === h.id ? (
-                    <span className="habit-duration-edit" onClick={(e) => e.stopPropagation()}>
+                    <span
+                      className="habit-duration-edit"
+                      onClick={(e) => e.stopPropagation()}
+                      // si salva uscendo dai due campi, non passando dall'uno all'altro (se no i minuti per tocco non si cambiavano)
+                      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) saveDuration(h.id); }}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    >
                       <input
                         type="number"
                         min="1"
@@ -553,7 +559,6 @@ export default function CardAbitudini({ active }) {
                         title="Obiettivo (minuti al giorno)"
                         defaultValue={h.goal}
                         onChange={(e) => setGoalDraft(e.target.value)}
-                        onBlur={() => saveDuration(h.id)}
                         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                       />
                       <span className="dim">/tocco</span>
@@ -564,7 +569,6 @@ export default function CardAbitudini({ active }) {
                         title="Minuti aggiunti ad ogni tocco"
                         defaultValue={h.incrementMinutes || 15}
                         onChange={(e) => setIncrementDraft(e.target.value)}
-                        onBlur={() => saveDuration(h.id)}
                         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                       />
                     </span>

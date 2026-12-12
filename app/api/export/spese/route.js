@@ -44,14 +44,14 @@ export async function GET(request) {
     return [
       `${d}/${m}/${y}`,
       timeFmt.format(new Date(e.createdAt)),
-      e.description,
+      e.kind === "entrata" ? `Entrata: ${e.description}` : e.description,
       money(e.amount),
       categoryOf(e.description).replace(/^[^\p{L}]+/u, ""),
       PAYMENTS[e.paymentMethod] || "",
       SOURCES[e.source] || e.source || "",
     ].map(csvCell).join(";");
   });
-  const total = rows.reduce((s, e) => s + (e.amount || 0), 0);
+  const total = rows.filter((e) => e.kind !== "entrata").reduce((s, e) => s + (e.amount || 0), 0);
   lines.push(["", "", "TOTALE", money(total), "", "", ""].join(";"));
 
   const csv = "﻿" + [header.join(";"), ...lines].join("\r\n") + "\r\n";

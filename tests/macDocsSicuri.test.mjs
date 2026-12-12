@@ -1,0 +1,57 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  eNomeFileSensibile,
+  estensioneSupportata,
+  pulisciTestoDocumento,
+  cercaFilePertinenti,
+  formattaIndiceDocs,
+} from "../lib/macDocsSicuri.js";
+
+test("blocca i nomi file sensibili (documenti d'identità, banca, salute) e lascia passare studio e contratti", () => {
+  assert.equal(eNomeFileSensibile("carta d'identità fronte.pdf"), true);
+  assert.equal(eNomeFileSensibile("carta_identita_fronte.txt"), true);
+  assert.equal(eNomeFileSensibile("Bonifico n.110125.pdf"), true);
+  assert.equal(eNomeFileSensibile("estratto_conto_novembre.pdf"), true);
+  assert.equal(eNomeFileSensibile("referto_analisi_sangue.pdf"), true);
+  assert.equal(eNomeFileSensibile("Università/Analisi1_Lezione04_Limiti.pdf"), false);
+  assert.equal(eNomeFileSensibile("Contratti/Contratto_affitto_Milano.pdf"), false);
+  assert.equal(eNomeFileSensibile("Appunti/Fisica1_CorpoRigido.md"), false);
+});
+
+test("estensioni supportate: pdf, office, pptx, testo e markdown sì; eseguibili e zip no", () => {
+  for (const ok of ["slide.pdf", "appunti.md", "note.txt", "relazione.docx", "lezione.pptx", "tabella.csv"]) {
+    assert.equal(estensioneSupportata(ok), true, ok);
+  }
+  for (const no of ["foto.jpg", "archivio.zip", "app.dmg", "script.sh"]) {
+    assert.equal(estensioneSupportata(no), false, no);
+  }
+});
+
+test("pulisciTestoDocumento oscura IBAN, carte e codici fiscali e tronca con misura", () => {
+  const out = pulisciTestoDocumento("IBAN IT60X0542811101000000123456 CF RSSMRA85T10A562S carta 4532-1234-5678-9012 ciao");
+  assert.match(out, /\[IBAN omesso\]/);
+  assert.match(out, /\[codice fiscale omesso\]/);
+  assert.match(out, /\[carta omessa\]/);
+  assert.ok(out.includes("ciao"));
+  assert.ok(pulisciTestoDocumento("a".repeat(500), 100).length < 150);
+});
+
+test("cercaFilePertinenti trova i file giusti da richiesta naturale in italiano", () => {
+  const docs = [
+    { nome: "Fisica1_Corpo_Rigido.pdf", cartella: "Università", mtime: 10 },
+    { nome: "Analisi1_Integrali.pdf", cartella: "Università", mtime: 20 },
+    { nome: "Contratto_Affitto_2026.pdf", cartella: "Contratti", mtime: 30 },
+  ];
+  assert.equal(cercaFilePertinenti("spiegami il corpo rigido dalle mie slide di fisica", docs)[0]?.nome, "Fisica1_Corpo_Rigido.pdf");
+  assert.equal(cercaFilePertinenti("quanto preavviso c'è nel contratto di affitto?", docs)[0]?.nome, "Contratto_Affitto_2026.pdf");
+  assert.deepEqual(cercaFilePertinenti("che tempo fa a Roma domani?", docs), []);
+});
+
+test("formattaIndiceDocs mostra cartelle o istruzioni se vuoto", () => {
+  assert.match(formattaIndiceDocs([]), /Jarvis-Documenti/);
+  const txt = formattaIndiceDocs([{ nome: "Limiti.pdf", cartella: "Università" }], { macAcceso: true });
+  assert.match(txt, /Università/);
+  assert.match(txt, /Limiti\.pdf/);
+  assert.match(txt, /Mac pronto/);
+});

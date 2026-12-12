@@ -12,6 +12,7 @@ import { APP, haFunzione } from "@/lib/app";
 import FacciaJarvis from "./FacciaJarvis";
 import { avvisaNonSalvato } from "@/lib/avviso";
 import { normalizza, aggiungiPronta } from "@/lib/catturePronte";
+import { comandoSveglia } from "@/lib/sveglia";
 
 import { DESTINATION_LABELS, SPOKEN_DESTINATION_LABELS, quickChipsFor, sembraPiuCose } from "@/lib/captureTesti";
 import CaptureProposte from "@/components/CaptureProposte";
@@ -91,6 +92,8 @@ export default function CaptureBar() {
   const [multiCapturePrompt, setMultiCapturePrompt] = useState(null); // { fragments, original } | null
   const [multiCaptureStatus, setMultiCaptureStatus] = useState("idle"); // idle | saving
   const [ticketStatus, setTicketStatus] = useState("idle"); // idle | uploading | done | error
+  // Mentre scegli il file la domanda non deve sparire da sola: se spariva, il file scelto veniva perso senza un avviso.
+  const [scegliendoFile, setScegliendoFile] = useState(false);
   const recognitionRef = useRef(null);
   // La registrazione vocale del browser (continuous=false) finisce da sola
   // a ogni pausa — questi due ref lasciano l'effetto di setup (montato una
@@ -117,7 +120,7 @@ export default function CaptureBar() {
   // meno che stia succedendo qualcosa (caricamento, chiamata in corso).
   const anyPrompt = Boolean(ticketPrompt || movePrompt || bookingPrompt || flightPrompt || tripPrompt);
   const promptBusy =
-    ticketStatus === "uploading" || moveStatus === "moving" || bookingStatus === "saving" || callState === "confirm" || callState === "calling";
+    ticketStatus === "uploading" || (scegliendoFile && Boolean(ticketPrompt)) || moveStatus === "moving" || bookingStatus === "saving" || callState === "confirm" || callState === "calling";
   useEffect(() => {
     if (!anyPrompt || promptBusy) return undefined;
     const t = setTimeout(() => {
@@ -319,10 +322,6 @@ export default function CaptureBar() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) return undefined;
 
-    // Tollera qualche modo diverso di dire la stessa cosa, e qualche
-    // trascrizione imprecisa del nome (non è una parola italiana).
-    const WAKE_RE = /\b(?:e[ih]?|hey|ok|ciao)[,]?\s*(?:jarvis|giarvis|jarves)\b[,.]?\s*(.*)$/i;
-
     const wake = new SpeechRecognition();
     wake.lang = "it-IT";
     wake.continuous = true;
@@ -342,15 +341,16 @@ export default function CaptureBar() {
       try { wake.stop(); } catch {}
       if (command) {
         setText(command);
-        queueMicrotask(() => handleSendRef.current());
+        // il comando va passato a mano: alla prossima microattività React non ha ancora ridisegnato, e handleSend
+        // leggeva la barra vuota di prima (la frase compariva e non partiva mai).
+        queueMicrotask(() => handleSendRef.current(command));
       }
     }
 
     wake.onresult = (event) => {
       const transcript = Array.from(event.results).map((r) => r[0].transcript).join(" ");
-      const match = transcript.match(WAKE_RE);
-      if (!match) return;
-      const command = match[1].trim();
+      const command = comandoSveglia(transcript, APP.nome);
+      if (command === null) return;
       clearTimers();
       // "Continuous" non si ferma da solo a una pausa (a differenza del
       // riconoscimento a frase singola) — un po' di silenzio dopo l'ultima
@@ -485,8 +485,8 @@ export default function CaptureBar() {
     else startListening();
   }
 
-  async function handleSend() {
-    const value = text.trim();
+  async function handleSend(detto) {
+    const value = (typeof detto === "string" ? detto : text).trim();
     if (!value || status === "processing") return;
     // Jarvis reagisce nell'istante in cui premi invio, non quando torna
     // la risposta del server — quel giro (classificazione o domanda) può
@@ -680,6 +680,7 @@ export default function CaptureBar() {
       // volo...) — lo chiediamo subito, mentre l'evento è ancora fresco
       // in mente, non più tardi da qualche altra parte dell'app.
       if (data.destinazione === "calendario" && data.richiedeDocumento && data.recordId) {
+        setScegliendoFile(false);
         setTicketPrompt({ appointmentId: data.recordId, eventTitle: data.titolo });
         setTicketStatus("idle");
       }
@@ -766,6 +767,7 @@ export default function CaptureBar() {
   }
 
   function handleTicketNo() {
+    setScegliendoFile(false);
     setTicketPrompt(null);
   }
 
@@ -909,6 +911,7 @@ export default function CaptureBar() {
   }
 
   function handleTicketYes() {
+    setScegliendoFile(true);
     ticketFileRef.current?.click();
   }
 
@@ -918,6 +921,7 @@ export default function CaptureBar() {
   function handleTicketFileChange(e) {
     const file = e.target.files?.[0];
     e.target.value = "";
+    setScegliendoFile(false);
     if (!file || !ticketPrompt) return;
 
     setTicketStatus("uploading");

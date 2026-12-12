@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { updateState, readDebts } from "@/lib/store";
+import { conservaStoricoCarta } from "@/lib/cartaEsclusa";
+import { getTodayKey } from "@/lib/date";
 
 const TYPES = ["liquidita", "investito", "debito", "escluso"];
 
@@ -58,10 +60,12 @@ export async function POST(request) {
     source: "manuale",
   };
 
-  await updateState((state) => ({
-    ...state,
-    finance: { ...state.finance, snapshots: [...(state.finance?.snapshots || []), snapshot] },
-  }));
+  await updateState((state) => {
+    const snapshots = state.finance?.snapshots || [];
+    const ultima = snapshots.reduce((a, b) => (!a || b.extractedAt > a.extractedAt ? b : a), null);
+    snapshot.categories = conservaStoricoCarta(clean, ultima?.categories, getTodayKey().slice(0, 7));
+    return { ...state, finance: { ...state.finance, snapshots: [...snapshots, snapshot] } };
+  });
 
   return NextResponse.json({ snapshot });
 }

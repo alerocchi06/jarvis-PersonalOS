@@ -126,7 +126,7 @@ self.addEventListener("notificationclick", (event) => {
   let quick = null;
   if (event.action === "medicine-taken" && Array.isArray(data.medicines) && data.medicines.length > 0) {
     quick = {
-      work: () => Promise.all(data.medicines.map((name) => post("/api/medicines", { name, taken: true }))),
+      work: () => post("/api/medicines", { names: data.medicines, taken: true }),
       done: "Segnate come prese ✓",
     };
   } else if (event.action === "meal-log" && data.meal?.description) {

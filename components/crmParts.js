@@ -152,6 +152,8 @@ export function PersonField({ name, value, onSave, type, placeholder, icon, addL
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value || "");
   const [saving, setSaving] = useState(false);
+  // la bozza si riempie all'apertura: il valore arriva dopo il primo disegno, e un ✓ sul campo vuoto cancellava il dato
+  function apri() { setDraft(value || ""); setEditing(true); }
 
   if (editing) {
     return (
@@ -187,8 +189,8 @@ export function PersonField({ name, value, onSave, type, placeholder, icon, addL
         className="crm-person-chip"
         role="button"
         tabIndex={0}
-        onClick={() => setEditing(true)}
-        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setEditing(true); } }}
+        onClick={apri}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); apri(); } }}
         title={editTitle}
       >
         {icon} {format ? format(value) : value}

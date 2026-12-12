@@ -19,10 +19,21 @@ test("i messaggi utili di una chiamata, senza le conferme di lettura", () => {
     messages: [
       { id: "m1", from: "393331234567", type: "text", text: { body: "ho speso 12 euro" }, timestamp: "1764850000" },
       { id: "m2", from: "393331234567", type: "audio", audio: { id: "media9" }, timestamp: "1764850010" },
-      { id: "m3", from: "393331234567", type: "image", image: { id: "x" }, timestamp: "1764850020" },
+      { id: "m3", from: "393331234567", type: "image", image: { id: "x", mime_type: "image/png", caption: "segna" }, timestamp: "1764850020" },
+      { id: "m4", from: "393331234567", type: "document", document: { id: "d1" }, timestamp: "1764850030" },
+      { id: "m5", from: "393331234567", type: "text", text: { body: "Ci vediamo giovedì alle 20?" }, context: { forwarded: true }, timestamp: "1764850040" },
     ],
   } }] }] };
-  assert.deepEqual(messaggiDi(corpo).map((m) => [m.id, m.tipo, m.testo, m.mediaId]), [["m1", "testo", "ho speso 12 euro", null], ["m2", "audio", "", "media9"], ["m3", "altro", "", null]]);
+  assert.deepEqual(
+    messaggiDi(corpo).map((m) => [m.id, m.tipo, m.testo, m.mediaId, m.inoltrato]),
+    [
+      ["m1", "testo", "ho speso 12 euro", null, false],
+      ["m2", "audio", "", "media9", false],
+      ["m3", "immagine", "segna", "x", false],
+      ["m4", "altro", "", null, false],
+      ["m5", "testo", "Ci vediamo giovedì alle 20?", null, true],
+    ],
+  );
   assert.equal(soloCifre("+39 333 123 4567"), "393331234567");
   assert.deepEqual(messaggiDi({}), []);
 });
@@ -30,6 +41,11 @@ test("i messaggi utili di una chiamata, senza le conferme di lettura", () => {
 test("i comandi a parole", () => {
   assert.deepEqual(comandoDi("Oggi"), { tipo: "oggi" });
   assert.deepEqual(comandoDi("/oggi"), { tipo: "oggi" });
+  assert.deepEqual(comandoDi("/agenti"), { tipo: "agenti" });
+  assert.deepEqual(comandoDi("agenti"), { tipo: "agenti" });
+  assert.deepEqual(comandoDi("/bot"), { tipo: "agenti" });
+  assert.deepEqual(comandoDi("/doc"), { tipo: "docs" });
+  assert.deepEqual(comandoDi("documenti"), { tipo: "docs" });
   assert.deepEqual(comandoDi("spesa latte, uova e pane"), { tipo: "spesa", cose: ["latte", "uova", "pane"] });
   assert.deepEqual(comandoDi("spesa"), { tipo: "spesa", cose: [] });
   assert.deepEqual(comandoDi("peso 82,4"), { tipo: "peso", kg: 82.4 });
@@ -70,11 +86,12 @@ test("Twilio: la firma su indirizzo + modulo ordinato (esempio della documentazi
 
 test("Twilio: un messaggio diventa come quelli di Meta", () => {
   assert.deepEqual(messaggioTwilio(new URLSearchParams({ MessageSid: "SM1", From: "whatsapp:+393331234567", Body: "ho speso 3 euro", NumMedia: "0" })),
-    { id: "SM1", da: "393331234567", tipo: "testo", testo: "ho speso 3 euro", mediaUrl: null, quando: null });
+    { id: "SM1", da: "393331234567", tipo: "testo", testo: "ho speso 3 euro", mediaUrl: null, mimeType: null, inoltrato: false, quando: null });
   const voce = messaggioTwilio({ MessageSid: "SM2", From: "whatsapp:+393331234567", Body: "", NumMedia: "1", MediaContentType0: "audio/ogg", MediaUrl0: "https://api.twilio.com/x" });
   assert.equal(voce.tipo, "audio");
   assert.equal(voce.mediaUrl, "https://api.twilio.com/x");
-  assert.equal(messaggioTwilio({ MessageSid: "SM3", NumMedia: "1", MediaContentType0: "image/jpeg", MediaUrl0: "https://api.twilio.com/y" }).tipo, "altro");
+  assert.equal(messaggioTwilio({ MessageSid: "SM3", NumMedia: "1", MediaContentType0: "image/jpeg", MediaUrl0: "https://api.twilio.com/y" }).tipo, "immagine");
+  assert.equal(messaggioTwilio({ MessageSid: "SM4", NumMedia: "1", MediaContentType0: "application/pdf", MediaUrl0: "https://api.twilio.com/z" }).tipo, "altro");
   assert.equal(messaggioTwilio({}), null);
 });
 

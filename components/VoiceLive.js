@@ -67,7 +67,7 @@ export default function VoiceLive() {
     setHeard("");
     setMessage("");
     setElapsed(0);
-    const state = { pc: null, dc: null, stream: null, audio: null, reserved: 180, startedAt: 0, ended: false, timers: [], lastActivity: Date.now(), hiddenAt: 0 };
+    const state = { pc: null, dc: null, stream: null, audio: null, reserved: 0, startedAt: 0, ended: false, timers: [], lastActivity: Date.now(), hiddenAt: 0 };
     live.current = state;
     try {
       const sessionRes = await fetch("/api/voice-live/session", { method: "POST" });
@@ -75,11 +75,14 @@ export default function VoiceLive() {
       if (sessionRes.status === 503) throw new Error("La conversazione a voce non è ancora attiva qui.");
       if (!sessionRes.ok) throw new Error("Non riesco ad avviare la conversazione. Riprova tra poco.");
       const session = await sessionRes.json();
+      // Chiusa mentre si collegava: i minuti appena prenotati si restituiscono e non si va avanti (il microfono restava acceso).
+      if (state.ended) { rendiSecondi(session.reserved, 0); return; }
       state.reserved = session.reserved;
       setLimit(session.reserved);
       setLeftMin(Math.floor(session.remainingAfter / 60));
 
       state.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      if (state.ended) { state.stream.getTracks().forEach((t) => t.stop()); return; }
       const pc = new window.RTCPeerConnection();
       state.pc = pc;
       state.audio = document.createElement("audio");
@@ -100,6 +103,7 @@ export default function VoiceLive() {
         body: offer.sdp,
         headers: { Authorization: `Bearer ${session.token}`, "Content-Type": "application/sdp" },
       });
+      if (state.ended) return;
       if (!answer.ok) throw new Error("Non riesco a collegarmi alla voce. Riprova tra poco.");
       await pc.setRemoteDescription({ type: "answer", sdp: await answer.text() });
 
@@ -121,6 +125,8 @@ export default function VoiceLive() {
         }, 500)
       );
     } catch (error) {
+      // già chiusa a mano: niente errore, e non toccare una conversazione aperta dopo
+      if (state.ended) return;
       cleanup(0);
       live.current = null;
       setPhase("error");
@@ -194,8 +200,12 @@ export default function VoiceLive() {
     if (state.audio) state.audio.srcObject = null;
     emitSpeaking(false);
     emitOrb("idle");
-    // restituisce i secondi prenotati e non usati
-    fetch("/api/voice-live/end", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reserved: state.reserved, used: usedSeconds }) }).catch(() => {});
+    if (state.reserved) rendiSecondi(state.reserved, usedSeconds);
+  }
+
+  // restituisce i secondi prenotati e non usati
+  function rendiSecondi(reserved, used) {
+    fetch("/api/voice-live/end", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reserved, used }) }).catch(() => {});
   }
 
   function stop(why) {

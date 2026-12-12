@@ -6,7 +6,7 @@ import { Voce, Tracce } from "./Voce";
 
 // Sul telefono il piano è una settimana per volta, come il calendario della Home: sette giorni con dei pallini (uno per passo, spenti
 // quelli fatti), le frecce per passare da una settimana all'altra, e sotto i passi del giorno toccato da spuntare.
-export default function CalendarioSettimana({ piano, oggi, colorOf, toggleVoce, toggleLibero, dove, t, onApri, modificabile, tracce, onTastiera, onNuova }) {
+export default function CalendarioSettimana({ piano, oggi, colorOf, toggleVoce, toggleLibero, dove, t, onApri, modificabile, tracce, onTastiera, onNuova, onSpostaGiorno }) {
   const chiavi = Object.keys(piano.giorni).sort();
   const primaSett = lunedi(chiavi[0] || oggi), ultimaSett = lunedi(chiavi[chiavi.length - 1] || oggi);
   const inizio = oggi < primaSett ? primaSett : oggi > giornoPiu(ultimaSett, 6) ? ultimaSett : lunedi(oggi);
@@ -55,6 +55,7 @@ export default function CalendarioSettimana({ piano, oggi, colorOf, toggleVoce, 
           <b>{new Date(`${sel}T12:00:00Z`).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}</b>
           <span className="ps-mese-gazioni">
             {onNuova && piano.giorni[sel] && sel >= oggi && !libero && <button type="button" className="ps-ghost" onClick={() => onNuova(sel)}>+ voce</button>}
+            {onSpostaGiorno && piano.giorni[sel] && sel >= oggi && !libero && voceSel.some((v) => v.tipo === "manuale" && v.stato === "da fare") && <button type="button" className="ps-ghost" onClick={() => onSpostaGiorno(sel)}>Sposta giorno</button>}
             {piano.giorni[sel] && <button type="button" className="ps-ghost" onClick={() => toggleLibero(sel)}>{libero ? "Rimetti normale" : "Giorno libero"}</button>}
           </span>
         </div>

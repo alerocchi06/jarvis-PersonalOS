@@ -32,3 +32,13 @@ test("un solo dato: singolare e niente intervalli; pasti senza calorie senza num
   assert.match(t, /\(un giorno con il dato\)/);
   assert.match(t, /Alimentazione: un giorno con i pasti registrati, senza calorie stimate/);
 });
+
+test("gli esercizi di una seduta sono UN allenamento; contano anche quelli del Watch, senza doppioni", () => {
+  const righe = [
+    { date: "2026-12-01", workouts: [{ exercise: "Panca" }, { exercise: "Squat" }, { exercise: "Stacco" }], watchWorkouts: [{ tipo: "Pesi", minuti: 60 }, { tipo: "Corsa", minuti: 20 }] },
+    { date: "2026-12-03", workouts: [{ exercise: "Panca" }] },
+    { date: "2026-12-04", watchWorkouts: [{ tipo: "Pesi", minuti: 45 }] },
+  ];
+  const t = riassuntoMedico(righe, { oggi: "2026-12-05" });
+  assert.match(t, /Allenamenti: 4 \(Palestra ×2, Corsa, Pesi\)/);
+});

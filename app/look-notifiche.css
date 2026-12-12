@@ -1,6 +1,7 @@
 /* La pagina Notifiche (13 nov 2026): le schede in alto, poi una voce per avviso; il testo intero si apre con un tocco. */
 [data-look="nuovo"] .notif-schede { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-[data-look="nuovo"] .notif-scheda { border: 0; border-radius: 999px; padding: 8px 14px; min-height: 36px; background: var(--bg-sunken); color: var(--text-dim); font-size: 13px; font-weight: 600; cursor: pointer; }
+[data-look="nuovo"] .notif-scheda { border: 0; border-radius: 999px; padding: 8px 14px; min-height: 40px; background: var(--bg-sunken); color: var(--text-dim); font-size: 13px; font-weight: 600; cursor: pointer; }
+[data-look="nuovo"] .notif-scheda:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 999px; }
 [data-look="nuovo"] .notif-scheda.on { background: var(--accent); color: var(--bg, #000); }
 [data-look="nuovo"] .notif-vuoto { margin: 10px 2px; font-size: 14px; }
 [data-look="nuovo"] .notif-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -11,18 +12,19 @@
 [data-look="nuovo"] .notif-voce.urgente .notif-titolo::before { background: #ff6b5e; }
 [data-look="nuovo"] .notif-testa { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; background: none; border: 0; padding: 10px 0 4px; color: inherit; cursor: pointer; min-height: 44px; }
 [data-look="nuovo"] .notif-titolo { font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
-[data-look="nuovo"] .notif-quando { font-size: 12px; }
+[data-look="nuovo"] .notif-quando { font-size: 13px; }
 [data-look="nuovo"] .notif-testo { margin: 4px 0 0; font-size: 14px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 [data-look="nuovo"] .notif-testo.aperto { display: block; -webkit-line-clamp: unset; overflow: visible; }
 
 /* Rifatta il 4 dic 2026: "Adesso" (carte che portano dove serve) e "Arrivati" per giorno */
-[data-look="nuovo"] .notif-sezione { margin: 0 0 12px; font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-dim); }
+[data-look="nuovo"] .notif-sezione { margin: 0 0 12px; font-size: 14px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-dim); }
 [data-look="nuovo"] .notif-carte { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
 [data-look="nuovo"] .notif-carta {
   display: grid; grid-template-columns: 32px minmax(0, 1fr) 16px; align-items: center; gap: 10px; min-height: 64px; padding: 12px 14px;
   border: 1px solid var(--border); border-radius: 16px; background: var(--bg-sunken); color: var(--text); font: inherit; text-align: left; cursor: pointer;
 }
 [data-look="nuovo"] .notif-carta:hover { background: var(--bg-card-hover); }
+[data-look="nuovo"] .notif-carta:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 16px; }
 [data-look="nuovo"] .notif-carta.urgente { border-color: color-mix(in srgb, #ff6b5e 55%, var(--border)); }
 [data-look="nuovo"] .notif-carta-icona { font-size: 22px; line-height: 1; text-align: center; }
 [data-look="nuovo"] .notif-carta-testi { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

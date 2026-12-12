@@ -17,7 +17,7 @@ import { avvisaNonSalvato } from "@/lib/avviso";
 const STATUS_ORDER = ["in-corso", "da-leggere", "finito"];
 const STATUS_LABELS = { "da-leggere": "Da leggere", "in-corso": "In corso", finito: "Finiti" };
 
-function BookRow({ book, onStart, onFinish, onReopen, onRemove, onPage, onPages, onRate }) {
+function BookRow({ book, onStart, onFinish, onReopen, onRemove, onProgress, onRate }) {
   const [editingPages, setEditingPages] = useState(false);
   const [pageDraft, setPageDraft] = useState(String(book.currentPage ?? ""));
   const [totalDraft, setTotalDraft] = useState(String(book.pages ?? ""));
@@ -31,8 +31,8 @@ function BookRow({ book, onStart, onFinish, onReopen, onRemove, onPage, onPages,
     setEditingPages(false);
     const page = parseInt(pageDraft, 10);
     const total = parseInt(totalDraft, 10);
-    onPage(Number.isFinite(page) && page >= 0 ? page : null);
-    onPages(Number.isFinite(total) && total > 0 ? total : null);
+    // una scrittura sola: erano due, e la seconda (il totale) rimetteva la pagina di prima
+    onProgress(Number.isFinite(page) && page >= 0 ? page : null, Number.isFinite(total) && total > 0 ? total : null);
   }
 
   return (
@@ -46,10 +46,14 @@ function BookRow({ book, onStart, onFinish, onReopen, onRemove, onPage, onPages,
           <form
             className="letture-page-edit"
             onSubmit={(e) => { e.preventDefault(); saveProgress(); }}
+            // si salva quando esci dai due campi, non passando dall'uno all'altro (se no il totale non si poteva scrivere)
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) saveProgress(); }}
           >
-            <input type="number" min="0" autoFocus placeholder="pag." value={pageDraft} onChange={(e) => setPageDraft(e.target.value)} onBlur={saveProgress} />
+            <input type="number" min="0" autoFocus placeholder="pag." value={pageDraft} onChange={(e) => setPageDraft(e.target.value)} />
             <span className="dim">/</span>
-            <input type="number" min="1" placeholder="tot." value={totalDraft} onChange={(e) => setTotalDraft(e.target.value)} onBlur={saveProgress} />
+            <input type="number" min="1" placeholder="tot." value={totalDraft} onChange={(e) => setTotalDraft(e.target.value)} />
+            {/* con due campi serve un pulsante di invio, se no il tasto Invio non salva */}
+            <button type="submit" hidden />
           </form>
         ) : (
           <button type="button" className="letture-progress" onClick={() => setEditingPages(true)} title="Tocca per segnare a che pagina sei">
@@ -268,8 +272,7 @@ export default function CardLetture({ active }) {
               onFinish={() => updateBook(b.id, { status: "finito", finishedAt: new Date().toISOString() })}
               onReopen={() => updateBook(b.id, { status: "in-corso", finishedAt: null })}
               onRemove={() => removeBook(b.id)}
-              onPage={(p) => updateBook(b.id, { currentPage: p })}
-              onPages={(p) => updateBook(b.id, { pages: p })}
+              onProgress={(currentPage, pages) => updateBook(b.id, { currentPage, pages })}
               onRate={(r) => updateBook(b.id, { rating: r })}
             />
           ))}

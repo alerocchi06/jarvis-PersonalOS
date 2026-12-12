@@ -9,6 +9,7 @@ import { APP } from "@/lib/app";
 import { fasciaEffettiva } from "@/lib/rimanda";
 import { esamiDaAvvisare } from "@/lib/riepilogoSera";
 import { notifica } from "@/lib/notifica";
+import { eseguiAutomazioni } from "@/lib/automazioniEsegui";
 
 // Il riepilogo mattutino — Jarvis che avvisa lui, invece di aspettare che
 // tu gli scriva. Chiamata da Vercel Cron (vercel.json), una volta al
@@ -132,7 +133,7 @@ export async function GET(request) {
 
     const tasksClosed = state.tasks.filter((t) => t.completedAt && new Date(t.completedAt) >= weekAgo);
     const weekSpending = (state.expenses || [])
-      .filter((e) => e.amount != null && new Date(e.createdAt) >= weekAgo)
+      .filter((e) => e.amount != null && e.kind !== "entrata" && new Date(e.createdAt) >= weekAgo)
       .reduce((sum, e) => sum + e.amount, 0);
     const streak = await readStreak().catch(() => null);
 
@@ -166,6 +167,11 @@ export async function GET(request) {
     url: briefingUrl,
     tag: "morning-briefing",
   });
+
+  await eseguiAutomazioni({ tipo: "programma", fascia: "mattina" });
+  if (new Date(`${today}T12:00:00Z`).getUTCDay() === 1) {
+    await eseguiAutomazioni({ tipo: "programma", fascia: "lunedi_mattina" });
+  }
 
   return NextResponse.json({ ok: true, events: todayEvents.length, tasks: todayTasks.length, overdue: overdueTasks.length, allegati: documentsToSend });
 }

@@ -26,6 +26,7 @@ export async function POST(request) {
   // stanza. Quale agente risponde e cosa può vedere della conversazione lo decide
   // lib/conversation.js, con la privacy sopra a tutto.
   const history = sanitizeHistory(body?.history);
+  const voce = body?.voce === true;
   const agentId = chooseAgent({ text, isQuestion: isQuestion(text), history, forced: typeof body?.agente === "string" ? body.agente : null });
   const context = historyContext(AGENTS[agentId], history);
   const ctx = { proposals: [] };
@@ -52,10 +53,10 @@ export async function POST(request) {
             send({ type: "agente", id: "generale", nome: "Squadra di Jarvis", icona: "🧩", gratis: true });
             send({ type: "provider", provider: "groq" });
             if (contributi.length === 0) send({ type: "testo", testo: "Gli agenti non sono riusciti a rispondere: riprova tra poco." });
-            else for await (const chunk of sintesi({ text, contributi })) { if (closed) break; send({ type: "testo", testo: chunk }); }
+            else for await (const chunk of sintesi({ text, contributi, voce })) { if (closed) break; send({ type: "testo", testo: chunk }); }
           }
         } else {
-          for await (const chunk of streamAgentAnswer(text, { agentId, onEvent: send, ctx, context })) {
+          for await (const chunk of streamAgentAnswer(text, { agentId, onEvent: send, ctx, context, voce })) {
             if (closed) break;
             send({ type: "testo", testo: chunk });
           }

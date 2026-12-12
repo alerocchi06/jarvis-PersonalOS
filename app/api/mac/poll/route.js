@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { macAllowed } from "@/lib/macAuth";
 import { claimNextMacCommand } from "@/lib/store";
 import { validateMacCommand } from "@/lib/macCommands";
+import { decodificaRichiestaBot } from "@/lib/mausbotPonte";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,11 @@ export async function POST(request) {
   try {
     const next = await claimNextMacCommand();
     if (!next) return NextResponse.json({ comando: null });
+    if (next.comando === "mausbot") {
+      const req = decodificaRichiestaBot(next.argomento);
+      if (!req) return NextResponse.json({ comando: null });
+      return NextResponse.json({ comando: { id: next.id, comando: "mausbot", ...req } });
+    }
     const valid = validateMacCommand(next);
     if (!valid) return NextResponse.json({ comando: null });
     return NextResponse.json({ comando: { id: next.id, ...valid } });

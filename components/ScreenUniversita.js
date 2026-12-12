@@ -5,7 +5,7 @@ import { inFila } from "@/lib/scrittureInFila";
 import { cachedFetch } from "@/lib/fetchCache";
 import { notifyCapture } from "@/lib/useAutoRefresh";
 import { getTodayKey } from "@/lib/date";
-import { fraseUni, giorniA } from "@/lib/uniFrase";
+import { fraseUni, giorniA, orarioInCorso } from "@/lib/uniFrase";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import Ico from "./Ico";
 import { useTelefono } from "@/lib/useTelefono";
@@ -376,8 +376,9 @@ export default function ScreenUniversita({ active }) {
   }
   function saveExam(exam) {
     persist((u) => {
+      // gli argomenti non si cambiano in questo riquadro: restano quelli appena riletti (aggiunti o spuntati intanto altrove)
       const lista = u.exams || [];
-      const exams = lista.some((e) => e.id === exam.id) ? lista.map((e) => (e.id === exam.id ? exam : e)) : [...lista, exam];
+      const exams = lista.some((e) => e.id === exam.id) ? lista.map((e) => (e.id === exam.id ? { ...e, ...exam, topics: e.topics || [] } : e)) : [...lista, exam];
       return { ...u, exams: [...exams].sort((a, b) => a.date.localeCompare(b.date)) };
     });
     setEditingExam(null);
@@ -433,7 +434,7 @@ export default function ScreenUniversita({ active }) {
   const days = [0, 1, 2, 3, 4, 5, 6].filter((d) => d < 5 || university.schedule.some((c) => c.day === d));
   const todayKey = getTodayKey();
   const todayDay = (new Date(`${todayKey}T12:00:00`).getDay() + 6) % 7; // JS: 0=dom..6=sab → 0=lun..6=dom
-  const frase = fraseUni({ esami: university.exams, oggi: todayKey, lezioniOggi: university.schedule.filter((c) => c.day === todayDay), ora: new Date().toTimeString().slice(0, 5), haOrario: university.schedule.length > 0 });
+  const frase = fraseUni({ esami: university.exams, oggi: todayKey, lezioniOggi: orarioInCorso(university, todayKey).filter((c) => c.day === todayDay), ora: new Date().toTimeString().slice(0, 5), haOrario: university.schedule.length > 0 });
 
   const starts = university.schedule.map((c) => timeToMinutes(c.start));
   const ends = university.schedule.map((c) => timeToMinutes(c.end));

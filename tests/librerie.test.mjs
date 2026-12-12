@@ -118,7 +118,7 @@ test("la password si salva in hash con sale e si verifica", async () => {
 });
 
 test("il codice di reset ha 6 cifre e si confronta in hash", async () => {
-  for (let i = 0; i < 50; i++) assert.match(generateResetCode(), /^\d{6}$/);
+  for (let i = 0; i < 50; i++) assert.match(generateResetCode(), /^\d{8}$/);
   const h = await hashResetCode("123456");
   assert.equal(h, await hashResetCode("123456"));
   assert.notEqual(h, await hashResetCode("123457"));

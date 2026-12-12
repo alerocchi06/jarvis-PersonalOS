@@ -742,7 +742,7 @@ export default function DietaSpesa({ active, vista = null }) {
                     <div className={`diet-medicine${taken ? " taken" : ""}`} key={m.name}>
                       <span>
                         {m.name}{m.dose ? ` — ${m.dose}` : ""} · {m.time}
-                        {endLabel ? ` — fino all'${endLabel}.` : "."}
+                        {endLabel ? ` — fino ${/^(1|8|11)\b/.test(endLabel) ? "all'" : "al "}${endLabel}.` : "."}
                       </span>
                       <button
                         type="button"

@@ -26,7 +26,7 @@ const FRAME_MS = 33;
 const FRAME_MS_TELEFONO = 66;
 
 // vita (dic 2026, lib/casaVita.js): scatoloni, libri, bandiera, ospiti e l'oggetto raro del giorno, ricavati dai dati della Home.
-export default function CasaPixel({ agentState = {}, bubbles = {}, selected = null, onPick = null, arredo = [], edit = false, onEdit = null, paused = false, badges = {}, azioniLuoghi = {}, vita = null, canvasRefEsterno = null }) {
+export default function CasaPixel({ agentState = {}, bubbles = {}, selected = null, onPick = null, arredo = [], edit = false, onEdit = null, paused = false, badges = {}, azioniLuoghi = {}, vita = null, canvasRefEsterno = null, macBots = [], macStatus = null, selectedMacBot = null, onPickMacBot = null }) {
   const canvasRefInterno = useRef(null);
   const canvasRef = canvasRefEsterno || canvasRefInterno;   // chi vuole la foto della casa (idea 151) passa il suo
   const vitaRef = useRef(vita);
@@ -171,6 +171,17 @@ export default function CasaPixel({ agentState = {}, bubbles = {}, selected = nu
     }), ...places];
   }, []);
 
+  const botsByRoom = useMemo(() => {
+    const map = {};
+    for (const b of macBots || []) {
+      const stanza = b?.stanza && ROOMS[b.stanza] ? b.stanza : "generale";
+      const k = roomKey(stanza);
+      if (!map[k]) map[k] = [];
+      map[k].push(b);
+    }
+    return map;
+  }, [macBots]);
+
   return (
     <div className={`casa${edit ? " casa-editing" : ""}`} role="img" aria-label={`La casa di ${APP.nome}: una stanza per ogni agente`}>
       <canvas ref={canvasRef} width={W} height={H} className="casa-canvas" aria-hidden="true" onClick={onCanvasClick} />
@@ -187,15 +198,48 @@ export default function CasaPixel({ agentState = {}, bubbles = {}, selected = nu
         const luogo = azioniLuoghi[key];   // cucina e giardino non hanno un agente: al massimo una scorciatoia
         const agente = Boolean(onPick && members.length);
         const clickable = agente || Boolean(luogo);
-        const Tag = clickable ? "button" : "div";
         const onClick = agente ? () => onPick(pickId) : luogo ? luogo.onClick : undefined;
-        const ag = agente ? AGENT_LIST.find((a) => a.id === pickable[0]) : null;   // per l'anteprima al passaggio del mouse (solo sul computer)
         const label = agente ? (pickId ? `Parla con ${AGENT_LIST.find((a) => a.id === pickId)?.nome}` : "Torna alla scelta automatica") : luogo?.label;
+        const roomBots = onPickMacBot ? (botsByRoom[key] || []) : [];
+        const hasBotSelected = Boolean(selectedMacBot && roomBots.some((b) => b.nome.toLowerCase() === selectedMacBot.toLowerCase()));
+        const isSelected = Boolean((selected && members.includes(selected)) || hasBotSelected);
+        const roomStyle = { left: `${(r.x / W) * 100}%`, top: `${(r.y / H) * 100}%`, width: `${(r.w / W) * 100}%`, height: `${(r.h / H) * 100}%` };
+        if (roomBots.length > 0) {
+          return (
+            <div key={key} className={`casa-room casa-room-host${on ? " on" : ""}${badges[key] ? " ha-badge" : ""}${isSelected ? " sel" : ""}${clickable ? " pick" : ""}`} style={roomStyle}>
+              {clickable && (
+                <button type="button" className="casa-room-hit" onClick={onClick} aria-label={label} aria-pressed={agente ? Boolean(selected && members.includes(selected)) : undefined} />
+              )}
+              <div className="casa-bots" aria-label={`Bot Mac in ${nome}`}>
+                {roomBots.map((b) => {
+                  const selBot = Boolean(selectedMacBot && selectedMacBot.toLowerCase() === b.nome.toLowerCase());
+                  const workBot = Boolean(macStatus?.occupato && macStatus.occupato.toLowerCase() === b.nome.toLowerCase());
+                  return (
+                    <button
+                      key={b.nome}
+                      type="button"
+                      className={`casa-bot-pill${selBot ? " on" : ""}${workBot ? " work" : ""}`}
+                      aria-pressed={selBot}
+                      title={`${b.nome} · ${b.ruolo || "Bot sul Mac"}`}
+                      onClick={(e) => { e.stopPropagation(); onPickMacBot(b.nome); }}
+                    >
+                      <i className={`casa-bot-dot ${workBot ? "work" : macStatus?.macAcceso ? "on" : "off"}`} aria-hidden="true" />
+                      <span>{b.icona || "🤖"} {b.nome}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <span className={`casa-label${icons ? " ha-ico" : ""}`}>{icons && <span className="casa-ico">{icons} </span>}<span className="casa-nome">{nome}</span></span>
+              {badges[key] && <span className="casa-badge">{badges[key]}</span>}
+              {on && bubble && <span className="casa-bubble" role="status">{bubble}</span>}
+            </div>
+          );
+        }
+        const Tag = clickable ? "button" : "div";
         return (
-          <Tag key={key} type={clickable ? "button" : undefined} onClick={clickable ? onClick : undefined} aria-label={clickable ? label : undefined} aria-pressed={agente ? Boolean(selected && members.includes(selected)) : undefined} className={`casa-room${on ? " on" : ""}${badges[key] ? " ha-badge" : ""}${selected && members.includes(selected) ? " sel" : ""}${clickable ? " pick" : ""}`} style={{ left: `${(r.x / W) * 100}%`, top: `${(r.y / H) * 100}%`, width: `${(r.w / W) * 100}%`, height: `${(r.h / H) * 100}%` }}>
+          <Tag key={key} type={clickable ? "button" : undefined} onClick={clickable ? onClick : undefined} aria-label={clickable ? label : undefined} aria-pressed={agente ? Boolean(selected && members.includes(selected)) : undefined} className={`casa-room${on ? " on" : ""}${badges[key] ? " ha-badge" : ""}${isSelected ? " sel" : ""}${clickable ? " pick" : ""}`} style={roomStyle}>
             <span className={`casa-label${icons ? " ha-ico" : ""}`}>{icons && <span className="casa-ico">{icons} </span>}<span className="casa-nome">{nome}</span></span>
             {badges[key] && <span className="casa-badge">{badges[key]}</span>}
-            {ag && <span className="casa-anteprima" aria-hidden="true"><b>{ag.icona} {ag.nome}</b><span>{ag.descrizione}</span>{badges[key] && <em>{badges[key]}</em>}</span>}
             {on && bubble && <span className="casa-bubble" role="status">{bubble}</span>}
           </Tag>
         );

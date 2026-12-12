@@ -62,11 +62,12 @@ export default function CardIncarichi({ grouped = false, onStats = null }) {
         body: JSON.stringify({ kind: "research", title }),
       });
       const data = await res.json();
-      if (data.assignment) setResearchList((prev) => [data.assignment, ...prev]);
+      if (!data.assignment) throw new Error("rifiutata");
+      setResearchList((prev) => [data.assignment, ...prev]);
     } catch {
-      // Silenzioso: la richiesta arriva comunque su Telegram anche se
-      // questa risposta si perde per strada — non c'è nulla da riprovare
-      // qui, ricaricare la pagina rilegge lo stato vero dal server.
+      // la richiesta scritta torna nella casella e si dice che non è andata: prima spariva in silenzio
+      setResearchDraft((attuale) => attuale || title);
+      avvisaNonSalvato("la ricerca");
     } finally {
       setResearching(false);
     }
@@ -111,10 +112,9 @@ export default function CardIncarichi({ grouped = false, onStats = null }) {
         setActionList((prev) => [data.assignment, ...prev]);
         setActionTo("");
         setActionTitle("");
-      }
+      } else avvisaNonSalvato("la bozza");
     } catch {
-      // vedi handleRunResearch sopra: silenzioso apposta, non c'è nulla
-      // da riprovare da qui.
+      avvisaNonSalvato("la bozza");
     } finally {
       setCreatingAction(false);
     }

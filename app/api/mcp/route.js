@@ -11,7 +11,8 @@ export async function POST(request) {
   if (!mcpAllowed(request)) return NextResponse.json({ jsonrpc: "2.0", error: { code: -32001, message: "non autorizzato" }, id: null }, { status: 401 });
   const body = await request.json().catch(() => null);
   if (!body) return NextResponse.json({ jsonrpc: "2.0", error: { code: -32700, message: "JSON non valido" }, id: null }, { status: 400 });
-  const out = await handleMcp(body);
+  const sicuro = new URL(request.url).searchParams.get("sicuro") === "1";
+  const out = await handleMcp(body, { sicuro });
   if (out === null) return new NextResponse(null, { status: 202 });
   return NextResponse.json(out);
 }

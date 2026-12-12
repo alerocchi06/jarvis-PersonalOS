@@ -95,7 +95,7 @@ html { background-color: var(--bg, #121211); }
   [data-look="nuovo"] .rq-studio, [data-look="nuovo"] .rq-corpo { grid-column: span 12 !important; min-height: 0; }
   [data-look="nuovo"] .rq-task { min-height: 0; }
   [data-look="nuovo"] .rq-studio-lista li { align-items: center; }
-  [data-look="nuovo"] .rq-studio-lista .rq-spunta { width: 34px !important; height: 34px !important; min-width: 34px !important; min-height: 34px !important; flex: none; }
+  /* Studio list: eredita 40px dal mobile base (look-home.css via @media pointer:coarse) */
 }
 @media (max-width: 700px) {
   /* Calendario: l'intestazione va a capo invece di uscire dal bordo (le frecce erano tagliate) */
@@ -193,6 +193,8 @@ html { background-color: var(--bg, #121211); }
   :root[data-look="nuovo"] #card-letture .letture-add-btn, :root[data-look="nuovo"] #card-viaggi .viaggi-add-btn { min-height: 40px; }
   :root[data-look="nuovo"] #card-liste-condivise .lc-voci label { min-height: 40px; }
   :root[data-look="nuovo"] #screen-home .home-notizie-riga .hnr-titolo { min-height: 40px; }
+  /* (7 dic 2026, misurato con npm run qualita) "tutte ›" nella scheda notizie della Home era 39×16 */
+  :root[data-look="nuovo"] #grid-container .card.news.nw-compatta .uni-add-btn { min-height: 40px; min-width: 40px; }
   :root[data-look="nuovo"] .bar-row-check, :root[data-look="nuovo"] .bar-row-remove, :root[data-look="nuovo"] .bar-row-location,
   :root[data-look="nuovo"] #card-calendario .event-remove, :root[data-look="nuovo"] #card-calendario .event-attach,
   :root[data-look="nuovo"] #card-calendario .eloc, :root[data-look="nuovo"] #card-liste-condivise .lc-voci input,
@@ -211,3 +213,6 @@ html { background-color: var(--bg, #121211); }
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%);
   }
 }
+
+/* "Aggiungi il patrimonio ›" in Soldi quando non c'è ancora: vale anche col mouse, quindi fuori dai blocchi solo-telefono */
+:root[data-look="nuovo"] .soldi2-aggiungi { min-height: 40px; align-self: flex-start; background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }

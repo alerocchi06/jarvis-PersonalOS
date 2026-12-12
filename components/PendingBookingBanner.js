@@ -51,12 +51,13 @@ export default function PendingBookingBanner() {
 
   async function respond(action) {
     setStatus("resolving");
+    // senza rete restava su "Prenotando…" per sempre
     const res = await fetch(`/api/bookings/${bookingId}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action }),
-    });
-    const data = await res.json().catch(() => ({ ok: false }));
+    }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({ ok: false })) : { ok: false };
     setResult(data);
     setStatus("done");
     if (data.ok) notifyCapture();

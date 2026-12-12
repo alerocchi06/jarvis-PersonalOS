@@ -84,12 +84,15 @@ export default function Home() {
   }, []);
   const [jarvisModeOpen, setJarvisModeOpen] = useState(false);
   const [jarvisAgente, setJarvisAgente] = useState(null);
+  const [jarvisMacBot, setJarvisMacBot] = useState(null);
   const [jarvisLato, setJarvisLato] = useState(false);   // sul computer, toccando una stanza l'agente si apre in un pannello a destra (JarvisMode lato)   // l'agente su cui apre la Modalità Jarvis (toccando una stanza della Home)
   useEffect(() => {
     const open = (e) => {
       const agente = typeof e?.detail?.agente === "string" ? e.detail.agente : null;
+      const macBot = typeof e?.detail?.macBot === "string" ? e.detail.macBot : null;
       setJarvisAgente(agente);
-      setJarvisLato(Boolean(agente) && window.matchMedia("(min-width: 901px)").matches);
+      setJarvisMacBot(macBot);
+      setJarvisLato(Boolean(agente || macBot) && window.matchMedia("(min-width: 901px)").matches);
       setJarvisModeOpen(true);
     };
     window.addEventListener("jarvis:open-mode", open);
@@ -417,7 +420,7 @@ export default function Home() {
         {haFunzione("news") && mountedScreens.has("news") && <ScreenNews active={activeScreen === "news"} />}
         {haFunzione("notifiche") && mountedScreens.has("notifiche") && <ScreenNotifiche active={activeScreen === "notifiche"} onChangeScreen={activateScreen} />}
         {haFunzione("agenti") && mountedScreens.has("agenti") && <ScreenAgenti active={activeScreen === "agenti"} />}
-        {haFunzione("agenti") && jarvisModeOpen && <JarvisMode initialAgent={jarvisAgente} lato={jarvisLato} onClose={() => setJarvisModeOpen(false)} />}
+        {haFunzione("agenti") && jarvisModeOpen && <JarvisMode initialAgent={jarvisAgente} initialMacBot={jarvisMacBot} lato={jarvisLato} onClose={() => setJarvisModeOpen(false)} />}
       </div>
       <CaptureBar />
       <PendingBookingBanner />

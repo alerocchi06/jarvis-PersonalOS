@@ -91,17 +91,6 @@ export default function SettingsDati({ BACKUP_KEY, apiCosts, cancelRestore, cat,
                   ? "Vicino al tetto mensile — oltre, la voce passa in automatico a quella di sistema."
                   : "Sotto il tetto del piano gratuito, si azzera a inizio mese."}
               </span>
-              <span className="settings-note-label" style={{ marginTop: "8px", display: "block" }}>
-                Memoria (Honcho) — ${voiceMemoryUsage.honchoUsd.toFixed(3)} / ${voiceMemoryUsage.honchoCap} spesi in totale
-              </span>
-              <span
-                className="settings-note-body"
-                style={voiceMemoryUsage.honchoUsd / voiceMemoryUsage.honchoCap > 0.8 ? { color: "var(--orange)" } : undefined}
-              >
-                {voiceMemoryUsage.honchoUsd / voiceMemoryUsage.honchoCap > 0.8
-                  ? `Vicino al tetto a vita — oltre, ${APP.nome} smette di imparare cose nuove.`
-                  : "Credito a vita, mai rinnovato — a questo ritmo dura anni."}
-              </span>
             </div>
           )}
 

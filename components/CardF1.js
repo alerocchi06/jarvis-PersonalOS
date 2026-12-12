@@ -235,7 +235,7 @@ export default function CardF1({ active }) {
         return (
           <div className="f1v" style={{ "--f1": color }}>
             <div className="f1v-testa">
-              {TEAM_LOGOS[team.id] && <span className="f1v-logo" style={{ background: color }}><img src={TEAM_LOGOS[team.id]} alt="" /></span>}
+              {TEAM_LOGOS[team.id] && <span className="f1v-logo" style={{ background: color }}><img src={TEAM_LOGOS[team.id]} alt="" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.parentElement.style.display = "none"; }} /></span>}
               <div className="f1v-team">
                 <b>{team.name}</b>
                 {teamDrivers.length > 0 && <span>{teamDrivers.map((d) => d.name.split(" ").pop()).join(" · ")}</span>}

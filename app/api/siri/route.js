@@ -1,9 +1,8 @@
-import { NextResponse, after } from "next/server";
+import { NextResponse } from "next/server";
 import { timingSafeEqual } from "@/lib/auth";
 import { runCapture } from "@/lib/capture";
 import { streamAgentAnswer, pickAgent } from "@/lib/agent";
 import { readWeekReview, formatWeekReview } from "@/lib/weekReview";
-import { rememberCapture } from "@/lib/honcho";
 import { recordLoginFailure, countRecentLoginFailures } from "@/lib/store";
 import { sembraDomandaParlata, chiedeLaSettimana, perLaVoce, confermaParlata } from "@/lib/siri";
 import { leggiScreenshot } from "@/lib/siriScreenshot";
@@ -65,7 +64,6 @@ async function rispondi(domanda) {
 
 async function cattura(testo) {
   const r = await runCapture(testo);
-  after(() => rememberCapture(testo, r.destinazione !== "email" && r.azione !== "elimina" ? `Salvato in ${r.destinazione}${r.titolo ? `: ${r.titolo}` : ""}.` : null));
   return confermaParlata(r, process.env.USER_TIMEZONE || "Europe/Rome");
 }
 

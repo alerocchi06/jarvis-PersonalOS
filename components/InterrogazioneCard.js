@@ -83,9 +83,11 @@ export default function InterrogazioneCard({ university, persist, subjects }) {
     const r = risposta.trim();
     if (!r || attesa) return;
     stopSpeaking();
+    try { recRef.current?.abort(); } catch {}   // la dettatura accesa riscriveva la risposta appena inviata nella casella
     const nuova = [...storia.filter((t) => t.risposta !== undefined), { domanda, risposta: r }];
     setRisposta("");
-    await turno(nuova);
+    // se l'invio non riesce (rete, AI ferma) la risposta scritta torna nella casella: prima si perdeva
+    if ((await turno(nuova)) === undefined) setRisposta(r);
   }
   function dettatura() {
     const SR = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);

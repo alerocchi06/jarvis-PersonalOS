@@ -14,19 +14,19 @@ export async function GET() {
 
 export async function POST(request) {
   const body = await request.json().catch(() => null);
-  const name = typeof body?.name === "string" ? body.name.trim() : null;
+  // una o più medicine in UNA scrittura sola: mandate una per richiesta tutte insieme, se ne salvava una (le altre si sovrascrivevano)
+  const names = (Array.isArray(body?.names) ? body.names : [body?.name]).map((n) => (typeof n === "string" ? n.trim() : "")).filter(Boolean);
 
-  if (!name || !("taken" in (body || {}))) {
+  if (!names.length || !("taken" in (body || {}))) {
     return NextResponse.json({ error: "servono name e taken" }, { status: 400 });
   }
 
   const date = getTodayKey();
   const updated = await updateDailyLog(date, (log) => {
     const medicines = { ...log.medicines };
-    if (body.taken) {
-      medicines[name] = new Date().toISOString();
-    } else {
-      delete medicines[name];
+    for (const name of names) {
+      if (body.taken) medicines[name] = new Date().toISOString();
+      else delete medicines[name];
     }
     return { ...log, medicines };
   });

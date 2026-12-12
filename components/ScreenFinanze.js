@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { notifyCapture } from "@/lib/useAutoRefresh";
+import { notifyCapture, useAutoRefresh } from "@/lib/useAutoRefresh";
 import { cachedFetch } from "@/lib/fetchCache";
 import SoldiTesta from "./SoldiTesta";
 import CardObiettivi from "./CardObiettivi";
@@ -172,10 +172,11 @@ export default function ScreenFinanze({ active }) {
   const [showHistoryCard, setShowHistoryCard] = useState(false);
   const [syncMessage, setSyncMessage] = useState(null);
 
-  useEffect(() => {
-    load();
+  // La pagina resta montata: va riletta dopo una spesa o un debito, se no "Modifica" ripartiva dai numeri vecchi e salvando li rimetteva.
+  useAutoRefresh(() => {
+    load().catch(() => {});
     cachedFetch("/api/debts").then(setDebts).catch(() => {});
-  }, []);
+  }, 90000, active);
 
   useEffect(() => {
     // Precompila l'editor con l'ultima istantanea, ma solo finché l'utente
@@ -335,7 +336,7 @@ export default function ScreenFinanze({ active }) {
       ) : <TitoloGrande>Soldi</TitoloGrande>}
       {s2 && !pagina && (
         <>
-          <SoldiTesta active={active} parte="radice" />
+          <SoldiTesta active={active} parte="radice" onPatrimonio={() => apriPagina("patrimonio")} />
           {!pc3 && <div className="corpo-righe soldi2-righe" role="list" aria-label="Le sezioni di Soldi">
             {RIGHE_SOLDI.map((r) => (
               <button key={r.id} type="button" role="listitem" className="corpo-riga" onClick={() => apriPagina(r.id)}>

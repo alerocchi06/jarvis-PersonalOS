@@ -55,3 +55,40 @@ test("i segnaposto si riempiono e le azioni sono al massimo 5", () => {
   assert.equal(azioni[0].testo, "Controllare il budget dopo tv (€ 500)");
   assert.deepEqual(azioniDa(regole, { tipo: "spesa", importo: 5 }), []);
 });
+
+test("nuovi eventi (email, appuntamento, programma) e nuove azioni (WhatsApp, bot Mac, calendario)", () => {
+  const mail = validaRegola({
+    id: "m1",
+    nome: "Mail segreteria",
+    quando: "email_ricevuta",
+    se: { tipo: "mittente_contiene", valore: "segreteria" },
+    allora: { azione: "avvisa_whatsapp", testo: "Mail da {mittente}: {testo}" },
+  });
+  assert.equal(mail.ok, true);
+  assert.equal(corrisponde(mail.regola, { tipo: "email_ricevuta", mittente: "segreteria@universita.it", testo: "Appello" }), true);
+  assert.equal(corrisponde(mail.regola, { tipo: "email_ricevuta", mittente: "amazon.it", testo: "Pacco" }), false);
+  assert.equal(azioniDa([mail.regola], { tipo: "email_ricevuta", mittente: "Segreteria", testo: "Esame" })[0].testo, "Mail da Segreteria: Esame");
+
+  const dom = validaRegola({
+    id: "p1",
+    nome: "Piano settimana",
+    quando: "programma",
+    se: { tipo: "fascia", valore: "domenica_sera" },
+    allora: { azione: "chiedi_bot_mac", bot: "clover", testo: "Preparami la settimana" },
+  });
+  assert.equal(dom.ok, true);
+  assert.equal(dom.regola.allora.bot, "Clover");
+  assert.equal(corrisponde(dom.regola, { tipo: "programma", fascia: "domenica_sera" }), true);
+  assert.equal(corrisponde(dom.regola, { tipo: "programma", fascia: "mattina" }), false);
+  assert.equal(validaRegola({ ...dom.regola, se: { tipo: "fascia", valore: "mai" } }).ok, false);
+
+  const cal = validaRegola({
+    id: "c1",
+    nome: "Promemoria",
+    quando: "appuntamento",
+    se: { tipo: "testo_contiene", valore: "treno" },
+    allora: { azione: "crea_evento", testo: "Check-in {testo}" },
+  });
+  assert.equal(cal.ok, true);
+  assert.equal(corrisponde(cal.regola, { tipo: "appuntamento", testo: "Treno per Roma" }), true);
+});

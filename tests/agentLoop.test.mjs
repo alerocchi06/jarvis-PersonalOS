@@ -126,3 +126,38 @@ test("gli eventi in diretta: strumenti che partono e che finiscono", async () =>
   await collect(runAgentLoop({ ...base, client, tools, onEvent: (e) => events.push(e) }));
   assert.deepEqual(events, [{ type: "strumenti", nomi: ["oggi"] }, { type: "strumenti_fine", nomi: ["oggi"] }]);
 });
+
+// Istruzioni e strumenti si ripetono uguali a ogni passo: marcati per la cache, dal secondo passo costano una frazione.
+test("il blocco delle istruzioni è marcato per la cache", async () => {
+  const client = fakeClient([say("Ciao")]);
+  await collect(runAgentLoop({ ...base, client, tools: [] }));
+  assert.deepEqual(client.calls[0].system, [{ type: "text", text: "s", cache_control: { type: "ephemeral" } }]);
+});
+
+test("con client streaming trasmette la risposta finale pezzo per pezzo in diretta", async () => {
+  let step = 0;
+  const client = {
+    messages: {
+      stream() {
+        const cur = step++;
+        if (cur === 0) {
+          return {
+            async *[Symbol.asyncIterator]() {},
+            async finalMessage() { return { usage: { input_tokens: 50, output_tokens: 10 }, ...use("t1", "oggi") }; },
+          };
+        }
+        return {
+          async *[Symbol.asyncIterator]() {
+            yield { type: "content_block_delta", delta: { type: "text_delta", text: "Ti restano " } };
+            yield { type: "content_block_delta", delta: { type: "text_delta", text: "mille calorie." } };
+          },
+          async finalMessage() { return { usage: { input_tokens: 80, output_tokens: 15 }, ...say("Ti restano mille calorie.") }; },
+        };
+      },
+    },
+  };
+  const tools = [{ name: "oggi", description: "d", inputSchema: {}, run: async () => "1000 kcal" }];
+  const pezzi = [];
+  for await (const c of runAgentLoop({ ...base, client, tools })) pezzi.push(c);
+  assert.deepEqual(pezzi, ["Ti restano ", "mille calorie."]);
+});

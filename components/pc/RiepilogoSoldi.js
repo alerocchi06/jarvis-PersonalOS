@@ -22,7 +22,8 @@ export default function RiepilogoSoldi({ active, vai }) {
   const carica = useCallback(async () => {
     const leggi = (url) => cachedFetch(url).catch(() => null);
     const [fin, spese, debiti, profilo] = await Promise.all([leggi("/api/finance"), leggi("/api/expenses"), leggi("/api/debts"), leggi("/api/profile")]);
-    setD({ fin, spese, debiti: Array.isArray(debiti) ? debiti : [], budgets: profilo?.profile?.expenseBudgets || {}, regole: profilo?.profile?.expenseRules || [] });
+    // una lettura fallita (null) non deve cancellare quello che si vedeva: "ti devono € 35" diventava "In pari"
+    setD((p) => ({ fin: fin ?? p?.fin ?? null, spese: spese ?? p?.spese ?? null, debiti: Array.isArray(debiti) ? debiti : p?.debiti || [], budgets: profilo ? profilo.profile?.expenseBudgets || {} : p?.budgets || {}, regole: profilo ? profilo.profile?.expenseRules || [] : p?.regole || [] }));
   }, []);
   useAutoRefresh(carica, 90000, active);
 

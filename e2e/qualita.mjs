@@ -17,7 +17,7 @@ const env = Object.fromEntries(readFileSync(new URL("../.env.local", import.meta
 const scade = String(Date.now() + 2 * 3600 * 1000);
 const cookie = `${scade}.${createHmac("sha256", env.AUTH_SECRET).update(scade).digest("hex")}`;
 
-const SCHERMATE = ["home", "corpo", "finanze", "crm", "universita", "incarichi", "news", "notifiche", "agenti", "review", "settings", "altro"];
+const SCHERMATE = ["home", "corpo", "cibo", "finanze", "crm", "universita", "incarichi", "news", "notifiche", "agenti", "review", "settings", "altro"];
 // scuro (di serie) e chiaro (Impostazioni → Profilo e aspetto: salvato in localStorage "jarvis:theme")
 const MISURE = [
   { nome: "telefono", width: 390, height: 844, mobile: true, tema: "dark" },
@@ -91,6 +91,8 @@ for (const m of scelte) {
     await p.goto(`${BASE}/?screen=${s}`, { waitUntil: "domcontentloaded" });
     await p.waitForTimeout(6000);   // i dati arrivano in più tempi
     const r = await p.evaluate(misura, m.mobile).catch((e) => ({ errore: e.message }));
+    // un errore dentro React non arriva a "pageerror": si vede solo la pagina di scuse, che va contata come errore
+    if (await p.getByText("Qualcosa è andato storto").count().catch(() => 0)) errori.push("la schermata è caduta");
     risultati.push({ misura: m.nome, schermata: s, errori, ...r });
     // FOTO=1: una foto di ogni schermata (dati finti dell'utente prova), per guardare il disegno o darlo a Gemini (brainstorm --immagini)
     if (process.env.FOTO) await p.screenshot({ path: `e2e-risultati/foto/${m.nome}-${s}.jpg`, type: "jpeg", quality: 70, fullPage: true }).catch(() => {});

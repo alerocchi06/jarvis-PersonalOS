@@ -20,6 +20,7 @@ import { avvisaNonSalvato } from "@/lib/avviso";
 import { useDueTocchi } from "@/lib/dueTocchi";
 import { haFunzione } from "@/lib/app";
 import { fasciaPasto } from "@/lib/fasciaPasto";
+import { pulisciCodice, scalaPerGrammi } from "@/lib/codiceBarre";
 
 // La fascia di ogni pasto (colore della barra e riga del Diario): dal pasto della dieta se c'è, altrimenti dall'ora (lib/fasciaPasto.js).
 const mealBand = fasciaPasto;
@@ -54,6 +55,20 @@ export default function CardNutrizione({ active }) {
   const [scanError, setScanError] = useState(null);
   const [scannedMeal, setScannedMeal] = useState(null);
   const [registeringScan, setRegisteringScan] = useState(false);
+  // Codice a barre (Open Food Facts, gratis) e "Copia i pasti di ieri"
+  const [barcodeOpen, setBarcodeOpen] = useState(false);
+  const [barcodeInput, setBarcodeInput] = useState("");
+  const [barcodeLoading, setBarcodeLoading] = useState(false);
+  const [barcodeError, setBarcodeError] = useState(null);
+  const [barcodePer100, setBarcodePer100] = useState(null);
+  const [barcodeGrams, setBarcodeGrams] = useState(100);
+  const [camActive, setCamActive] = useState(false);
+  const [canDetectBarcode, setCanDetectBarcode] = useState(false);
+  const [copyingYesterday, setCopyingYesterday] = useState(false);
+  const [copyMsg, setCopyMsg] = useState(null);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const scanLoopRef = useRef(null);
   // Tre viste, una alla volta: Oggi (cosa hai mangiato), Dieta (il piano), Spesa (la lista). Si ricorda l'ultima aperta.
   const [vista, setVista] = useState("oggi");
   // nuova struttura (5 dic 2026, uguale al prototipo): il Diario con l'anello delle calorie, la settimana e i pasti per fascia
@@ -80,10 +95,20 @@ export default function CardNutrizione({ active }) {
   const [segnando, setSegnando] = useState(false);
   const seenSuggestionsRef = useRef([]);
   const debounceRef = useRef(null);
+  // quale pasto è aperto ADESSO: la risposta del ricalcolo arriva dopo, e non deve riempire il riquadro di un altro pasto
+  const apertoRef = useRef(null);
+  apertoRef.current = editingId;
   const fileInputRef = useRef(null);
 
   useAutoRefresh(load, 90000, active);
-  useEffect(() => () => clearTimeout(debounceRef.current), []);
+  useEffect(() => {
+    setCanDetectBarcode(typeof window !== "undefined" && "BarcodeDetector" in window);
+    return () => {
+      clearTimeout(debounceRef.current);
+      if (scanLoopRef.current) cancelAnimationFrame(scanLoopRef.current);
+      streamRef.current?.getTracks?.().forEach((t) => t.stop());
+    };
+  }, []);
 
   // Ricette preferite salvate (item 29): a differenza dei "Recenti" (gli
   // ultimi 30 giorni, senza doppioni), questi sono scelti a mano con la
@@ -149,6 +174,8 @@ export default function CardNutrizione({ active }) {
       setMeals(data.meals || []);
       setShowFavorites(false);
       notifyCapture();
+    } catch {
+      avvisaNonSalvato("il pasto"); // senza rete fetch lancia: prima non succedeva niente
     } finally {
       setAddingFavorite(null);
     }
@@ -186,6 +213,8 @@ export default function CardNutrizione({ active }) {
       setDescription("");
       setAddingMeal(false);
       notifyCapture();
+    } catch {
+      avvisaNonSalvato("il pasto");
     } finally {
       setSubmitting(false);
     }
@@ -194,6 +223,99 @@ export default function CardNutrizione({ active }) {
   // Legge una foto del piatto — non registra niente da sola: nome e macro
   // restano in revisione finché non premi "Registra" (Parte 6, un pulsante,
   // mai un caricamento automatico).
+  function stopBarcodeCam() {
+    if (scanLoopRef.current) { cancelAnimationFrame(scanLoopRef.current); scanLoopRef.current = null; }
+    if (streamRef.current) { streamRef.current.getTracks().forEach((t) => t.stop()); streamRef.current = null; }
+    setCamActive(false);
+  }
+
+  async function lookupBarcode(rawCode) {
+    const code = pulisciCodice(rawCode);
+    if (!code) { setBarcodeError("Inserisci un codice a barre valido (8-14 cifre)."); return; }
+    setBarcodeLoading(true);
+    setBarcodeError(null);
+    stopBarcodeCam();
+    try {
+      const res = await fetch(`/api/nutrition/barcode?code=${encodeURIComponent(code)}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "prodotto non trovato");
+      const p = data.prodotto;
+      setBarcodePer100(p.per100g);
+      setBarcodeGrams(p.grammi);
+      setScannedMeal({ name: p.name, calories: p.calories, protein: p.protein, carbs: p.carbs, fat: p.fat });
+      setBarcodeOpen(false);
+      setBarcodeInput("");
+    } catch (err) {
+      setBarcodeError(err.message || "Prodotto non trovato.");
+    } finally {
+      setBarcodeLoading(false);
+    }
+  }
+
+  async function startBarcodeCam() {
+    if (!navigator.mediaDevices?.getUserMedia || !("BarcodeDetector" in window)) {
+      setBarcodeError("Scanner fotocamera non disponibile qui: scrivi il codice qui sopra.");
+      return;
+    }
+    setBarcodeError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      streamRef.current = stream;
+      setCamActive(true);
+      const detector = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] });
+      const tick = async () => {
+        if (!streamRef.current) return;
+        const vid = videoRef.current;
+        if (vid && vid.readyState >= 2) {
+          try {
+            const codes = await detector.detect(vid);
+            if (codes?.length && codes[0].rawValue) { lookupBarcode(codes[0].rawValue); return; }
+          } catch {}
+        }
+        scanLoopRef.current = requestAnimationFrame(tick);
+      };
+      setTimeout(() => {
+        if (videoRef.current && streamRef.current) {
+          videoRef.current.srcObject = streamRef.current;
+          videoRef.current.play().catch(() => {});
+        }
+        scanLoopRef.current = requestAnimationFrame(tick);
+      }, 60);
+    } catch {
+      setBarcodeError("Permesso fotocamera negato o non disponibile.");
+      stopBarcodeCam();
+    }
+  }
+
+  function aggiornaGrammiBarcode(nuoviGrammi) {
+    setBarcodeGrams(nuoviGrammi);
+    const scalato = scalaPerGrammi(barcodePer100, nuoviGrammi);
+    if (scalato) setScannedMeal((m) => (m ? { ...m, calories: scalato.calories, protein: scalato.protein, carbs: scalato.carbs, fat: scalato.fat } : m));
+  }
+
+  async function handleCopyYesterday() {
+    if (copyingYesterday) return;
+    setCopyingYesterday(true);
+    setCopyMsg(null);
+    try {
+      const res = await fetch("/api/nutrition/copy-yesterday", { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "copia fallita");
+      if (Array.isArray(data.meals)) setMeals(data.meals);
+      if (data.copied > 0) {
+        setCopyMsg(`Copiati ${data.copied} ${data.copied === 1 ? "pasto" : "pasti"} da ieri.`);
+        notifyCapture();
+      } else {
+        setCopyMsg(data.message || "Nessun pasto nuovo da copiare.");
+      }
+      setTimeout(() => setCopyMsg(null), 4000);
+    } catch {
+      avvisaNonSalvato("i pasti di ieri");
+    } finally {
+      setCopyingYesterday(false);
+    }
+  }
+
   async function handleScanFile(e) {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -201,6 +323,7 @@ export default function CardNutrizione({ active }) {
     setScanning(true);
     setScanError(null);
     setScannedMeal(null);
+    setBarcodePer100(null);
     try {
       const { base64, mediaType } = await fileToCompressedImage(file);
       const res = await fetch("/api/nutrition/scan", {
@@ -246,7 +369,10 @@ export default function CardNutrizione({ active }) {
       const data = await res.json();
       setMeals(data.meals || []);
       setScannedMeal(null);
+      setBarcodePer100(null);
       notifyCapture();
+    } catch {
+      avvisaNonSalvato("il pasto");
     } finally {
       setRegisteringScan(false);
     }
@@ -316,6 +442,8 @@ export default function CardNutrizione({ active }) {
       setMeals(data.meals || []);
       setFridgeRecipe(null);
       notifyCapture();
+    } catch {
+      avvisaNonSalvato("il pasto");
     } finally {
       setAddingFridgeRecipe(false);
     }
@@ -370,6 +498,8 @@ export default function CardNutrizione({ active }) {
       setMeals(data.meals || []);
       setRecent(null);
       notifyCapture();
+    } catch {
+      avvisaNonSalvato("il pasto");
     } finally {
       setAddingRecent(null);
     }
@@ -395,6 +525,8 @@ export default function CardNutrizione({ active }) {
       setMeals(data.meals || []);
       setSuggestion(null);
       notifyCapture();
+    } catch {
+      avvisaNonSalvato("il pasto");
     } finally {
       setAddingSuggestion(false);
     }
@@ -415,6 +547,8 @@ export default function CardNutrizione({ active }) {
       const data = await res.json();
       setMeals(data.meals || []);
       notifyCapture();
+    } catch {
+      avvisaNonSalvato("il pasto");
     } finally {
       setSegnando(false);
     }
@@ -496,14 +630,16 @@ export default function CardNutrizione({ active }) {
     const num = value === "" ? 0 : Number(value);
     setEditValues((prev) => ({ ...prev, calories: num }));
     clearTimeout(debounceRef.current);
+    const mealId = editingId;
     debounceRef.current = setTimeout(async () => {
       const res = await fetch("/api/nutrition/redistribute", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mealId: editingId, calories: num }),
-      });
+        body: JSON.stringify({ mealId, calories: num }),
+      }).catch(() => null);
+      if (!res?.ok) { avvisaNonSalvato("le calorie del pasto"); return; }
       const data = await res.json();
-      if (data.meal) {
+      if (data.meal && apertoRef.current === mealId) {
         setEditValues({
           calories: data.meal.calories,
           protein: data.meal.protein,
@@ -648,8 +784,51 @@ export default function CardNutrizione({ active }) {
         <button type="button" className="cb-foto" onClick={() => fileInputRef.current?.click()} disabled={scanning} aria-label="Stima un pasto da una foto del piatto" title="Stima un pasto da una foto del piatto">
           {scanning ? "Leggo…" : <IconCamera />}
         </button>
+        <button
+          type="button"
+          className={`cb-foto${barcodeOpen ? " on" : ""}`}
+          onClick={() => { if (barcodeOpen) { stopBarcodeCam(); setBarcodeOpen(false); } else { setBarcodeOpen(true); setBarcodeError(null); } }}
+          aria-expanded={barcodeOpen}
+          aria-label="Cerca un prodotto per codice a barre"
+          title="Codice a barre (Open Food Facts, gratis)"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M3 5v14M7 5v14M11 5v14M15 5v14M18 5v14M21 5v14" />
+          </svg>
+        </button>
         <button type="submit" className="cb-invia" disabled={submitting || !description.trim()} aria-label="Aggiungi il pasto">{submitting ? "…" : "+"}</button>
       </form>
+      <div className="cb-rapidi">
+        <button type="button" className="cb-copia-ieri" onClick={handleCopyYesterday} disabled={copyingYesterday}>
+          {copyingYesterday ? "Copio…" : "Copia i pasti di ieri"}
+        </button>
+        {copyMsg && <span className="cb-rapidi-msg">{copyMsg}</span>}
+      </div>
+      {barcodeOpen && (
+        <div className="cb-barcode-box">
+          <div className="cb-barcode-row">
+            <input
+              type="text"
+              inputMode="numeric"
+              placeholder="Codice a barre (es. 8000500310427)"
+              value={barcodeInput}
+              onChange={(e) => setBarcodeInput(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), lookupBarcode(barcodeInput))}
+              aria-label="Numero codice a barre"
+            />
+            <button type="button" className="cb-barcode-go" onClick={() => lookupBarcode(barcodeInput)} disabled={barcodeLoading || !barcodeInput.trim()}>
+              {barcodeLoading ? "…" : "Cerca"}
+            </button>
+            {canDetectBarcode && (
+              <button type="button" className="cb-barcode-cam" onClick={camActive ? stopBarcodeCam : startBarcodeCam}>
+                {camActive ? "Chiudi" : "Inquadra"}
+              </button>
+            )}
+          </div>
+          {camActive && <video ref={videoRef} className="cb-barcode-video" playsInline muted />}
+          {barcodeError && <span className="cb-barcode-err">{barcodeError}</span>}
+        </div>
+      )}
       {/* "Di solito a quest'ora": i pasti che mangi spesso in questa fascia, un tocco per rimetterli (calorie già note, niente attesa) */}
       {!vacationActive && (() => {
         const fascia = fasciaDiOra(getCurrentHour());
@@ -680,6 +859,17 @@ export default function CardNutrizione({ active }) {
               onChange={(e) => updateScannedMeal({ name: e.target.value })}
             />
           </div>
+          {barcodePer100 && (
+            <div className="cb-barcode-grammi">
+              <label>
+                Grammi
+                <input type="number" min="1" max="2000" value={barcodeGrams} onChange={(e) => aggiornaGrammiBarcode(Number(e.target.value) || 0)} />
+              </label>
+              {[50, 100, 150].map((g) => (
+                <button key={g} type="button" className={barcodeGrams === g ? "on" : ""} onClick={() => aggiornaGrammiBarcode(g)}>{g} g</button>
+              ))}
+            </div>
+          )}
           <div className="meal-edit">
             <label>Kcal<input type="number" value={scannedMeal.calories} onChange={(e) => updateScannedMeal({ calories: Number(e.target.value) || 0 })} /></label>
             <label>Prot.<input type="number" value={scannedMeal.protein} onChange={(e) => updateScannedMeal({ protein: Number(e.target.value) || 0 })} /></label>
@@ -690,7 +880,7 @@ export default function CardNutrizione({ active }) {
             <button type="button" onClick={handleRegisterScanned} disabled={registeringScan || !scannedMeal.name.trim()}>
               {registeringScan ? "…" : "Registra pasto"}
             </button>
-            <button type="button" className="ghost" onClick={() => setScannedMeal(null)} disabled={registeringScan}>
+            <button type="button" className="ghost" onClick={() => { setScannedMeal(null); setBarcodePer100(null); }} disabled={registeringScan}>
               Annulla
             </button>
           </div>
@@ -737,7 +927,7 @@ export default function CardNutrizione({ active }) {
                   const previous = calorieGoal;
                   setCalorieGoal(kd);
                   const res = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ calorieGoal: kd }) }).catch(() => null);
-                  if (!res?.ok) setCalorieGoal(previous);
+                  if (!res?.ok) { setCalorieGoal(previous); avvisaNonSalvato("l'obiettivo di calorie"); }
                 }}>La tua dieta dice {kd.toLocaleString("it-IT")} kcal — usa questo</button>
               );
             })()}

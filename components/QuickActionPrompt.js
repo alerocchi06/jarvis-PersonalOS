@@ -22,15 +22,16 @@ export default function QuickActionPrompt({ action, onClose }) {
   }, [status, onClose]);
   const [mealDone, setMealDone] = useState(false);
   const [medDone, setMedDone] = useState(false);
+  const [scelteMeal, setScelteMeal] = useState({});
+  // tutti gli useState stanno SOPRA questa uscita: con uno sotto, toccando la notifica l'intera app si rompeva
   if (!action) return null;
 
   const medicines = Array.isArray(action.medicines) ? action.medicines.filter((m) => typeof m === "string") : [];
-  const [scelteMeal, setScelteMeal] = useState({});
   const meal = action.meal && typeof action.meal.description === "string" ? action.meal : null;
   async function confirmMedicines() {
     setStatus("working");
     try {
-      await Promise.all(medicines.map((name) => post("/api/medicines", { name, taken: true })));
+      await post("/api/medicines", { names: medicines, taken: true });
       setMedDone(true);
       setStatus(meal && !mealDone ? "idle" : "done");
       notifyCapture();

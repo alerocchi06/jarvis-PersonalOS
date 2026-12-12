@@ -19,7 +19,15 @@ export async function GET() {
   // risponde, si prosegue con la fonte di prima.
   try {
     const espn = await getEspnTeamSnapshot({ teamName: team.name, leagueName: team.league });
-    if (espn && (espn.next || espn.last)) return NextResponse.json({ team, ...espn });
+    if (espn && (espn.next || espn.last)) {
+      const { teamBadge, teamBadgeDark, ...rest } = espn;
+      const freshTeam = {
+        ...team,
+        ...(teamBadge ? { badge: teamBadge } : {}),
+        ...(teamBadgeDark ? { badgeDark: teamBadgeDark } : {}),
+      };
+      return NextResponse.json({ team: freshTeam, ...rest });
+    }
   } catch (error) {
     console.error("sport: ESPN non raggiungibile, provo TheSportsDB:", error);
   }

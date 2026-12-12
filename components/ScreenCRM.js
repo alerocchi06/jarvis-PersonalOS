@@ -163,6 +163,8 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   }, [focusPerson]);
 
   useEffect(() => {
+    // il cronometro è del task aperto: cambiando task si ferma, o i minuti finivano su quello sbagliato
+    setTimerStartedAt(null);
     const task = tasks.find((t) => t.id === selectedId);
     if (task) {
       pendingSelectRef.current = null;
@@ -231,16 +233,20 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
 
   useEffect(() => {
     function onKey(e) {
-      if (e.key === "Escape") setSelectedId(null);
+      if (e.key !== "Escape") return;
+      document.activeElement?.blur?.(); // prima salva il campo che si stava scrivendo
+      setSelectedId(null);
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
   async function refreshTasks() {
-    const data = await cachedFetch("/api/tasks");
+    let data = await cachedFetch("/api/tasks");
     // i task appena fatti con "Annulla" ancora a schermo restano fatti qui, anche se il server non lo sa ancora
     const attesa = inAttesaRef.current;
+    const eliminando = eliminandoRef.current;
+    if (eliminando.size) data = data.filter((t) => !eliminando.has(t.id));
     setTasks(attesa.size ? data.map((t) => (attesa.has(t.id) ? { ...t, completedAt: attesa.get(t.id) } : t)) : data);
     setTasksFetched(true);
   }
@@ -271,8 +277,8 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fascia, orderedIds }),
-    });
-    if (!res.ok) { setTasks(previousTasks); avvisaNonSalvato("il nuovo ordine dei task"); return; }
+    }).catch(() => null);
+    if (!res?.ok) { setTasks(previousTasks); avvisaNonSalvato("il nuovo ordine dei task"); return; }
     notifyCapture();
   }
 
@@ -545,6 +551,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   // altrimenti li rimetterebbe "da fare" per qualche secondo.
   const [pendingComplete, setPendingComplete] = useState(null); // { id, title, timer } | null
   const inAttesaRef = useRef(new Map()); // id → completedAt mostrato
+  const eliminandoRef = useRef(new Set()); // task eliminati con "Annulla" ancora a schermo o cancellazione in corso: un aggiornamento non deve riportarli
   function flushComplete({ id, timer }, keepalive = false) {
     clearTimeout(timer);
     inAttesaRef.current.delete(id);
@@ -636,8 +643,9 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   function flushDelete({ task, timer }, keepalive = false) {
     clearTimeout(timer);
     fetch(`/api/tasks/${task.id}`, { method: "DELETE", keepalive })
-      .then((r) => { if (!r.ok) throw new Error("fallito"); })
+      .then((r) => { if (!r.ok) throw new Error("fallito"); eliminandoRef.current.delete(task.id); })
       .catch(() => {
+        eliminandoRef.current.delete(task.id);
         // non cancellato sul server: ricompare qui, invece di sparire solo su questo schermo
         setTasks((prev) => (prev.some((t) => t.id === task.id) ? prev : [...prev, task]));
         avvisaNonSalvato("la cancellazione del task");
@@ -647,6 +655,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
     const task = tasks.find((t) => t.id === selectedId);
     if (!task) return;
     if (pendingDelete) flushDelete(pendingDelete);
+    eliminandoRef.current.add(task.id);
     setTasks((prev) => prev.filter((t) => t.id !== task.id));
     setSelectedId(null);
     const timer = setTimeout(() => {
@@ -660,6 +669,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
     if (!pendingDelete) return;
     clearTimeout(pendingDelete.timer);
     const { task } = pendingDelete;
+    eliminandoRef.current.delete(task.id);
     setPendingDelete(null);
     setTasks((prev) => (prev.some((t) => t.id === task.id) ? prev : [...prev, task]));
   }

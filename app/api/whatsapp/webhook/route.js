@@ -38,7 +38,13 @@ export async function POST(request) {
   if (da_fare.length && whatsappConfigurato()) {
     after(async () => {
       for (const m of da_fare) {
-        try { await gestisciMessaggio(m, { invia: (t) => inviaTesto(m.da, t), scaricaAudio: async (x) => (await scaricaMedia(x.mediaId)).buffer }); }
+        try {
+          await gestisciMessaggio(m, {
+            invia: (t) => inviaTesto(m.da, t),
+            scaricaAudio: async (x) => (await scaricaMedia(x.mediaId)).buffer,
+            scaricaImmagine: async (x) => scaricaMedia(x.mediaId),
+          });
+        }
         catch (error) {
           console.error("WhatsApp: messaggio non gestito:", error?.message || error);
           await inviaTesto(m.da, "⚠️ Qualcosa è andato storto — riprova.").catch(() => {});

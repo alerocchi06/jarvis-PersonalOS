@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { updateState } from "@/lib/store";
+import { tagsDopoSpostamento } from "@/lib/rimanda";
+import { getTodayKey } from "@/lib/date";
 
 // Il client manda l'elenco ordinato completo della fascia di destinazione
 // dopo il rilascio della carta (Parte 5.4): qui si riscrivono le posizioni
@@ -27,8 +29,10 @@ export async function PATCH(request) {
     const tasks = state.tasks.map((t) => {
       if (!positionById.has(t.id)) return t;
       const position = positionById.get(t.id);
-      if (t.fascia === fascia && t.position === position) return t;
-      return { ...t, fascia, position };
+      // un task rimandato a un giorno e trascinato altrove non deve tornare indietro da solo
+      const tags = tagsDopoSpostamento(t, fascia, getTodayKey());
+      if (t.fascia === fascia && t.position === position && tags === t.tags) return t;
+      return { ...t, fascia, position, tags };
     });
     return { ...state, tasks };
   });

@@ -52,7 +52,7 @@ export default function CardCanale({ active }) {
           </div>
           {r.trovate.length === 0 ? <em className="dim">Ancora niente: ti avviso appena esce.</em> : r.trovate.map((t, i) => (
             <a key={i} href={t.link || t.telegram} target="_blank" rel="noopener noreferrer" className="canale-post">
-              {t.miniatura ? <img src={t.miniatura} alt="" loading="lazy" decoding="async" /> : <span className="canale-nofoto" aria-hidden="true">🏷</span>}
+              {t.miniatura ? <img src={t.miniatura} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = "none"; }} /> : <span className="canale-nofoto" aria-hidden="true">🏷</span>}
               <span className="canale-testo"><b>{t.nome}</b><em>{eur(t.prezzo)}{t.vecchio != null ? ` · era ${eur(t.vecchio)}` : ""}</em></span>
             </a>
           ))}

@@ -101,3 +101,17 @@ test("le risposte salvate e quelle nuove si uniscono nell'ordine dei testi", () 
   assert.equal(r["1"][0].name, "latte");
   assert.equal(r["2"][0].name, "uova");
 });
+
+test("grammi e pezzi dello stesso prodotto non si sommano fra loro", () => {
+  const slots = [{ slot: "lunedi:colazione", text: "a" }, { slot: "martedi:colazione", text: "b" }, { slot: "mercoledi:colazione", text: "c" }];
+  const letto = {
+    1: [{ name: "yogurt", amount: 125, unit: "g", category: "frigo" }],
+    2: [{ name: "yogurt", amount: 1, unit: "pz", category: "frigo" }],
+    3: [{ name: "yogurt", amount: null, unit: "g", category: "frigo" }],
+  };
+  const lista = aggregate(slots.slice(0, 2), letto, ["a", "b"]);
+  assert.deepEqual(lista.map((x) => [x.name, x.quantity]), [["yogurt", "125 g"], ["yogurt", "1 pz"]]);
+  // una volta senza numero: resta "quantità libera", senza doppioni
+  const conLibera = aggregate([slots[0], slots[2]], { 1: letto[1], 2: letto[3] }, ["a", "c"]);
+  assert.deepEqual(conLibera.map((x) => x.quantity), ["quantità libera"]);
+});

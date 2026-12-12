@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { cronAutorizzato } from "@/lib/cronAuth";
 import { readTasksForList, readWeekReviewRaw, readDailyLog, readProfile, readAppointmentsLight, readUniversitaCalendario } from "@/lib/store";
 import { getCalendarEvents } from "@/lib/calendar";
-import { getTodayKey } from "@/lib/date";
+import { getTodayKey, inizioGiorno } from "@/lib/date";
 import { isHabitDone } from "@/lib/habits";
 import { haFunzione } from "@/lib/app";
-import { eventiUniversita } from "@/lib/calendarioUni";
+import { eventiUniversita, senzaLezioniDoppie } from "@/lib/calendarioUni";
 import { riepilogoSera, domaniDi } from "@/lib/riepilogoSera";
 import { notifica } from "@/lib/notifica";
+import { eseguiAutomazioni } from "@/lib/automazioniEsegui";
 
 export const maxDuration = 30;
 
@@ -23,7 +24,7 @@ export async function GET(request) {
     const domani = domaniDi(oggi);
     const [tasks, raw, log, profile, ical, propri, uni] = await Promise.all([
       readTasksForList(),
-      readWeekReviewRaw(`${oggi}T00:00:00.000Z`),
+      readWeekReviewRaw(inizioGiorno(oggi)),
       readDailyLog(oggi),
       readProfile({ light: true }),
       getCalendarEvents().catch(() => ({ events: [] })),
@@ -31,11 +32,9 @@ export async function GET(request) {
       haFunzione("universita") ? readUniversitaCalendario().catch(() => null) : null,
     ]);
     const habits = profile.habits || [];
-    const eventi = [
-      ...(ical.events || []),
-      ...propri.map((a) => ({ title: a.title, start: a.start, end: a.end })),
-      ...(uni ? eventiUniversita(uni, { da: domani, a: domani, oggi }) : []),
-    ];
+    const altri = [...(ical.events || []), ...propri.map((a) => ({ title: a.title, start: a.start, end: a.end }))];
+    // le lezioni già presenti da un'altra parte non si contano due volte
+    const eventi = [...altri, ...(uni ? senzaLezioniDoppie(eventiUniversita(uni, { da: domani, a: domani, oggi }), altri) : [])];
     const r = riepilogoSera({
       oggi,
       taskFatti: raw.completedAt.length,
@@ -47,6 +46,10 @@ export async function GET(request) {
     });
     if (prova) return NextResponse.json({ ok: true, prova: true, inviato: false, ...r });
     await notifica({ tipo: "sera", titolo: r.titolo, testo: r.testo, breve: r.breve });
+    await eseguiAutomazioni({ tipo: "programma", fascia: "sera" });
+    if (new Date(`${oggi}T12:00:00Z`).getUTCDay() === 0) {
+      await eseguiAutomazioni({ tipo: "programma", fascia: "domenica_sera" });
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("riepilogo della sera fallito:", error?.message || error);

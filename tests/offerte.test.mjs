@@ -65,3 +65,11 @@ test("la ricerca raccoglie tutte le offerte nuove", () => {
   assert.equal(cercaOfferte(posts, { parole: ["monitor"], maxPrezzo: null }).length, 2);
   assert.equal(cercaOfferte(posts, { parole: ["monitor"], maxPrezzo: null }, { dopoId: 8 }).length, 1);
 });
+
+test("il punto decimale non diventa separatore delle migliaia", () => {
+  assert.equal(leggiRichiesta("cuffie sotto 99.90 euro").maxPrezzo, 99.9);
+  assert.equal(leggiRichiesta("tv sotto 1.000 euro").maxPrezzo, 1000);
+  const [voce] = estraiVoci({ titolo: "Cuffie", testo: "👉 Cuffie XY\n💶 199.99€ invece di 1.299,00€" });
+  assert.equal(voce.prezzo, 199.99);
+  assert.equal(voce.vecchio, 1299);
+});

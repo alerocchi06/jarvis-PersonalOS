@@ -1,44 +1,73 @@
-# Jarvis sul Mac
+# Jarvis sul Mac — Comandi, Bot AI locali e Secondo Cervello
 
-Un programma che gira sul tuo Mac e fa le cose che Jarvis ti propone (e che tu confermi con un tocco):
-aprire un'app, musica (play/pausa, avanti, indietro), volume, una notifica, un tuo Comando rapido.
+Questa cartella contiene i micro-programmi gratuiti che girano sul tuo Mac in background e collegano il computer a Jarvis:
 
-**È gratis.** Funziona solo a Mac acceso e con il programma avviato: se è spento, Jarvis non può fare niente sul Mac.
+1. **Comandi Mac (`jarvis-mac.mjs`)**: esegue sul Mac le azioni che confermi da Jarvis (aprire un'app, musica, volume, notifica, Comando rapido, e opzionalmente statistiche senza testo dei Messaggi).
+2. **Bot AI locali (`jarvis-mausbot.mjs`)**: micro-ponte leggero e headless (0% batteria a riposo, zero finestra grafica) che collega i bot locali del Mac a Jarvis, alla Casa Pixel e a WhatsApp (`/agenti`).
+3. **Secondo Cervello (`jarvis-docs.mjs`)**: legge localmente i documenti che metti nella cartella sicura `~/Jarvis-Documenti` (PDF, Word, PowerPoint, testo/Markdown) con filtro privacy automatico, così i bot possono riassumere slide, controllare contratti e salvare flashcard direttamente in Jarvis.
 
-## Cosa può fare (e basta)
-Lista chiusa in `lib/macCommands.js`: `apri_app`, `musica`, `volume`, `notifica`, `comando_rapido`.
-Non scrive file, non cancella, non apre una shell. Non vede i tuoi dati, salvo i messaggi del telefono se li accendi tu (sezione in fondo: solo numeri e orari, mai il testo). Ogni comando viene ricontrollato
-dal programma sul Mac prima di partire. Un comando non ritirato entro 2 minuti scade.
+---
 
-## Installazione (una volta)
+## 1. Bot AI locali sul Mac (`jarvis-mausbot.mjs`)
+
+Funziona tramite **OpenCode CLI** in modalità headless (`opencode run --standalone --archived --format json`) con modello gratuito (es. NVIDIA Nemotron 3 Ultra). Non apre nessuna app grafica: a riposo consuma praticamente zero batteria e risponde in pochi secondi quando lo chiami da Jarvis o da WhatsApp.
+
+### Privacy blindata
+- I bot del Mac si collegano a Jarvis **solo** attraverso l'endpoint MCP sicuro (`/api/mcp?sicuro=1`, definito in `lib/mcpSicuro.js`).
+- Strumenti consentiti: lettura agenda/impegni, task, università, note, e scrittura di flashcard FSRS (`aggiungi_ripasso` → Università → Ripasso).
+- **Mai esposti ai bot esterni:** soldi, spese, conti bancari, salute, peso, sonno, farmaci ed email personali.
+
+### Avvio automatico al login (LaunchAgent)
+1. Configura `~/.jarvis-mac.json` con `url` (il tuo Jarvis su Vercel) e `secret` (lo stesso valore di `MAC_SECRET` su Vercel).
+2. Configura `~/.config/opencode/opencode.json` con il server MCP sicuro `jarvis` (`https://IL-TUO-JARVIS.vercel.app/api/mcp?sicuro=1`, Bearer `MCP_TOKEN`).
+3. Avvia il servizio in background (LaunchAgent `com.jarvis.mausbot` in `~/Library/LaunchAgents/com.jarvis.mausbot.plist`):
+   ```bash
+   launchctl load ~/Library/LaunchAgents/com.jarvis.mausbot.plist
+   # per riavviarlo dopo aggiornamenti:
+   launchctl kickstart -k gui/$(id -u)/com.jarvis.mausbot
+   ```
+4. Log in `/tmp/jarvis-mausbot.log`.
+5. Su WhatsApp scrivi **`/agenti`** per vedere i bot online e invocarli (es. `Archimede: …`). Nella Casa Pixel di Jarvis i bot compaiono direttamente dentro le stanze.
+
+---
+
+## 2. Secondo Cervello sul Mac (`jarvis-docs.mjs`)
+
+Permette ai bot Mac di leggere i documenti veri che scegli di condividere con loro, **senza mai dare accesso a tutto il disco o a iCloud**.
+
+### Cartella sicura (opt-in)
+- Cartella predefinita: **`~/Jarvis-Documenti`** (con sottocartelle consigliate `Università/`, `Contratti/`, `Appunti/`).
+- Puoi personalizzare l'elenco cartelle aggiungendo `"docsDirs": ["~/Jarvis-Documenti"]` in `~/.jarvis-mac.json`.
+- Formati letti in locale (senza dipendenze esterne):
+  - **PDF** → Apple PDFKit nativo via JXA (`/usr/bin/osascript -l JavaScript`, <100 ms)
+  - **Word / RTF / ODT** (`.docx`, `.doc`, `.rtf`, `.odt`) → `/usr/bin/textutil`
+  - **PowerPoint** (`.pptx`) → estrazione slide XML con Python stdlib
+  - **Testo / Markdown / CSV** (`.txt`, `.md`, `.csv`) → lettura diretta
+
+### Filtro privacy automatico (`lib/macDocsSicuri.js`)
+Prima che un file venga indicizzato o letto:
+- Vengono **bloccati automaticamente** i nomi file sensibili (carta d'identità, passaporto, patente, codice fiscale, tessera sanitaria, bonifici, estratti conto, buste paga, 730, ISEE, referti medici, analisi del sangue, password/credenziali).
+- Nel testo estratto vengono **oscurati in automatico** IBAN (`[IBAN omesso]`), numeri di carta (`[carta omessa]`) e codici fiscali (`[codice fiscale omesso]`).
+- Su WhatsApp scrivi **`/doc`** per vedere l'elenco live dei file visibili ai bot.
+
+### Flashcard automatiche in Jarvis
+Chiedendo a un bot (es. `Archimede: riassumi le slide di Analisi 1 e creami 5 flashcard`), il bot legge il PDF locale e chiama lo strumento MCP sicuro `aggiungi_ripasso` salvando le carte FSRS direttamente in **Università → Ripasso**.
+
+---
+
+## 3. Comandi Mac (`jarvis-mac.mjs`)
+
+Esegue le azioni che confermi con un tocco da Modalità Jarvis (lista chiusa in `lib/macCommands.js`: `apri_app`, `musica`, `volume`, `notifica`, `comando_rapido`). Non scrive file, non cancella e non apre shell. Un comando non ritirato entro 2 minuti scade.
+
+### Installazione (una volta)
 1. **Tabella sul database:** esegui `supabase/migration_058_mac_commands.sql` nello SQL Editor di Supabase.
-2. **Segreto:** crea una stringa lunga e casuale con `openssl rand -hex 32` (nel Terminale) e usa la STESSA in tre posti, mai in chat:
-   - in `~/Developer/Jarvis/.env.local`, riga `MAC_SECRET=...`
-   - su Vercel (Production): `vercel env add MAC_SECRET production` (ti chiede il valore), poi `vercel --prod --yes`
-   - sul Mac, in `~/.jarvis-mac.json`:
-     ```json
-     { "url": "https://IL-TUO-JARVIS.vercel.app", "secret": "LA-STESSA-STRINGA", "musicApp": "Music" }
-     ```
-     (`musicApp` può essere `Music` o `Spotify`.)
-3. **Prova senza rete:** `node mac-companion/jarvis-mac.mjs --prova` — deve comparire una notifica sul Mac.
-   La prima volta macOS può chiedere il permesso per le notifiche e per controllare le app: consentilo.
-4. **Avvio:** `node mac-companion/jarvis-mac.mjs` (resta in ascolto, Ctrl+C per fermarlo).
+2. **Segreto:** crea una stringa casuale con `openssl rand -hex 32` e usa la stessa in `.env.local` (`MAC_SECRET=...`), su Vercel (`MAC_SECRET` in Production) e in `~/.jarvis-mac.json`:
+   ```json
+   { "url": "https://IL-TUO-JARVIS.vercel.app", "secret": "LA-STESSA-STRINGA", "musicApp": "Music" }
+   ```
+   (`musicApp` può essere `Music` o `Spotify`.)
+3. **Prova senza rete:** `node mac-companion/jarvis-mac.mjs --prova` — compare una notifica sul Mac.
+4. **Avvio:** `node mac-companion/jarvis-mac.mjs` (oppure via `com.jarvis.mac.plist.template` in `~/Library/LaunchAgents/`).
 
-## Farlo partire da solo al login (facoltativo)
-Copia `com.jarvis.mac.plist.template` in `~/Library/LaunchAgents/com.jarvis.mac.plist`, sostituisci i due
-percorsi con i tuoi (Node e questa cartella), poi: `launchctl load ~/Library/LaunchAgents/com.jarvis.mac.plist`.
-Per fermarlo: `launchctl unload ~/Library/LaunchAgents/com.jarvis.mac.plist`.
-
-## Come si usa
-In Modalità Jarvis scrivi per esempio «metti in pausa la musica» o «apri Spotify»: compare la proposta,
-tocchi **Conferma**, e dopo pochi secondi il Mac la esegue.
-
-## Messaggi del telefono (facoltativo, spento di default)
-Se lo accendi, ogni 10 minuti il programma legge dal database dei Messaggi del Mac **solo tre colonne: quando, chi ha scritto, con quale numero**.
-Il testo dei messaggi **non viene mai selezionato** (lo garantisce un test in `tests/messaggiMac.test.mjs`). Per ogni numero manda a Jarvis:
-l'ultimo scambio, quanti messaggi negli ultimi 30 giorni e in quanto tempo rispondi di solito. In Jarvis compare accanto alla persona (se ha il numero salvato).
-1. **Tabella:** esegui `supabase/migration_065_messaggi_contatti.sql` nello SQL Editor di Supabase.
-2. **Permesso del Mac:** Impostazioni di Sistema → Privacy e sicurezza → Accesso completo al disco → aggiungi il Terminale (o `node`). Senza, macOS blocca la lettura.
-3. **Prova locale (non manda niente):** `node mac-companion/jarvis-mac.mjs --prova-messaggi` — dice solo quanti contatti ha trovato.
-4. **Accendi:** in `~/.jarvis-mac.json` aggiungi `"messaggi": true`, poi riavvia il programma.
-Per spegnerlo basta togliere la riga (o metterla a `false`). Le righe già inviate restano in Jarvis finché non le cancelli.
+### Messaggi del telefono (facoltativo, spento di default)
+Se lo accendi (`"messaggi": true` in `~/.jarvis-mac.json`), ogni 10 minuti legge dal database Messaggi del Mac **solo tre colonne: quando, chi ha scritto, con quale numero**. Il testo dei messaggi **non viene mai selezionato** (garantito da `tests/messaggiMac.test.mjs`). Richiede `supabase/migration_065_messaggi_contatti.sql` e il permesso *Accesso completo al disco* per `node`/Terminale. Prova locale senza invio: `node mac-companion/jarvis-mac.mjs --prova-messaggi`.

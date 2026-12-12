@@ -213,6 +213,40 @@ export default function CardCalendario({ active }) {
   // Solo gli appuntamenti aggiunti tramite cattura hanno un id (Parte
   // appointments) — quelli iCal restano di sola lettura, niente pulsante.
   const dueTocchi = useDueTocchi();   // conferma a due tocchi (lib/dueTocchi.js), al posto di window.confirm
+  const [editApp, setEditApp] = useState(null); // { id, title, date, time }
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  function openEdit(item, e) {
+    e.stopPropagation();
+    if (!item?.id) return;
+    const d = new Date(item.start);
+    const pad = (n) => String(n).padStart(2, "0");
+    const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    setEditApp({ id: item.id, title: item.title, date, time });
+  }
+
+  async function saveEdit(e) {
+    e.preventDefault();
+    if (!editApp || !editApp.title.trim() || !editApp.date || !editApp.time || savingEdit) return;
+    setSavingEdit(true);
+    try {
+      const res = await fetch(`/api/appointments/${editApp.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: editApp.title.trim(), start: `${editApp.date}T${editApp.time}:00` }),
+      });
+      if (!res.ok) throw new Error("modifica fallita");
+      setEditApp(null);
+      notifyCapture();
+      loadEvents();
+    } catch {
+      avvisaNonSalvato("la modifica dell'appuntamento");
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
   async function handleDelete(id, title, e) {
     e.stopPropagation();
     if (!dueTocchi.chiedi(`app-${id}`)) return;
@@ -531,7 +565,7 @@ export default function CardCalendario({ active }) {
             />
           </div>
           <div className="invite-draft-actions">
-            <button type="button" onClick={confirmInviteDraft} disabled={savingInvite || !inviteDraft.title.trim()}>
+            <button type="button" onClick={confirmInviteDraft} disabled={savingInvite || !inviteDraft.title.trim() || !inviteDraft.date}>
               {savingInvite ? "…" : "✓ Aggiungi in calendario"}
             </button>
             <button type="button" className="ghost" onClick={() => setInviteDraft(null)}>Annulla</button>
@@ -560,7 +594,7 @@ export default function CardCalendario({ active }) {
             return (
               <div
                 key={i}
-                className={`day${isToday ? " today" : isSelected ? " active" : ""}`}
+                className={`day${isToday ? " today" : ""}${isSelected ? " active" : ""}`}
                 onClick={() => setSelectedIdx(i)}
               >
                 <div className="dname">{DAY_LABELS[i]}</div>
@@ -672,7 +706,7 @@ export default function CardCalendario({ active }) {
               <span className="ecal">↻ {item.name}<span className="ecal-source">Abitudine</span></span>
             </div>
           ) : (
-            <div className={`event${hasConflict(item, dayEvents) ? " conflitto" : ""}${tappe.has(item) ? " con-tappa" : ""}`} key={i}>
+            <div className={`event${hasConflict(item, dayEvents) ? " conflitto" : ""}${tappe.has(item) ? " con-tappa" : ""}${editApp && item.id && editApp.id === item.id ? " in-modifica" : ""}`} key={i}>
               {tappe.has(item) && <TraTappe da={tappe.get(item).da} a={tappe.get(item).a} minuti={tappe.get(item).minuti} />}
               <span className={`etime${item.allDay ? " allday" : ""}`} title={item.allDay ? "Tutto il giorno" : undefined}>
                 {eventTime(item)}
@@ -700,7 +734,7 @@ export default function CardCalendario({ active }) {
                 <span className="ecal-source">{item.calendar}</span>
               </span>
               {item.id && (
-                <>
+                <span className="event-actions">
                   <span
                     className={`event-attach${item.documentsCount > 0 ? " has-doc" : ""}`}
                     onClick={(e) => handleAttachClick(item.id, e)}
@@ -718,8 +752,20 @@ export default function CardCalendario({ active }) {
                       ? "⚠️"
                       : "📎"}
                   </span>
+                  <button type="button" className="event-edit-btn" onClick={(e) => openEdit(item, e)} aria-label={`Modifica ${item.title}`} title="Modifica o sposta">✎</button>
                   <button type="button" className={`event-remove${dueTocchi.armato === `app-${item.id}` ? " in-conferma" : ""}`} onClick={(e) => handleDelete(item.id, item.title, e)} aria-label={dueTocchi.armato === `app-${item.id}` ? "Tocca di nuovo per eliminare" : "Elimina appuntamento"} title="Elimina appuntamento">{dueTocchi.armato === `app-${item.id}` ? "Elimina?" : "✕"}</button>
-                </>
+                </span>
+              )}
+              {editApp && item.id && editApp.id === item.id && (
+                <form className="event-edit-form" onSubmit={saveEdit} onClick={(e) => e.stopPropagation()}>
+                  <input type="text" value={editApp.title} maxLength={160} onChange={(e) => setEditApp({ ...editApp, title: e.target.value })} aria-label="Titolo appuntamento" />
+                  <div className="event-edit-row">
+                    <input type="date" value={editApp.date} onChange={(e) => setEditApp({ ...editApp, date: e.target.value })} aria-label="Data appuntamento" />
+                    <input type="time" value={editApp.time} onChange={(e) => setEditApp({ ...editApp, time: e.target.value })} aria-label="Ora appuntamento" />
+                    <button type="submit" className="primario" disabled={savingEdit || !editApp.title.trim()}>{savingEdit ? "…" : "Salva"}</button>
+                    <button type="button" onClick={() => setEditApp(null)} disabled={savingEdit}>Annulla</button>
+                  </div>
+                </form>
               )}
             </div>
           )

@@ -83,8 +83,9 @@ export default function CorpoTesta({ active, vai, righe = false, parte = "tutto"
     const giorni = ultimiGiorni(oggi, 7);
     const voci = [
       haFunzione("corpoAvanzato") && { id: "sonno", nome: "Sonno", Icon: IconMoon, colore: "#3b6fd6", valore: sonno ? testoOre(sonno.sleepHours) : "—", spark: ult("sleepHours"), vai: "sonno" },
-      { id: "peso", nome: "Peso", Icon: IconScale, colore: "#8a5cd1", valore: peso.ultimo != null ? `${num(peso.ultimo, 1)} kg` : "—", spark: ult("weight"), vai: "peso", privato: true },
-      { id: "passi", nome: "Passi", Icon: IconFootprints, colore: "#248a3d", valore: passiOggi != null ? num(passiOggi) : "—", spark: ult("steps") },
+      // `scrivi`: quando il dato manca, il tocco apre la barra con la parola già pronta ("peso ") invece di un trattino
+      { id: "peso", nome: "Peso", Icon: IconScale, colore: "#8a5cd1", valore: peso.ultimo != null ? `${num(peso.ultimo, 1)} kg` : "—", spark: ult("weight"), vai: "peso", privato: true, scrivi: peso.ultimo == null ? "peso " : null },
+      { id: "passi", nome: "Passi", Icon: IconFootprints, colore: "#248a3d", valore: passiOggi != null ? num(passiOggi) : "—", spark: ult("steps"), scrivi: passiOggi == null ? "passi " : null },
       haFunzione("palestra") && { id: "allenamento", nome: "Allenamenti", Icon: IconDumbbell, colore: "#d9541e", valore: `${gymSett.fatti}${obGym ? ` su ${obGym}` : ""} questa settimana`, vai: "allenamento" },
     ].filter(Boolean);
     return (
@@ -100,6 +101,16 @@ export default function CorpoTesta({ active, vai, righe = false, parte = "tutto"
                 <span className="corpo-riga-freccia" aria-hidden="true">{r.vai ? "›" : ""}</span>
               </>
             );
+            if (d.ok && r.scrivi) {
+              return (
+                <button key={r.id} type="button" role="listitem" className="corpo-riga" aria-label={`${r.nome}: manca, tocca per scriverlo`} onClick={() => window.dispatchEvent(new CustomEvent("jarvis:focus-capture", { detail: { text: r.scrivi } }))}>
+                  <span className="corpo-riga-icona" style={{ background: r.colore }} aria-hidden="true"><r.Icon /></span>
+                  <span className="corpo-riga-testo"><b>{r.nome}</b></span>
+                  <span className="corpo2-valore">Scrivi</span>
+                  <span className="corpo2-piu" aria-hidden="true">+</span>
+                </button>
+              );
+            }
             return r.vai
               ? <button key={r.id} type="button" role="listitem" className={`corpo-riga${attiva === r.vai ? " scelta" : ""}`} onClick={() => vai?.(attiva === r.vai ? "oggi" : r.vai)}>{dentro}</button>
               : <div key={r.id} role="listitem" className="corpo-riga">{dentro}</div>;

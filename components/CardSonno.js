@@ -25,7 +25,7 @@ export default function CardSonno({ active }) {
   const giorni = useMemo(() => {
     const spesaPerGiorno = new Map();
     for (const e of spese) {
-      if (e.amount == null) continue;
+      if (e.amount == null || e.kind === "entrata") continue;
       const k = getDateKey(new Date(e.createdAt));
       spesaPerGiorno.set(k, (spesaPerGiorno.get(k) || 0) + e.amount);
     }

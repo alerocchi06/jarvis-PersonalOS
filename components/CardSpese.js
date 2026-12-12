@@ -12,6 +12,8 @@ import Ico from "./Ico";
 import { APP, haFunzione } from "@/lib/app";
 import { salvaCampoProfilo } from "@/lib/profiloSalva";
 import { avvisaNonSalvato } from "@/lib/avviso";
+import { stessoTrattoMeseScorso } from "@/lib/date";
+import { calcolaDivisione } from "@/lib/dividiSpesa";
 
 function fmtEuro(n) {
   return `€ ${n.toLocaleString("it-IT", fractionDigits(n))}`;
@@ -26,6 +28,12 @@ function fmtWarranty(dateStr) {
   const d = new Date(dateStr);
   if (Number.isNaN(d.getTime())) return "";
   return d.toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "2-digit" });
+}
+
+function fmtNextDate(dateStr) {
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("it-IT", { day: "2-digit", month: "short", year: "numeric" });
 }
 
 // Garanzia legale di conformità sui beni fisici in Italia/UE: 24 mesi dalla
@@ -86,6 +94,9 @@ export default function CardSpese({ active }) {
   const [showFx, setShowFx] = useState(false);
   const [fxAmount, setFxAmount] = useState("");
   const [fxCurrency, setFxCurrency] = useState("USD");
+  const [showSplit, setShowSplit] = useState(false);
+  const [splitWith, setSplitWith] = useState("");
+  const [splitIncludeMe, setSplitIncludeMe] = useState(true);
   const [convertingFx, setConvertingFx] = useState(false);
   const [fxError, setFxError] = useState(null);
   async function handleConvertFx() {
@@ -182,7 +193,7 @@ export default function CardSpese({ active }) {
     }
     const byKey = Object.fromEntries(days.map((d) => [d.key, d]));
     for (const e of expenses) {
-      if (e.amount == null) continue;
+      if (e.amount == null || e.kind === "entrata") continue;
       const k = new Date(e.createdAt).toDateString();
       if (byKey[k]) byKey[k].total += e.amount;
     }
@@ -212,9 +223,8 @@ export default function CardSpese({ active }) {
   // pochi giorni passati) manca solo il confronto, niente si rompe.
   const lastMonthByCategoryTotal = (() => {
     const now = new Date();
-    const day = now.getDate();
     const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const prevSameDay = new Date(now.getFullYear(), now.getMonth() - 1, day, 23, 59, 59);
+    const prevSameDay = stessoTrattoMeseScorso(now);
     const inRange = expenses.filter((e) => {
       const d = new Date(e.createdAt);
       return d >= prevMonthStart && d <= prevSameDay;
@@ -228,14 +238,13 @@ export default function CardSpese({ active }) {
   // fisse invece di quelle lette dalla descrizione.
   const byPaymentMethod = (() => {
     const now = new Date();
-    const day = now.getDate();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const prevSameDay = new Date(now.getFullYear(), now.getMonth() - 1, day, 23, 59, 59);
+    const prevSameDay = stessoTrattoMeseScorso(now);
     const sums = { carta: 0, contanti: 0 };
     const prevSums = { carta: 0, contanti: 0 };
     for (const e of expenses) {
-      if (e.amount == null || !sums.hasOwnProperty(e.paymentMethod || "")) continue;
+      if (e.amount == null || e.kind === "entrata" || !sums.hasOwnProperty(e.paymentMethod || "")) continue;
       const d = new Date(e.createdAt);
       if (d >= monthStart) sums[e.paymentMethod] += e.amount;
       else if (d >= prevMonthStart && d <= prevSameDay) prevSums[e.paymentMethod] += e.amount;
@@ -251,7 +260,8 @@ export default function CardSpese({ active }) {
       const res = await fetch("/api/expenses");
       if (!res.ok) return;
       const data = await res.json();
-      setExpenses(data.expenses || []);
+      // una spesa appena eliminata (con "Annulla" ancora sullo schermo) sul server c'è ancora: non deve ricomparire
+      setExpenses((data.expenses || []).filter((e) => e.id !== pendingIdRef.current));
       setTotals(data.totals || { today: 0, week: 0, month: 0 });
       setCashBalance(typeof data.cashBalance === "number" ? data.cashBalance : null);
     } finally {
@@ -281,31 +291,54 @@ export default function CardSpese({ active }) {
     const amountNum = parseFloat(amount);
     if (!desc.trim() || !Number.isFinite(amountNum) || amountNum < 0 || saving) return;
     setSaving(true);
-    // Ottimistico: la riga compare subito in cima con i totali aggiornati,
-    // il modulo si chiude, la scrittura parte dietro; il giro di lettura
-    // che segue la conferma (load) sostituisce la riga provvisoria con
-    // quella vera. Se la scrittura fallisce, la riga sparisce.
-    const draft = { id: `tmp-${Date.now()}`, description: desc.trim(), amount: amountNum, createdAt: new Date().toISOString(), source: "manuale", affectsNetWorth: !reportOnly, kind: entrateAttive ? newKind : "uscita" };
-    setExpenses((prev) => [draft, ...prev]);
-    // Un'entrata non è una spesa: non deve gonfiare i totali di spesa.
-    if (draft.kind !== "entrata") setTotals((t) => ({ today: t.today + amountNum, week: t.week + amountNum, month: t.month + amountNum }));
+    const kind = entrateAttive ? newKind : "uscita";
+    const splitTesto = kind === "uscita" && showSplit ? splitWith.trim() : "";
+    const anteprimaSplit = splitTesto ? calcolaDivisione({ totale: amountNum, persone: splitTesto, includiMe: splitIncludeMe }) : null;
+    const importoMio = anteprimaSplit ? anteprimaSplit.miaQuota : amountNum;
+    const descMia = anteprimaSplit ? `${desc.trim()} (diviso in ${anteprimaSplit.partecipanti})` : desc.trim();
+    const prevSplit = { showSplit, splitWith, splitIncludeMe };
+    const draft = { id: `tmp-${Date.now()}`, description: descMia, amount: importoMio, createdAt: new Date().toISOString(), source: "manuale", affectsNetWorth: !reportOnly, kind };
+    if (importoMio > 0 || !anteprimaSplit) {
+      setExpenses((prev) => [draft, ...prev]);
+      if (draft.kind !== "entrata") setTotals((t) => ({ today: t.today + importoMio, week: t.week + importoMio, month: t.month + importoMio }));
+    }
     setDesc("");
     setNewKind("uscita");
     setAmount("");
     setReportOnly(false);
+    setShowSplit(false);
+    setSplitWith("");
+    setSplitIncludeMe(true);
     setAddingExpense(false);
     try {
       const res = await fetch("/api/expenses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ description: draft.description, amount: amountNum, affectsNetWorth: draft.affectsNetWorth, kind: draft.kind }),
+        body: JSON.stringify({
+          description: desc.trim(),
+          amount: amountNum,
+          affectsNetWorth: draft.affectsNetWorth,
+          kind: draft.kind,
+          ...(splitTesto ? { splitWith: splitTesto, splitIncludeMe: prevSplit.splitIncludeMe } : {}),
+        }),
       });
       if (!res.ok) throw new Error("scrittura fallita");
       await load();
       notifyCapture();
     } catch {
-      setExpenses((prev) => prev.filter((e) => e.id !== draft.id));
-      if (draft.kind !== "entrata") setTotals((t) => ({ today: t.today - amountNum, week: t.week - amountNum, month: t.month - amountNum }));
+      if (importoMio > 0 || !anteprimaSplit) {
+        setExpenses((prev) => prev.filter((e) => e.id !== draft.id));
+        if (draft.kind !== "entrata") setTotals((t) => ({ today: t.today - importoMio, week: t.week - importoMio, month: t.month - importoMio }));
+      }
+      setDesc(desc.trim());
+      setAmount(String(amountNum));
+      setNewKind(draft.kind);
+      setReportOnly(!draft.affectsNetWorth);
+      setShowSplit(prevSplit.showSplit);
+      setSplitWith(prevSplit.splitWith);
+      setSplitIncludeMe(prevSplit.splitIncludeMe);
+      setAddingExpense(true);
+      avvisaNonSalvato("la spesa");
     } finally {
       setSaving(false);
     }
@@ -414,6 +447,8 @@ export default function CardSpese({ active }) {
   // allo scadere. Come nelle app di posta: più veloce quando hai ragione,
   // recuperabile quando hai sbagliato riga.
   const [pendingRemove, setPendingRemove] = useState(null); // { exp, timer } | null
+  const pendingIdRef = useRef(null); // l'id in attesa di "Annulla": serve a load(), che può partire proprio in quei 5 secondi
+  pendingIdRef.current = pendingRemove?.exp.id ?? null;
   function handleRemove(id) {
     const exp = expenses.find((e) => e.id === id);
     if (!exp) return;
@@ -478,7 +513,7 @@ export default function CardSpese({ active }) {
     clearTimeout(pendingRemove.timer);
     const { exp } = pendingRemove;
     setPendingRemove(null);
-    setExpenses((prev) => [...prev, exp].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+    setExpenses((prev) => (prev.some((e) => e.id === exp.id) ? prev : [...prev, exp]).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   }
 
   // Legge una foto di scontrino — non registra niente da sola: le righe
@@ -525,17 +560,21 @@ export default function CardSpese({ active }) {
   async function handleRegisterScanned() {
     if (!scannedItems || scannedItems.length === 0 || registering) return;
     setRegistering(true);
+    // le righe non salvate restano in elenco (prima sparivano tutte insieme, anche quelle rifiutate)
+    const rimaste = [];
     try {
       for (const item of scannedItems) {
         const amountNum = Number(item.amount);
         if (!item.description.trim() || !Number.isFinite(amountNum) || amountNum <= 0) continue;
-        await fetch("/api/expenses", {
+        const res = await fetch("/api/expenses", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ description: item.description.trim(), amount: amountNum, warrantyUntil: item.warrantyUntil || null }),
-        });
+        }).catch(() => null);
+        if (!res?.ok) rimaste.push(item);
       }
-      setScannedItems(null);
+      setScannedItems(rimaste.length ? rimaste : null);
+      if (rimaste.length) avvisaNonSalvato(rimaste.length === 1 ? "una spesa dello scontrino" : `${rimaste.length} spese dello scontrino`);
       await load();
       notifyCapture();
     } finally {
@@ -761,6 +800,9 @@ export default function CardSpese({ active }) {
                   <span className="subs-desc">{s.description}</span>
                   <span className="dim">{s.period}</span>
                   <span className="subs-amount">{fmtEuro(s.amount)}</span>
+                  {s.nextDate && (
+                    <span className="subs-next" title="Prossimo addebito stimato">→ {fmtNextDate(s.nextDate)}</span>
+                  )}
                 </div>
               ))}
             </div>
@@ -942,6 +984,35 @@ export default function CardSpese({ active }) {
             <input type="checkbox" checked={reportOnly} onChange={(e) => setReportOnly(e.target.checked)} />
             solo resoconto, non toccare il patrimonio
           </label>
+          {newKind === "uscita" && (
+            <label className="expense-report-only" title="Segna la tua quota nelle spese e aggiunge il credito verso gli altri nei debiti">
+              <input type="checkbox" checked={showSplit} onChange={(e) => setShowSplit(e.target.checked)} />
+              dividi con altri
+            </label>
+          )}
+          {showSplit && newKind === "uscita" && (() => {
+            const prev = calcolaDivisione({ totale: parseFloat(amount), persone: splitWith, includiMe: splitIncludeMe });
+            return (
+              <div className="expense-fx-panel" style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }}>
+                <input
+                  type="text"
+                  placeholder="Con chi? (es. Marco, Giulia)"
+                  value={splitWith}
+                  onChange={(e) => setSplitWith(e.target.value)}
+                />
+                <label className="expense-report-only" style={{ margin: 0 }}>
+                  <input type="checkbox" checked={splitIncludeMe} onChange={(e) => setSplitIncludeMe(e.target.checked)} />
+                  includi anche la mia quota
+                </label>
+                {prev && (
+                  <span className="dim" style={{ fontSize: 13 }}>
+                    {prev.miaQuota > 0 ? `Tu: ${fmtEuro(prev.miaQuota)} · ` : ""}
+                    {prev.quote.map((q) => `${q.persona}: ${fmtEuro(q.importo)}`).join(" · ")}
+                  </span>
+                )}
+              </div>
+            );
+          })()}
           {showFx && (
             <div className="expense-fx-panel">
               <input

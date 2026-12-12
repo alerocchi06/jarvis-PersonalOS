@@ -10,10 +10,12 @@
   --jm-dim: #a79f92;
   --jm-line: rgba(242, 169, 59, 0.28);
   position: fixed; inset: 0; z-index: 1000;
+  height: 100dvh;
   display: flex; flex-direction: column;
   color: var(--jm-ink); background: #06070b;
   font-family: var(--font-sans, system-ui, sans-serif);
   overflow: hidden;
+  overscroll-behavior: none;
   animation: jm-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 @keyframes jm-in { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: none; } }
@@ -49,6 +51,52 @@
   transition: color 0.2s, border-color 0.2s, background 0.2s;
 }
 .jm-icon:hover, .jm-icon.on { color: var(--jm-amber); border-color: var(--jm-line); background: rgba(242, 169, 59, 0.08); }
+
+/* Barra voce: bottone pulito per cambiare voce italiana (popover sopra) e tasto Ferma mentre parla */
+.jm-voce-bar {
+  position: relative; z-index: 6; width: min(100%, 640px); margin: 0 auto 4px; padding: 0 16px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.jm-voce-btn {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px;
+  border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--jm-ink, #f3f2ee); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+.jm-voce-btn:hover, .jm-voce-btn.on { border-color: var(--jm-line); background: rgba(242, 169, 59, 0.1); color: var(--jm-amber); }
+.jm-voce-chev { opacity: 0.7; transition: transform 0.2s; }
+.jm-voce-btn.on .jm-voce-chev { transform: rotate(180deg); }
+.jm-voce-stop {
+  min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--jm-line);
+  background: rgba(242, 169, 59, 0.16); color: var(--jm-amber); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer;
+}
+.jm-voce-menu {
+  position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  width: min(calc(100vw - 32px), 340px); padding: 8px; border-radius: 18px;
+  background: rgba(24, 24, 22, 0.96); border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+}
+.jm-voce-opt {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px;
+  min-height: 44px; padding: 6px 12px; border-radius: 12px; text-align: left; cursor: pointer;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid transparent; color: var(--jm-ink, #f3f2ee); font: inherit;
+  transition: background 0.15s, border-color 0.15s;
+}
+.jm-voce-opt b { font-size: 13.5px; font-weight: 650; line-height: 1.2; }
+.jm-voce-opt span { font-size: 13px; color: var(--jm-dim); line-height: 1.2; }
+.jm-voce-opt:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.14); }
+.jm-voce-opt.on { background: rgba(242, 169, 59, 0.14); border-color: var(--jm-line); }
+.jm-voce-opt.on b { color: var(--jm-amber); }
+:root[data-theme="light"] .jm .jm-voce-btn { background: #ffffff; border-color: var(--border-strong); color: var(--jm-ink); }
+:root[data-theme="light"] .jm .jm-voce-btn.on { background: var(--accent-dim); border-color: var(--jm-line); color: var(--jm-amber-hot); }
+:root[data-theme="light"] .jm .jm-voce-stop { background: var(--accent-dim); color: var(--jm-amber-hot); border-color: var(--jm-line); }
+:root[data-theme="light"] .jm .jm-voce-menu { background: rgba(255, 255, 255, 0.97); border-color: var(--border-strong); box-shadow: 0 18px 44px rgba(20, 18, 10, 0.18); }
+:root[data-theme="light"] .jm .jm-voce-opt { background: rgba(27, 27, 25, 0.035); color: var(--jm-ink); }
+:root[data-theme="light"] .jm .jm-voce-opt:hover { background: rgba(27, 27, 25, 0.07); }
+:root[data-theme="light"] .jm .jm-voce-opt.on { background: var(--accent-dim); border-color: var(--jm-line); }
+:root[data-theme="light"] .jm .jm-voce-opt.on b { color: var(--jm-amber-hot); }
 
 /* Palcoscenico: anello al centro, agenti in cerchio */
 .jm-stage {
@@ -112,7 +160,7 @@
 
 /* Pannello sotto: cosa sta leggendo, risposta, proposte */
 .jm-panel {
-  position: relative; z-index: 2; flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  position: relative; z-index: 2; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   width: min(100%, 640px); margin: 0 auto; padding: 4px 16px 10px;
   display: flex; flex-direction: column; gap: 10px;
   mask-image: linear-gradient(transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
@@ -312,3 +360,87 @@
 /* Arredi da guadagnare (dic 2026): col lucchetto e il traguardo scritto finché non sono sbloccati */
 .jm-arredo button.chiuso { opacity: 0.55; cursor: not-allowed; }
 .jm-arredo .jm-arredo-sblocco { font-size: 0.85em; opacity: 0.8; }
+
+/* Barra dei bot reali di OpenMausBot sul Mac (solo Jarvis): compatta, scorrevole su telefono */
+.jm-mac-bar {
+  position: relative; z-index: 3; flex: 0 0 auto;
+  width: min(100%, 640px); margin: 4px auto 2px; padding: 0 16px;
+  display: flex; align-items: center; gap: 8px;
+}
+.jm-mac-stato {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--jm-dim); white-space: nowrap;
+}
+.jm-mac-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--jm-dim); }
+.jm-mac-dot.on { background: #5ee69c; box-shadow: 0 0 8px rgba(94, 230, 156, 0.7); }
+.jm-mac-dot.work { background: var(--jm-amber); box-shadow: 0 0 10px rgba(242, 169, 59, 0.85); animation: jm-blink 1s ease-in-out infinite; }
+.jm-mac-dot.off { background: rgba(167, 159, 146, 0.45); }
+.jm-mac-bots {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px;
+  overflow-x: auto; scrollbar-width: none; padding: 2px 0;
+}
+.jm-mac-bots::-webkit-scrollbar { display: none; }
+.jm-mac-bot {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px;
+  min-height: 36px; padding: 0 11px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 12.5px; font-weight: 500; white-space: nowrap;
+  color: var(--jm-ink); background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: background 0.18s, border-color 0.18s, color 0.18s;
+}
+.jm-mac-bot:hover { background: rgba(242, 169, 59, 0.12); border-color: var(--jm-line); }
+.jm-mac-bot.work { border-color: var(--jm-amber); box-shadow: 0 0 12px rgba(242, 169, 59, 0.35); }
+.jm-mac-bot.on { background: var(--jm-amber); color: #1a1204; border-color: var(--jm-amber); font-weight: 650; }
+.jm-mac-bot:focus-visible { outline: 2px solid var(--jm-amber-hot); outline-offset: 2px; }
+:root[data-theme="light"] .jm .jm-mac-bot { background: #ffffff; border-color: var(--border-strong); color: var(--jm-ink); }
+:root[data-theme="light"] .jm .jm-mac-bot.on { background: var(--jm-amber); color: #1a1204; border-color: var(--jm-amber); }
+@media (pointer: coarse), (max-width: 600px) { .jm-mac-bot { min-height: 40px; padding: 0 12px; } }
+@media (prefers-reduced-motion: reduce) { .jm-mac-dot.work, .casa-bot-dot.work { animation: none; } }
+
+/* Bot Mac visibili direttamente dentro le loro stanze nella Casa Pixel */
+.casa-room-host { pointer-events: auto; }
+.casa-room-hit {
+  position: absolute; inset: 0; z-index: 1; cursor: pointer;
+  background: none; border: 0; padding: 0; font: inherit; color: inherit;
+}
+.casa-room-hit:focus-visible { outline: 2px solid var(--jm-amber-hot); outline-offset: -2px; }
+.casa-room-host .casa-label, .casa-room-host .casa-badge, .casa-room-host .casa-anteprima, .casa-room-host .casa-bubble { pointer-events: none; z-index: 2; }
+.casa-bots {
+  position: absolute; top: 3%; right: 3%; z-index: 4;
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; max-width: 94%;
+}
+.casa-bot-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 6px; border-radius: 999px; cursor: pointer;
+  font-family: var(--font-sans, system-ui, sans-serif); font-size: 9.5px; font-weight: 650; line-height: 1.25;
+  color: #f4efe6; background: rgba(10, 12, 20, 0.86); border: 1px solid rgba(242, 169, 59, 0.48);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); white-space: nowrap;
+  transition: transform 0.14s, background 0.18s, border-color 0.18s;
+}
+.casa-bot-pill:hover { background: rgba(242, 169, 59, 0.24); border-color: var(--jm-amber-hot); transform: translateY(-1px); }
+.casa-bot-pill.work { border-color: var(--jm-amber-hot); box-shadow: 0 0 10px rgba(242, 169, 59, 0.65); }
+.casa-bot-pill.on { background: var(--jm-amber); color: #1a1204; border-color: var(--jm-amber); }
+.casa-bot-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; background: rgba(167, 159, 146, 0.6); }
+.casa-bot-dot.on { background: #5ee69c; box-shadow: 0 0 6px rgba(94, 230, 156, 0.8); }
+.casa-bot-dot.work { background: var(--jm-amber-hot); animation: jm-blink 1s ease-in-out infinite; }
+.casa-bot-pill.on .casa-bot-dot.on { background: #105c34; box-shadow: none; }
+.casa-editing .casa-bots, .casa-editing .casa-room-hit { pointer-events: none; }
+@media (max-width: 600px) { .casa-bot-pill { font-size: 8px; padding: 1px 4px; gap: 3px; } }
+@media (min-width: 900px) { .casa-bot-pill { font-size: 10.5px; padding: 3px 7px; } }
+
+/* Pannello sinistro Domande rapide (fisso, senza scorrimento) */
+.jm-side-left { overflow: hidden; }
+.jm-rapide { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.jm-rapide-azioni { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px dashed rgba(242, 169, 59, 0.2); }
+.jm-rapida {
+  width: 100%; text-align: left; font: inherit; font-size: 13px; line-height: 1.3; cursor: pointer;
+  padding: 8px 12px; border-radius: 12px; color: var(--jm-ink);
+  background: rgba(242, 169, 59, 0.07); border: 1px solid var(--jm-line);
+  transition: background 0.18s, border-color 0.18s, transform 0.14s;
+}
+.jm-rapida:hover:not(:disabled) { background: rgba(242, 169, 59, 0.16); border-color: var(--jm-amber); }
+.jm-rapida:active:not(:disabled) { transform: scale(0.98); }
+.jm-rapida:disabled { opacity: 0.5; cursor: default; }
+.jm-rapida-go { background: rgba(242, 169, 59, 0.18); border-color: var(--jm-amber); font-weight: 650; }
+@media (min-width: 1180px) { .jm:not(.jm-lato) .jm-solo-stretto { display: none; } }
+.jm-lato .jm-mac-bar { flex-wrap: wrap; row-gap: 6px; padding: 2px 18px 4px; }
+.jm-lato .jm-mac-bots { flex-wrap: wrap; overflow: visible; }

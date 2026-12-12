@@ -118,5 +118,25 @@
 .canale-prezzi strong { font-size: 16px; }
 .canale-prezzi s { font-size: 12px; opacity: .6; }
 .canale-ricerca { margin: 12px 0; padding: 10px; border-radius: 14px; border: 1px solid var(--border, rgba(128,128,128,.25)); display: flex; flex-direction: column; gap: 8px; }
+
+/* Azioni rapide Cibo: Copia i pasti di ieri + Codice a barre (Open Food Facts) */
+[data-look="nuovo"] .cb-foto.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--bg-card)); }
+[data-look="nuovo"] .cb-rapidi { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -8px 0 14px; }
+[data-look="nuovo"] .cb-copia-ieri { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+[data-look="nuovo"] .cb-copia-ieri:hover { border-color: var(--accent); }
+[data-look="nuovo"] .cb-copia-ieri:disabled { opacity: 0.5; cursor: default; }
+[data-look="nuovo"] .cb-rapidi-msg { font-size: 13px; color: var(--text-dim); }
+[data-look="nuovo"] .cb-barcode-box { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; padding: 12px; border-radius: 16px; background: var(--bg-sunken); border: 1px solid var(--border); }
+[data-look="nuovo"] .cb-barcode-row { display: flex; gap: 8px; flex-wrap: wrap; }
+[data-look="nuovo"] .cb-barcode-row input { flex: 1 1 160px; min-width: 0; min-height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text); font: inherit; font-size: 14px; }
+[data-look="nuovo"] .cb-barcode-go { min-height: 40px; padding: 0 14px; border-radius: 12px; border: 0; background: var(--accent); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer; }
+[data-look="nuovo"] .cb-barcode-cam { min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+[data-look="nuovo"] .cb-barcode-video { width: 100%; max-height: 220px; border-radius: 12px; object-fit: cover; background: #000; }
+[data-look="nuovo"] .cb-barcode-err { font-size: 13px; color: var(--red); }
+[data-look="nuovo"] .cb-barcode-grammi { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+[data-look="nuovo"] .cb-barcode-grammi label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-dim); }
+[data-look="nuovo"] .cb-barcode-grammi input { width: 74px; min-height: 40px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text); font: inherit; }
+[data-look="nuovo"] .cb-barcode-grammi button { min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+[data-look="nuovo"] .cb-barcode-grammi button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .canale-ricerca-testa { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .canale-ricerca-testa .canale-x { font: inherit; font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border, rgba(128,128,128,.35)); background: transparent; color: inherit; cursor: pointer; }

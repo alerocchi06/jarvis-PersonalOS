@@ -3,6 +3,7 @@
 import { pianoDaUniversita, studioDelGiorno } from "@/lib/pianoStudio";
 import { riepilogo } from "@/lib/fsrs";
 import { getTodayKey } from "@/lib/date";
+import { orarioInCorso } from "@/lib/uniFrase";
 
 // Università sul computer, rifatta da capo (6 dic 2026): il prossimo esame in grande, gli altri esami, le lezioni di oggi, cosa studiare
 // oggi e il ripasso. Riceve i dati che la schermata ha già: nessuna lettura in più, nessun modello.
@@ -14,7 +15,7 @@ export default function RiepilogoUni({ university, vai }) {
   const esami = (university.exams || []).filter((e) => e?.date && e.date >= oggi).sort((a, b) => a.date.localeCompare(b.date));
   const primo = esami[0] || null;
   const giorno = (new Date(`${oggi}T12:00:00`).getDay() + 6) % 7;
-  const lezioni = (university.schedule || []).filter((c) => c.day === giorno).sort((a, b) => a.start.localeCompare(b.start));
+  const lezioni = orarioInCorso(university, oggi).filter((c) => c.day === giorno).sort((a, b) => a.start.localeCompare(b.start));
   const piano = university.studyPlan;
   const attivo = Boolean(piano && piano.da && piano.a && piano.materie?.length && oggi >= piano.da);
   const calcolato = attivo ? pianoDaUniversita(piano, university.exams, oggi) : null;
@@ -44,7 +45,7 @@ export default function RiepilogoUni({ university, vai }) {
         <button type="button" className="pct-testa" onClick={() => vai("esami")}><h2 className="pct-titolo">In arrivo</h2><span>Gestisci ›</span></button>
         {esami.length > 1 ? (
           <ul className="pct-righe">
-            {esami.slice(1, 6).map((e) => <li key={e.id || e.subject + e.date}><span>{e.subject}<small>{dataBreve(e.date)}</small></span><b>tra {giorniFra(oggi, e.date)} giorni</b></li>)}
+            {esami.slice(1, 6).map((e) => <li key={e.id || e.subject + e.date}><span>{e.subject}<small>{dataBreve(e.date)}</small></span><b>{giorniFra(oggi, e.date) === 0 ? "oggi" : giorniFra(oggi, e.date) === 1 ? "domani" : `tra ${giorniFra(oggi, e.date)} giorni`}</b></li>)}
           </ul>
         ) : <div className="pct-vuoto"><p>{primo ? "Dopo questo non c'è altro in calendario." : "Aggiungi un esame per vedere il conto alla rovescia."}</p><button type="button" onClick={() => vai("esami")}>Aggiungi un esame</button></div>}
       </section>

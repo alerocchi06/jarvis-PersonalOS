@@ -19,15 +19,19 @@ test("la cronologia dal browser si ripulisce: forma, agente noto, lunghezze, ult
 
 test("PRIVACY: un agente gratuito non vede mai scambi con Claude né discorsi di soldi", () => {
   const history = [turn("finanze", "quanto ho speso?", "1.234 euro"), turn("persone", "pago 50 euro a Anna", "ok"), turn("sport", "quando gioca la Inter?", "domenica"), turn("generale", "dimmi tutto", "boh")];
-  for (const free of ["pianificatore", "sport", "ricerca", "salute"]) {
+  for (const free of ["pianificatore", "sport", "ricerca"]) {
     const seen = visibleHistory(AGENTS[free], history);
     assert.deepEqual(seen.map((t) => t.agente), ["sport"], free);
     const ctx = historyContext(AGENTS[free], history);
     assert.ok(!/1\.234|euro|boh/i.test(ctx), `${free} vede dati di soldi: ${ctx}`);
     assert.match(ctx, /domenica/);
   }
-  // salute parlata con un agente gratuito resta visibile a un altro gratuito
-  assert.equal(visibleHistory(AGENTS.sport, [turn("salute", "quanto peso?", "82 kg")]).length, 1);
+  // posta e salute stanno solo su Claude (regola dell'8 nov): le loro risposte non escono verso un'AI gratuita
+  assert.deepEqual(visibleHistory(AGENTS.sport, [turn("posta", "ho mail?", "Marco ti ha scritto della vacanza"), turn("salute", "come sto?", "bene")]), []);
+  // e nemmeno uno scambio di salute capitato a un altro agente
+  assert.deepEqual(visibleHistory(AGENTS.sport, [turn("pianificatore", "quando ho il dentista?", "domani")]), []);
+  // l'agente Salute, che sta su Claude, ricorda il suo discorso
+  assert.equal(visibleHistory(AGENTS.salute, [turn("salute", "quanto peso?", "82 kg")]).length, 1);
 });
 
 test("un agente su Claude vede tutta la conversazione", () => {

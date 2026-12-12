@@ -19,6 +19,7 @@ import { timeInfoFrom } from "@/lib/crmHelpers";
 import { bloccaTocchi } from "@/lib/toccoFantasma";
 import { useDueTocchi } from "@/lib/dueTocchi";
 import { titoloBreve } from "@/lib/titoloBreve";
+import { senzaCopieDiLezione } from "@/lib/calendarioUni";
 
 // Un orario per un task (facoltativo): stessa convenzione già in uso in
 // ScreenCRM.js per "dipende da" e la stima del tempo — una riga con una
@@ -219,15 +220,17 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
     setUniversity(nextUniversity);
     // si scrivono solo gli esami, sopra l'Università appena riletta: la copia di questa scheda può avere minuti, e riscriverla
     // intera cancellava le spunte del piano date intanto altrove (lib/universitaSalva.js)
-    fetch("/api/profile", { cache: "no-store" })
+    // in fila con le altre scritture dello stesso campo (lib/scrittureInFila.js): rilettura e scrittura non si scontrano con
+    // una spunta data in Università nello stesso momento
+    inFila("profilo:university", () => fetch("/api/profile", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null)
       .then((d) => {
         const fresca = d?.profile?.university || null;
         const daScrivere = suCopiaFresca(previousUniversity, nextUniversity, fresca);
         return fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ university: daScrivere }) })
-          .then((res) => { if (res.ok) setUniversity(daScrivere); else { setUniversity(previousUniversity); avvisaNonSalvato("gli argomenti d'esame"); } });
-      })
+          .then((res) => { if (res.ok) { setUniversity(daScrivere); notifyCapture(); } else { setUniversity(previousUniversity); avvisaNonSalvato("gli argomenti d'esame"); } });
+      }))
       .catch(() => { setUniversity(previousUniversity); avvisaNonSalvato("gli argomenti d'esame"); });
   }
 
@@ -495,6 +498,9 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
         })
     : [];
 
+  // Le lezioni stanno anche in /api/calendar (e a volte in un calendario esterno): si tiene la riga dell'orario, con l'aula.
+  const impegni = senzaCopieDiLezione(todayEvents, timedClasses.map((c) => ({ subject: c.title, start: c.time })));
+
   const openTasks = tasks.filter((t) => !t.completedAt && (t.fascia === "oggi" || t.fascia === "in-ritardo"));
 
   // I task con un orario scelto entrano nella fila come tutto il resto;
@@ -561,7 +567,7 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
   const studioSenzaOra = studioOggi.filter((r) => !r.time);
   const studioInBozza = Object.keys(bozzaOrari).length;
 
-  const timed = [...todayEvents, ...timedClasses, ...timedHabits, ...timedTasks, ...studioConOra].sort((a, b) => a.time - b.time);
+  const timed = [...impegni, ...timedClasses, ...timedHabits, ...timedTasks, ...studioConOra].sort((a, b) => a.time - b.time);
 
   // Le ore vuote non fanno una riga a testa (diventava una scaletta
   // interminabile di tacche uguali) — i tratti liberi consecutivi si
@@ -663,7 +669,7 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
   const minutiDi = (d) => d.getHours() * 60 + d.getMinutes();
   function pianifica() {
     // anche lo studio con un orario (5 dic 2026, brainstorming: Pianifica ci metteva sopra i task, mentre la giornata lo mostrava)
-    const occupati = [...todayEvents, ...timedClasses, ...timedTasks, ...timedHabits, ...studioConOra].map((r) => ({
+    const occupati = [...impegni, ...timedClasses, ...timedTasks, ...timedHabits, ...studioConOra].map((r) => ({
       daMin: minutiDi(r.time),
       aMin: r.endTime ? minutiDi(r.endTime) : minutiDi(r.time) + (r.kind === "task" ? (timeInfoFrom(r.task?.note)?.estimate || 30) : r.kind === "habit" ? 15 : 60),
     }));
@@ -775,7 +781,7 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
                   defaultValue={taskTimeFrom(row.task.note) || ""}
                   onBlur={(e) => saveTaskTime(row.task, e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") { e.preventDefault(); saveTaskTime(row.task, e.currentTarget.value); }
+                    if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } // il salvataggio lo fa onBlur, una volta sola
                     if (e.key === "Escape") setEditingTimeId(null);
                   }}
                   onClick={(e) => e.stopPropagation()}

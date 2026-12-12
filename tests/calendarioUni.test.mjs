@@ -63,3 +63,18 @@ test("compleanni: ogni anno nella finestra, il 29 febbraio diventa 28 negli anni
   const doppio = [{ title: "Compleanno Marco", start: "2026-12-10T00:00:00.000Z" }];
   assert.deepEqual(senzaCompleanniDoppi(ev, doppio).map((e) => e.title), ["🎂 Compleanno di Giulia"]);
 });
+
+// "La tua giornata" disegna le lezioni dall'orario: la stessa lezione arrivata anche dal calendario non va mostrata (7 dic, foto: Analisi1 due volte).
+test("la copia di una lezione fra gli impegni sparisce; il resto resta", async () => {
+  const { senzaCopieDiLezione } = await import("../lib/calendarioUni.js");
+  const lezioni = [{ subject: "Analisi1", start: new Date("2027-03-01T07:30:00.000Z") }];
+  const eventi = [
+    { title: "Analisi1", start: "2027-03-01T07:30:00.000Z", kind: "lezione" },
+    { title: "ANALISI 1 (aula 4)", start: "2027-03-01T07:30:00+00:00" },
+    { title: "Esame: Analisi1", start: "2027-03-01T07:30:00.000Z", kind: "esame" },
+    { title: "Analisi1", start: "2027-03-01T13:00:00.000Z" },
+    { title: "Dentista", start: "2027-03-01T07:30:00.000Z" },
+  ];
+  assert.deepEqual(senzaCopieDiLezione(eventi, lezioni).map((e) => e.title), ["Esame: Analisi1", "Analisi1", "Dentista"]);
+  assert.equal(senzaCopieDiLezione(eventi, []).length, 5);
+});

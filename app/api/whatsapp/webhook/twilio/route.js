@@ -39,7 +39,13 @@ export async function POST(request) {
   if (visti.size > 500) visti.clear();
   const invia = (t) => inviaTestoTwilio(m.da, t);
   after(async () => {
-    try { await gestisciMessaggio(m, { invia, scaricaAudio: (x) => scaricaMediaTwilio(x.mediaUrl) }); }
+    try {
+      await gestisciMessaggio(m, {
+        invia,
+        scaricaAudio: (x) => scaricaMediaTwilio(x.mediaUrl),
+        scaricaImmagine: async (x) => ({ buffer: await scaricaMediaTwilio(x.mediaUrl), tipo: x.mimeType || "image/jpeg" }),
+      });
+    }
     catch (error) {
       console.error("WhatsApp (Twilio): messaggio non gestito:", error?.message || error);
       await invia("⚠️ Qualcosa è andato storto — riprova.").catch(() => {});

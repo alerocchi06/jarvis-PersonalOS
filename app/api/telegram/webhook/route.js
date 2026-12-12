@@ -1,4 +1,4 @@
-import { NextResponse, after } from "next/server";
+import { NextResponse } from "next/server";
 import { timingSafeEqual } from "@/lib/auth";
 import { sendMessage, editMessageText, answerCallbackQuery, getFileUrl } from "@/lib/telegram";
 import { transcribeAudio } from "@/lib/transcribe";
@@ -11,10 +11,9 @@ import { streamAgentAnswer, pickAgent } from "@/lib/agent";
 import { AGENT_LIST, AGENTS } from "@/lib/agents";
 import { summarizeAgents, formatAgentsText } from "@/lib/agentStats";
 import { buildOpenTableUrl, buildMapsUrl, buildFlightSearchUrl, buildHotelSearchUrl, buildActivitiesSearchUrl } from "@/lib/booking";
-import { deleteAppleCalendarEvent } from "@/lib/appleCalendar";
+import { removeCaptureRecord, UNDOABLE } from "@/lib/captureUndo";
 import {
   updateState,
-  applyNetWorthDelta,
   createEmailDraft,
   readEmailDraft,
   deleteEmailDraft,
@@ -189,6 +188,8 @@ async function handleMessage(message) {
   // settimana" di Review, in testo. Un comando sconosciuto va avanti come
   // una cattura normale (non è compito nostro indovinare cosa volesse dire).
   if (/^\/settimana\b/i.test(text.trim())) {
+    // come le domande: la settimana e la giornata contengono dati privati, in un gruppo possono leggerli altri
+    if (inGroup) { await sendMessage(chatId, notForGroup); return; }
     const review = await readWeekReview();
     await sendMessage(chatId, formatWeekReview(review));
     return;
@@ -197,6 +198,7 @@ async function handleMessage(message) {
   // appuntamenti propri), task in ritardo e di oggi. Lo stesso contenuto
   // del riepilogo del mattino, ma quando lo chiedi tu, con letture leggere.
   if (/^\/oggi\b/i.test(text.trim())) {
+    if (inGroup) { await sendMessage(chatId, notForGroup); return; }
     const today = getTodayKey();
     const tz = process.env.USER_TIMEZONE || "Europe/Rome";
     const [tasks, ical, own] = await Promise.all([
@@ -595,45 +597,10 @@ async function handleCallbackQuery(callbackQuery) {
   await answerCallbackQuery(callbackQuery.id);
 }
 
-// Cancella il record creato da una cattura, qualunque sia la sua tabella —
-// lo stesso ventaglio di destinazioni gestito da runCapture(). Per i
-// debiti non basta togliere il movimento: bisogna anche annullare il suo
-// effetto sul saldo della persona, altrimenti il conto resta sbagliato.
+// Cancella il record creato da una cattura. La stessa cancellazione di "Annulla" nell'app (lib/captureUndo.js):
+// la copia che stava qui non conosceva le entrate e, cancellandone una, aggiungeva i soldi un'altra volta.
+// I debiti hanno il loro storno (va corretto anche il saldo della persona).
 async function deleteRecord(destinazione, recordId) {
-  if (destinazione === "task" || destinazione === "persone" || destinazione === "obiettivi") {
-    await updateState((state) => ({ ...state, tasks: state.tasks.filter((t) => t.id !== recordId) }));
-  } else if (destinazione === "calendario") {
-    const appointments = await readAppointmentsLight();
-    const target = appointments.find((a) => a.id === recordId);
-    await updateState((s) => ({
-      ...s,
-      appointments: (s.appointments || []).filter((a) => a.id !== recordId),
-    }));
-    if (target?.appleEventUrl) {
-      after(() => deleteAppleCalendarEvent(target.appleEventUrl));
-    }
-  } else if (destinazione === "finanze") {
-    await updateState((state) => {
-      const expense = (state.expenses || []).find((e) => e.id === recordId);
-      let next = { ...state, expenses: (state.expenses || []).filter((e) => e.id !== recordId) };
-      // Come DELETE /api/expenses/[id]: una spesa "solo resoconto"
-      // (affectsNetWorth: false, pagata con soldi non dell'utente) non ha
-      // mai sottratto niente — riaccreditarla gonfierebbe il patrimonio.
-      if (expense?.amount != null && expense.affectsNetWorth !== false) {
-        next = applyNetWorthDelta(next, expense.amount, `Spesa rimossa: ${expense.description}`, "cattura");
-      }
-      return next;
-    });
-  } else if (destinazione === "nutrizione") {
-    const today = getTodayKey();
-    await updateState((state) => {
-      const dailyLogs = { ...state.dailyLogs };
-      const log = dailyLogs[today];
-      if (!log) return state;
-      dailyLogs[today] = { ...log, meals: (log.meals || []).filter((m) => m.id !== recordId) };
-      return { ...state, dailyLogs };
-    });
-  } else if (destinazione === "debiti") {
-    await reverseDebtMovement(recordId);
-  }
+  if (destinazione === "debiti") await reverseDebtMovement(recordId);
+  else if (UNDOABLE.includes(destinazione)) await removeCaptureRecord(destinazione, recordId, { motivo: "rimossa" });
 }

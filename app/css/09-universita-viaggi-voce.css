@@ -503,7 +503,7 @@ button, .app-tabbar, #topbar nav, .ios-segmented { -webkit-user-select: none; us
 #card-sport .sport-tab small { color: var(--text-faint); font-size: var(--fs-xs); }
 #card-sport .sport-tabs-wrap { display: flex; flex-direction: column; gap: 8px; }
 #card-sport .sport-matchup .sport-crest, #card-sport .sport-team-row .sport-crest {
-  width: 46px; height: 46px; padding: 7px; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.94);
+  width: 46px; height: 46px; padding: 0; box-sizing: border-box; border-radius: 0; background: transparent; object-fit: contain;
 }
 /* Le schede dello Sport dicono cosa contengono: titolo e una riga di spiegazione. */
 #card-sport .sport-tab { flex-direction: column; gap: 2px; border-radius: 14px; padding: 9px 8px; white-space: normal; text-align: center; line-height: 1.25; }

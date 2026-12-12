@@ -26,3 +26,9 @@ test("una cosa già nota (anche scritta un po' diversa) non si ripropone", () =>
   assert.equal(giaNoto("Mario studia ingegneria", ["Mario studia ingegneria a Roma"]), true);
   assert.equal(giaNoto("x", []), false);
 });
+
+test("note di soldi o di salute non finiscono nella richiesta all'AI gratuita", () => {
+  const p = buildImparaPrompt("Preferisco studiare la mattina", "Ok.", ["Marco gli deve 50 euro", "peso 72 kg", "prende la medicina alle 8", "Marco è suo fratello"]);
+  assert.match(p, /Marco è suo fratello/);
+  assert.doesNotMatch(p, /50 euro|72 kg|medicina/);
+});

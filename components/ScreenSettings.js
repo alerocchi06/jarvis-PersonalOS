@@ -44,7 +44,6 @@ const EXTERNAL_LINKS = [
   { name: "Anthropic Console", desc: `La chiave con cui ${APP.nome} capisce quello che scrivi o dici`, url: "https://console.anthropic.com" },
   { name: "OpenAI Platform", desc: "Trascrive le note vocali dettate al bot Telegram", url: "https://platform.openai.com/api-keys" },
   { name: "ElevenLabs", desc: "La voce che ti risponde — piano gratuito, tetto a 9.000 caratteri/mese", url: "https://elevenlabs.io/app/settings/api-keys" },
-  { name: "Honcho", desc: "La memoria a lungo termine — 20$ di credito gratis, mai rinnovato", url: "https://app.honcho.dev" },
   { name: "Telegram BotFather", desc: "Gestisce il bot Telegram — token, nome, comandi", url: "https://t.me/BotFather" },
   { name: "Google Cloud Console", desc: "L'accesso a Gmail per gli avvisi biglietti", url: "https://console.cloud.google.com" },
   { name: "Twelve Data", desc: "I prezzi in tempo reale di Finanze → Mercati", url: "https://twelvedata.com/account/api-keys" },
@@ -150,9 +149,8 @@ export default function ScreenSettings({ active }) {
   useEffect(() => {
     fetch("/api/system/api-costs").then((r) => r.json()).then(setApiCosts).catch(() => {});
   }, []);
-  // Voce (ElevenLabs, tetto mensile) e memoria (Honcho, tetto a vita) —
-  // stessa idea di apiCosts qui sopra: farli vedere prima che diventino un
-  // problema, non dopo.
+  // Voce (ElevenLabs, tetto mensile): stessa idea di apiCosts qui sopra,
+  // farlo vedere prima che diventi un problema, non dopo.
   const [voiceMemoryUsage, setVoiceMemoryUsage] = useState(null);
   useEffect(() => {
     fetch("/api/system/voice-memory-usage").then((r) => r.json()).then(setVoiceMemoryUsage).catch(() => {});
@@ -478,19 +476,24 @@ export default function ScreenSettings({ active }) {
   // volta (o cambiano da fuori) — non a ogni giro di refresh, altrimenti
   // si perderebbe quello che stai scrivendo se un refresh periodico
   // arriva mentre sei a metà di una modifica.
+  // Si confrontano i VALORI, non l'oggetto: ogni rilettura crea un oggetto nuovo, e toccare un interruttore o tornare sull'app
+  // cancellava quello che stavi scrivendo.
+  const datiModulo = profile ? JSON.stringify({
+    name: profile.name || "",
+    role: profile.role || "",
+    city: profile.city || "",
+    focus: profile.focus || "",
+    phone: profile.phone || "",
+    email: profile.email || "",
+    catchphrase: profile.catchphrase || "",
+  }) : null;
   useEffect(() => {
-    if (!profile) return;
-    setForm({
-      name: profile.name || "",
-      role: profile.role || "",
-      city: profile.city || "",
-      focus: profile.focus || "",
-      phone: profile.phone || "",
-      email: profile.email || "",
-      catchphrase: profile.catchphrase || "",
-    });
-    setTicketQueryDraft(profile.ticketAlertsQuery || "");
-  }, [profile]);
+    if (datiModulo) setForm(JSON.parse(datiModulo));
+  }, [datiModulo]);
+  const ricercaBiglietti = profile ? profile.ticketAlertsQuery || "" : null;
+  useEffect(() => {
+    if (ricercaBiglietti !== null) setTicketQueryDraft(ricercaBiglietti);
+  }, [ricercaBiglietti]);
 
   async function handleSubmit(e) {
     e.preventDefault();

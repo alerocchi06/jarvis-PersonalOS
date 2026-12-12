@@ -57,3 +57,54 @@ test("un impegno iniziato ieri e ancora in corso è 'in corso'; un viaggio di pi
   assert.match(carte[0]?.titolo || "", /^In corso: Festa di Marco/);
   assert.equal(carte.filter((c) => c.id === "impegno").length, 1);
 });
+
+test("abbonamenti in scadenza: restano visibili oltre le 36 ore, spariscono dopo la scadenza, niente doppio € e aprono Soldi", () => {
+  const carte = avvisiAdesso({
+    adesso, oggi, // 2026-12-04
+    notifiche: [
+      // creata 5 giorni fa (oltre 36h!) per scadenza tra 2 giorni: deve vedersi ancora
+      { id: "s1", tipo: "abbonamento_scadenza", titolo: "Netflix", testo: "€ 15,99 · 06/12/2026", creata: "2026-11-29T08:00:00.000Z" },
+      // vecchio formato con € e |: non deve mai stampare "€ €"
+      { id: "s2", tipo: "abbonamento_scadenza", titolo: "Spotify", testo: "€ 9,99|2026-12-05", creata: "2026-11-30T08:00:00.000Z" },
+      // scadenza già passata (ieri): non deve comparire
+      { id: "s3", tipo: "abbonamento_scadenza", titolo: "Passato", testo: "€ 5,00 · 03/12/2026", creata: "2026-12-03T08:00:00.000Z" },
+    ],
+  });
+  assert.equal(carte.length, 2);
+  // ordinati dal più vicino (domani prima di tra 2 giorni)
+  assert.equal(carte[0].titolo, "Spotify");
+  assert.equal(carte[0].dettaglio, "domani · € 9,99");
+  assert.equal(carte[0].schermata, "finanze");
+  assert.equal(carte[0].notifica, undefined);
+
+  assert.equal(carte[1].titolo, "Netflix");
+  assert.equal(carte[1].dettaglio, "tra 2 giorni · € 15,99");
+  assert.equal(carte[1].schermata, "finanze");
+  assert.equal(carte[1].notifica, undefined);
+});
+
+test("cambi prezzo abbonamenti: visibili per 30 giorni veri, senza pipe nel testo, e aprono Soldi", () => {
+  const carte = avvisiAdesso({
+    adesso, oggi, // 2026-12-04
+    notifiche: [
+      // 15 giorni fa -> deve vedersi (prima spariva dopo 36 ore!)
+      { id: "p1", tipo: "abbonamento_cambio_prezzo", titolo: "Disney+", testo: "15,99 → 17,99 € (+12,5%) · dal 19/11/2026", creata: "2026-11-19T08:00:00.000Z" },
+      // vecchio formato con pipe -> ripulito senza |
+      { id: "p2", tipo: "abbonamento_cambio_prezzo", titolo: "Spotify", testo: "12,99 → 9,99 € (📉 23,10%)|2026-11-25", creata: "2026-11-25T08:00:00.000Z" },
+      // 35 giorni fa -> troppo vecchio, non deve comparire
+      { id: "p3", tipo: "abbonamento_cambio_prezzo", titolo: "Vecchio", testo: "10,00 → 12,00 € (+20,0%) · dal 30/10/2026", creata: "2026-10-30T08:00:00.000Z" },
+    ],
+  });
+  assert.equal(carte.length, 2);
+  assert.equal(carte[0].titolo, "Disney+");
+  assert.equal(carte[0].icona, "📈");
+  assert.equal(carte[0].dettaglio, "15,99 → 17,99 € (+12,5%) · dal 19/11/2026");
+  assert.equal(carte[0].schermata, "finanze");
+  assert.equal(carte[0].notifica, undefined);
+
+  assert.equal(carte[1].titolo, "Spotify");
+  assert.equal(carte[1].icona, "📉");
+  assert.ok(!carte[1].dettaglio.includes("|"), "nessuna barra | nel dettaglio");
+  assert.equal(carte[1].schermata, "finanze");
+  assert.equal(carte[1].notifica, undefined);
+});

@@ -8,7 +8,7 @@ import { fraseDelGiorno } from "@/lib/homeFrase";
 import { faseDelGiorno, NOME_FASE, pastoDellaFase, ordineRiquadri, fraseDellaFase, chiusuraDelGiorno } from "@/lib/homeFase";
 import { weekdayKeyFromDateKey } from "@/lib/dietPlan";
 import { testoStriscia } from "@/lib/strisciaTesto";
-import { lezioneDelGiorno } from "@/lib/uniFrase";
+import { lezioneDelGiorno, orarioInCorso } from "@/lib/uniFrase";
 import { fra, soloOra } from "@/lib/tempo";
 import { vaiAlCibo } from "@/lib/vaiAlCibo";
 import { getPrivacyMode, PRIVACY_MODE_EVENT } from "@/lib/privacyMode";
@@ -107,7 +107,7 @@ export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata, sot
   const domani = domaniPrimo ? { ora: soloOra(domaniPrimo.start), titolo: domaniPrimo.title } : null;
   const ordine = ordineRiquadri(f, { pasto, domani, senzaChiusura: haFunzione("struttura2") }).map((id) => (id === "studio" && !haFunzione("universita") ? "incarichi" : id)).filter((id) => id !== "incarichi" || haFunzione("incarichi"));
   // senza un piano di studio ma con l'orario compilato, lo Studio dice la lezione di oggi (in corso, prossima, finite)
-  const lez = ok && oggi && dati.uni?.schedule?.length ? lezioneDelGiorno({ schedule: dati.uni.schedule, giorno: (new Date(`${oggi}T12:00:00`).getDay() + 6) % 7, ora: new Date().toTimeString().slice(0, 5) }) : null;
+  const lez = ok && oggi && dati.uni?.schedule?.length ? lezioneDelGiorno({ schedule: orarioInCorso(dati.uni, oggi), giorno: (new Date(`${oggi}T12:00:00`).getDay() + 6) % 7, ora: new Date().toTimeString().slice(0, 5) }) : null;
   const base = ok ? fraseDelGiorno({ eventi: eventiOggi, task: daFare.length, ritardo, studio, carte, pioggia: meteo?.rainHour || null, oraImpegno: (e) => soloOra(e.start) }) : "";
   const frase = ok ? fraseDellaFase(f, { base, pasto, daFare: daFare.length, prossimoImpegno: impegnoOggi, acqua, chiusura, domaniPrimo: domani?.ora || null, domenica: Boolean(oggi) && weekdayKeyFromDateKey(oggi) === "domenica", settimana }) : "";
   const data = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Rome" }).format(new Date());

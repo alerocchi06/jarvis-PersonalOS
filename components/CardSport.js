@@ -1,9 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAutoRefresh, notifyCapture } from "@/lib/useAutoRefresh";
 import { cachedFetch } from "@/lib/fetchCache";
 import { IconTrophy } from "./icons";
+
+// Stemma trasparente della squadra: sceglie automaticamente la variante chiara (per tema scuro)
+// o standard (per tema chiaro), e se un indirizzo fallisce ripiega sull'altro o si nasconde pulito.
+function SportCrest({ src, darkSrc }) {
+  const [light, setLight] = useState(false);
+  const [stage, setStage] = useState(0); // 0 = primario, 1 = riserva, 2 = nascosto
+  useEffect(() => {
+    const read = () => setLight(document.documentElement.dataset.theme === "light");
+    read();
+    const obs = new MutationObserver(read);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => obs.disconnect();
+  }, []);
+  useEffect(() => { setStage(0); }, [src, darkSrc, light]);
+  const primary = light ? (src || darkSrc) : (darkSrc || src);
+  const fallback = light ? darkSrc : src;
+  const url = stage === 0 ? primary : stage === 1 && fallback && fallback !== primary ? fallback : null;
+  if (!url) return null;
+  return (
+    <img
+      className="sport-crest"
+      src={url}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onError={() => setStage((s) => s + 1)}
+    />
+  );
+}
 
 function fmtDate(dateStr, timeStr) {
   if (!dateStr) return "";
@@ -205,7 +235,7 @@ export default function CardSport({ active }) {
           {next ? (
             <div className="sport-matchup">
               <div className="sport-side">
-                {next.homeBadge && <img className="sport-crest" src={next.homeBadge} alt="" />}
+                <SportCrest src={next.homeBadge} darkSrc={next.homeBadgeDark} />
                 <span className="sport-side-name">{next.home}</span>
               </div>
               <span className="sport-vs-date">
@@ -213,13 +243,13 @@ export default function CardSport({ active }) {
                 {relativeDay(next.date) && <span className="sport-vs-rel">{relativeDay(next.date)}</span>}
               </span>
               <div className="sport-side">
-                {next.awayBadge && <img className="sport-crest" src={next.awayBadge} alt="" />}
+                <SportCrest src={next.awayBadge} darkSrc={next.awayBadgeDark} />
                 <span className="sport-side-name">{next.away}</span>
               </div>
             </div>
           ) : (
             <div className="sport-team-row">
-              {team.badge && <img className="sport-crest" src={team.badge} alt="" />}
+              <SportCrest src={team.badge} darkSrc={team.badgeDark} />
               <div>
                 <div className="sport-team-name">{team.name}</div>
                 <span className="dim" style={{ fontSize: "11px" }}>Nessuna partita in programma</span>

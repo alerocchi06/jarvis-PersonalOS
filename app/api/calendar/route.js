@@ -47,7 +47,7 @@ export async function GET() {
     const oggi = getTodayKey();
     const uni = universita ? eventiUniversita(universita, { da: giornoPiu(oggi, -30), a: giornoPiu(oggi, 60), oggi }) : [];
     const compleanni = senzaCompleanniDoppi(eventiCompleanni(persone, { da: giornoPiu(oggi, -30), a: giornoPiu(oggi, 60) }), [...icalResult.events, ...ownEvents]);
-    const events = [...icalResult.events, ...ownEvents, ...senzaLezioniDoppie(uni, icalResult.events), ...compleanni].sort((a, b) => a.start.localeCompare(b.start));
+    const events = [...icalResult.events, ...ownEvents, ...senzaLezioniDoppie(uni, [...icalResult.events, ...ownEvents]), ...compleanni].sort((a, b) => a.start.localeCompare(b.start));
     return NextResponse.json(
       { ...icalResult, events },
       { headers: { "Cache-Control": "no-store" } }

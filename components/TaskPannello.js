@@ -39,6 +39,8 @@ export default function TaskPannello({ applyTagSuggestion, appointmentDate, appo
             sheetDragRef.current = null;
             if (!d || !el) return;
             if (d.moved > 90) {
+              // lo scorrimento non toglie il cursore dal campo: senza questo il testo appena scritto non veniva salvato
+              document.activeElement?.blur?.();
               setSelectedId(null);
             } else {
               el.style.transition = "transform 0.2s ease";

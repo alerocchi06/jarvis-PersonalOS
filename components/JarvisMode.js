@@ -6,7 +6,7 @@ import { AGENT_LIST as TUTTI_AGENTI } from "@/lib/agents";
 import { APP, haFunzione } from "@/lib/app";
 import { notifyCapture } from "@/lib/useAutoRefresh";
 import { fileToCompressedImage } from "@/lib/clientImage";
-import { speakSmart, stopSpeaking, unlockAudioPlayback } from "@/lib/speech";
+import { speakSmart, stopSpeaking, unlockAudioPlayback, createSpeechStream, VOCI_ITALIANE, getVoceScelta, setVoceScelta } from "@/lib/speech";
 import { buildDayBriefing } from "@/lib/briefing";
 import { getPrivacyMode } from "@/lib/privacyMode";
 import { cleanText } from "@/lib/cleanText";
@@ -14,12 +14,13 @@ import CasaPixel from "./CasaPixel";
 import { CATALOGO, sanitizeArredo, aggiungi, togli, sbloccati } from "@/lib/casaArredo";
 import { getTodayKey } from "@/lib/date";
 import { leggiArredoRemoto, salvaArredoRemoto } from "@/lib/casaArredoSync";
-import { RegistroLive, OggiBox } from "./JarvisSide";
+import { DomandeRapideBox, OggiBox } from "./JarvisSide";
 import { suggestionsFor, suggerimentiPerOra } from "@/lib/suggerimenti";
 import { faseDelGiorno } from "@/lib/homeFase";
 import { getCurrentHour } from "@/lib/date";
 import { HudAvvio, HudOrologio, HudSchede, HudMemoria } from "./JarvisHud";
 import { avvisaNonSalvato } from "@/lib/avviso";
+import { BOT_MAC_PREDEFINITI, eDatoPrivatoPerBotMac, estraiRichiestaBot, stanzaPerBot } from "@/lib/mausbotPonte";
 
 // L'anello vero della Home (three.js), riusato tal quale: reagisce da solo
 // agli eventi "jarvis:orb-state" / "jarvis:orb-voice" / "jarvis:orb-speaking".
@@ -44,8 +45,20 @@ const TOOL_LABEL = {
   viaggi: "i viaggi", sport: "lo sport", f1: "la Formula 1", ricerca_web: "il web",
   abitudini_andamento: "l'andamento delle abitudini", cerca_ovunque: "tutto quello che so", email_recenti: "la posta", cerca_email: "la posta", leggi_email: "la posta", piano_studio: "il piano di studio", missioni: "le missioni",
   proponi_registrazione: "una registrazione da confermare", proponi_completamento: "un completamento da confermare", proponi_comando_mac: "un comando per il Mac da confermare",
+  proponi_sposta_task: "uno spostamento di task da confermare", proponi_sposta_giorno_studio: "uno spostamento dello studio da confermare",
+  proponi_dividi_spesa: "una spesa divisa da confermare", proponi_copia_pasti_ieri: "la copia dei pasti di ieri da confermare",
+  proponi_piano: "un piano da confermare", proponi_modifica_giorno_studio: "una modifica al piano di studio da confermare",
+  proponi_invia_email: "un'email da confermare", proponi_calendario: "un evento in calendario da confermare",
 };
-const PROVIDER_LABEL = { claude: "Claude", groq: "AI gratuita · Groq", gemini: "AI gratuita · Gemini", classico: "Claude · modo classico" };
+const PROVIDER_LABEL = { claude: "Claude", groq: "AI gratuita · Groq", gemini: "AI gratuita · Gemini", classico: "Claude · modo classico", nemotron: "Bot sul Mac · Nemotron 3" };
+const MAC_BOT_SUGGERIMENTI = {
+  archimede: ["Interrogami sul prossimo esame", "Spiegami un concetto difficile in 3 livelli", "Organizzami il ripasso della settimana", "Controlla il mio piano di studio"],
+  clover: ["Guardami la settimana e trovami i buchi liberi", "Quali sono le 3 priorità reali di oggi?", "Come incastro studio, impegni e palestra?", "Fammi il piano per domani"],
+  ivy: ["Trovami 3 idee per un weekend economico", "Confrontami due prodotti prima che compri", "Trovami le opzioni migliori per il prossimo viaggio"],
+  kiwi: ["Controllami una clausola o un contratto", "Quali rischi nasconde questo abbonamento?", "Spiegami le scritte in piccolo in modo semplice"],
+  einstein: ["Progettami un nuovo bot su misura", "Migliora il prompt di uno dei miei bot", "Che nuovo agente mi farebbe comodo avere?"],
+  mausbot: ["Aiutami a impostare questo progetto passo passo", "Dammi una mano a fare ordine nelle priorità"],
+};
 
 // Il testo si scrive man mano, come se Jarvis lo stesse dicendo.
 function Reveal({ text }) {
@@ -64,7 +77,7 @@ function Reveal({ text }) {
 function orbState(detail) { window.dispatchEvent(new CustomEvent("jarvis:orb-state", { detail })); }
 
 // lato (6 dic 2026, solo computer): invece del tutto schermo, un pannello a destra che lascia la pagina visibile (si apre toccando una stanza della casa)
-export default function JarvisMode({ onClose, initialAgent = null, lato = false }) {
+export default function JarvisMode({ onClose, initialAgent = null, initialMacBot = null, lato = false }) {
   const [text, setText] = useState("");
   const [avvio, setAvvio] = useState(!lato);              // la sequenza d'avvio all'apertura
   const [strumenti, setStrumenti] = useState([]);      // gli strumenti letti per la risposta in corso: decidono le schede intorno all'orb
@@ -112,11 +125,22 @@ export default function JarvisMode({ onClose, initialAgent = null, lato = false 
   const [actions, setActions] = useState([]);
   const [failed, setFailed] = useState(false);
   const [speakAll, setSpeakAll] = useState(false);
+  const [voceId, setVoceId] = useState(VOCI_ITALIANE[0].id);
+  const [voceMenu, setVoceMenu] = useState(false);
+  const [parlando, setParlando] = useState(false);
+  const voceBarRef = useRef(null);
   // Come si vedono gli agenti: "casa" (pixel art, dall'alto) o "anello" (cerchio attorno all'orb).
   const [vista, setVista] = useState("anello");
   const [bubbles, setBubbles] = useState({});
   const [convo, setConvo] = useState(false);     // conversazione continua: dopo la risposta a voce si rimette in ascolto
-  const [chosen, setChosen] = useState(initialAgent && initialAgent !== "operativo" ? initialAgent : null); // agente scelto toccando una stanza (resta finché non lo togli)
+  const [chosen, setChosen] = useState(!initialMacBot && initialAgent && initialAgent !== "operativo" ? initialAgent : null); // agente scelto toccando una stanza (resta finché non lo togli)
+  const haBotMac = APP.id === "jarvis";
+  const [macInfo, setMacInfo] = useState(null);
+  const [chosenMacBot, setChosenMacBot] = useState(initialMacBot || null);
+  useEffect(() => {
+    if (initialMacBot) { setChosen(null); setChosenMacBot(initialMacBot); }
+    else if (initialAgent && initialAgent !== "operativo") { setChosenMacBot(null); setChosen(initialAgent); }
+  }, [initialAgent, initialMacBot]);
   const [failMsg, setFailMsg] = useState("");
   const [agentsData, setAgentsData] = useState(null); // registro delle risposte: lo leggono il Registro e i suggerimenti
   const [refreshKey, setRefreshKey] = useState(0); // fa rileggere i pannelli ai lati dopo ogni risposta
@@ -146,14 +170,23 @@ export default function JarvisMode({ onClose, initialAgent = null, lato = false 
 
   useEffect(() => {
     try { setSpeakAll(localStorage.getItem("jarvis:hud-voice") === "1"); } catch {}
+    setVoceId(getVoceScelta());
+    const onSpeak = (e) => setParlando(Boolean(e?.detail));
+    window.addEventListener("jarvis:orb-speaking", onSpeak);
     try { setVista(localStorage.getItem("jarvis:hud-vista") === "casa" ? "casa" : "anello"); } catch { setVista("anello"); }
     try { setArredo(sanitizeArredo(JSON.parse(localStorage.getItem("jarvis:casa-arredo") || "[]"))); } catch {}
     // quello salvato nel profilo vince (è lo stesso su ogni dispositivo); se non c'è ancora, resta il locale
     leggiArredoRemoto().then((lista) => { if (lista && !daSalvareRef.current) { arredoBaseRef.current = lista; setArredo(lista); try { localStorage.setItem("jarvis:casa-arredo", JSON.stringify(lista)); } catch {} } }).catch(() => {});
     try { const on = localStorage.getItem("jarvis:hud-convo") === "1"; setConvo(on); convoRef.current = on; } catch {}
     const prevOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevOverscroll = document.documentElement.style.overscrollBehavior;
+    const prevBodyOverscroll = document.body.style.overscrollBehavior;
     const opener = document.activeElement;
+    document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overscrollBehavior = "none";
+    document.body.style.overscrollBehavior = "none";
     inputRef.current?.focus();
     function onKey(e) {
       if (e.key === "Escape") { closeRef.current(); return; }
@@ -171,7 +204,11 @@ export default function JarvisMode({ onClose, initialAgent = null, lato = false 
     return () => {
       closedRef.current = true;
       document.body.style.overflow = prevOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.documentElement.style.overscrollBehavior = prevOverscroll;
+      document.body.style.overscrollBehavior = prevBodyOverscroll;
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("jarvis:orb-speaking", onSpeak);
       stopSpeaking();
       abortRef.current?.abort();
       // il microfono non deve far partire una richiesta dopo la chiusura
@@ -188,12 +225,56 @@ export default function JarvisMode({ onClose, initialAgent = null, lato = false 
     return () => { alive = false; };
   }, [refreshKey]);
 
+  // Stato in diretta dei bot di OpenMausBot sul Mac (solo in Jarvis): accende la stanza giusta se stanno lavorando.
+  useEffect(() => {
+    if (!haBotMac) return undefined;
+    let alive = true;
+    const leggi = () => {
+      fetch("/api/mausbot", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (alive && d) setMacInfo(d); })
+        .catch(() => {});
+    };
+    leggi();
+    const id = setInterval(leggi, 20000);
+    return () => { alive = false; clearInterval(id); };
+  }, [haBotMac, refreshKey]);
+
+  const macBots = useMemo(() => (macInfo?.bots?.length ? macInfo.bots : BOT_MAC_PREDEFINITI), [macInfo]);
+  const macBotScelto = useMemo(() => {
+    if (!chosenMacBot) return null;
+    return macBots.find((b) => b.nome.toLowerCase() === chosenMacBot.toLowerCase())
+      || { nome: chosenMacBot, icona: "🤖", ruolo: "Bot sul Mac", stanza: stanzaPerBot(chosenMacBot) };
+  }, [chosenMacBot, macBots]);
+
+  // Se un bot sul Mac sta lavorando (anche chiamato da WhatsApp), la sua stanza nella Casa Pixel si illumina live.
+  const liveAgentState = useMemo(() => {
+    if (!haBotMac || !macInfo?.occupato) return agentState;
+    const stanza = stanzaPerBot(macInfo.occupato);
+    if (agentState[stanza] === "work") return agentState;
+    return { ...agentState, [stanza]: "work" };
+  }, [haBotMac, macInfo?.occupato, agentState]);
+
+  const liveBubbles = useMemo(() => {
+    if (!haBotMac || !macInfo?.occupato) return bubbles;
+    const stanza = stanzaPerBot(macInfo.occupato);
+    if (bubbles[stanza]) return bubbles;
+    return { ...bubbles, [stanza]: `${macInfo.occupato} sul Mac…` };
+  }, [haBotMac, macInfo?.occupato, bubbles]);
+
   // Tocchi una stanza (o un agente nell'anello): le prossime domande vanno a lui.
   // Ritoccarlo lo toglie. L'Esecutore non si sceglie: lo chiamano gli ordini.
   function pick(id) {
     if (id === "operativo") return;
+    setChosenMacBot(null);
     if (id === null) { setChosen(null); return; }
     setChosen((c) => (c === id ? null : id));
+    inputRef.current?.focus();
+  }
+
+  function pickMacBot(nome) {
+    setChosen(null);
+    setChosenMacBot((cur) => (cur === nome ? null : nome));
     inputRef.current?.focus();
   }
 
@@ -272,11 +353,27 @@ export default function JarvisMode({ onClose, initialAgent = null, lato = false 
     try { localStorage.setItem("jarvis:hud-vista", next); } catch {}
   }
 
+  // Chiude il menu delle voci se si tocca fuori
+  useEffect(() => {
+    if (!voceMenu) return undefined;
+    const onDown = (e) => { if (voceBarRef.current && !voceBarRef.current.contains(e.target)) setVoceMenu(false); };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [voceMenu]);
+
   function toggleSpeakAll() {
     const next = !speakAll;
     setSpeakAll(next);
     try { localStorage.setItem("jarvis:hud-voice", next ? "1" : "0"); } catch {}
-    if (!next) stopSpeaking();
+    if (!next) { setVoceMenu(false); stopSpeaking(); }
+  }
+
+  function cambiaVoce(id) {
+    setVoceId(id);
+    setVoceScelta(id);
+    unlockAudioPlayback();
+    const info = VOCI_ITALIANE.find((v) => v.id === id);
+    if (info) speakSmart(`Ciao Mario, sono ${info.nome}.`);
   }
 
   const handleEvent = useCallback((ev) => {
@@ -314,9 +411,115 @@ export default function JarvisMode({ onClose, initialAgent = null, lato = false 
     }
   }, []);
 
+  async function sendToMacBot({ bot, testo, domandaOriginale, viaVoice }) {
+    busyRef.current = true;
+    if (answerRef.current && lastQuestionRef.current) setStoria((s) => [...s, { q: lastQuestionRef.current, a: answerRef.current, agente: answerAgentRef.current }].slice(-4));
+    lastQuestionRef.current = domandaOriginale;
+    setDomanda(domandaOriginale);
+    lastAgentRef.current = null;
+    setFailMsg("");
+    unlockAudioPlayback();
+    stopSpeaking();
+    setText("");
+    setBusy(true); setFailed(false);
+    setAnswer(""); setActions([]); setFeed([]); setProvider("nemotron"); setLearn(null); setStrumenti([]);
+    setAgentState({}); setActiveId(null); setBubbles({}); activeRef.current = null;
+    const vuoleVoce = Boolean(viaVoice || speakAll || convoRef.current);
+
+    if (eDatoPrivatoPerBotMac(testo)) {
+      const msg = "Per la tua privacy, soldi e salute restano dentro Jarvis e non vanno ai bot sul Mac. Deseleziona il bot qui sopra e chiedilo direttamente a me.";
+      setProvider(null);
+      setAnswerAgent({ icona: "🔒", nome: "Privacy Jarvis" });
+      setAnswer(msg);
+      setBusy(false);
+      busyRef.current = false;
+      orbState("done");
+      if (vuoleVoce) speakSmart(msg);
+      return;
+    }
+
+    const infoBot = macBots.find((b) => b.nome.toLowerCase() === bot.toLowerCase()) || { nome: bot, icona: "🤖", stanza: stanzaPerBot(bot) };
+    const stanza = infoBot.stanza || stanzaPerBot(bot);
+    setAnswerAgent({ icona: infoBot.icona || "🤖", nome: `${infoBot.nome} · Mac` });
+    setActiveId(stanza);
+    setAgentState({ [stanza]: "work" });
+    setBubbles({ [stanza]: `${infoBot.nome} sul Mac…` });
+    setFeed([{ k: `m${keyRef.current++}`, icona: infoBot.icona || "🤖", testo: `Invio la richiesta a ${infoBot.nome} sul tuo Mac…` }]);
+    orbState("processing");
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    let rispostaFinale = "";
+    try {
+      const res = await fetch("/api/mausbot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bot: infoBot.nome, testo }),
+        signal: controller.signal,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.id) throw new Error(data?.error || "richiesta fallita");
+
+      if (!data.macAcceso) {
+        rispostaFinale = `💤 Il tuo Mac al momento è spento: ho messo la richiesta in coda per ${infoBot.nome}. Appena apri il Mac ci pensa lui e ti manda la risposta anche su WhatsApp!`;
+        setAnswer(rispostaFinale);
+        setFeed((f) => [...f, { k: `m${keyRef.current++}`, icona: "💤", testo: "In coda per quando accendi il Mac" }].slice(-5));
+      } else {
+        setFeed((f) => [...f, { k: `m${keyRef.current++}`, icona: "⚡", testo: `${infoBot.nome} si sta svegliando sul Mac (Nemotron 3)…` }].slice(-5));
+        const scadenza = Date.now() + 4 * 60 * 1000;
+        let trovato = false;
+        while (Date.now() < scadenza && !controller.signal.aborted && !closedRef.current) {
+          await new Promise((r) => setTimeout(r, 2500));
+          if (controller.signal.aborted || closedRef.current) break;
+          const poll = await fetch(`/api/mausbot?id=${encodeURIComponent(data.id)}`, { cache: "no-store", signal: controller.signal });
+          if (!poll.ok) continue;
+          const job = await poll.json().catch(() => null);
+          if (!job) continue;
+          if (job.stato === "fatto") {
+            rispostaFinale = job.esito || "Fatto.";
+            setAnswer(rispostaFinale);
+            trovato = true;
+            break;
+          }
+          if (job.stato === "errore") {
+            setFailed(true);
+            setFailMsg(job.esito || `${infoBot.nome} non è riuscito a rispondere dal Mac.`);
+            trovato = true;
+            break;
+          }
+        }
+        if (!trovato && !controller.signal.aborted && !closedRef.current) {
+          rispostaFinale = `⏳ ${infoBot.nome} ci sta mettendo più del solito: puoi chiudere tranquillamente, appena finisce ti arriva la risposta su WhatsApp e nelle Notifiche.`;
+          setAnswer(rispostaFinale);
+        }
+      }
+    } catch (error) {
+      if (error?.name !== "AbortError") {
+        setFailed(true);
+        setFailMsg(error?.message || "Non sono riuscito a contattare il bot sul Mac.");
+      }
+    } finally {
+      busyRef.current = false;
+      if (controller.signal.aborted) return;
+      setBusy(false);
+      setRefreshKey((k) => k + 1);
+      setBubbles({});
+      setAgentState((s) => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v === "work" ? "done" : v])));
+      orbState("done");
+      if (vuoleVoce && rispostaFinale) speakSmart(rispostaFinale);
+    }
+  }
+
   async function send(raw, viaVoice = false) {
     const q = (raw ?? text).trim();
     if (!q || busyRef.current) return;
+    if (haBotMac) {
+      const matchBot = estraiRichiestaBot(q, macBots.map((b) => b.nome));
+      const targetBot = matchBot?.bot || chosenMacBot || null;
+      if (targetBot) {
+        return sendToMacBot({ bot: targetBot, testo: matchBot ? matchBot.testo : q, domandaOriginale: q, viaVoice });
+      }
+    }
     busyRef.current = true;
     // la risposta di prima passa nella storia, con la sua domanda
     if (answerRef.current && lastQuestionRef.current) setStoria((s) => [...s, { q: lastQuestionRef.current, a: answerRef.current, agente: answerAgentRef.current }].slice(-4));
@@ -333,9 +536,16 @@ export default function JarvisMode({ onClose, initialAgent = null, lato = false 
     orbState("processing");
     const controller = new AbortController();
     abortRef.current = controller;
+    const vuoleVoce = Boolean(viaVoice || speakAll || convoRef.current);
+    const speaker = vuoleVoce
+      ? createSpeechStream({
+        // conversazione continua: finita la risposta a voce, si rimette in ascolto
+        onEnd: () => { if (convoRef.current && !closedRef.current && !busyRef.current) startMic(); },
+      })
+      : null;
     let finalText = "";
     try {
-      const res = await fetch("/api/jarvis", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: q, history: historyRef.current, agente: chosen }), signal: controller.signal });
+      const res = await fetch("/api/jarvis", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: q, history: historyRef.current, agente: chosen, voce: vuoleVoce }), signal: controller.signal });
       if (!res.ok || !res.body) throw new Error("richiesta fallita");
       const reader = res.body.getReader();
       const dec = new TextDecoder();
@@ -351,7 +561,10 @@ export default function JarvisMode({ onClose, initialAgent = null, lato = false 
           if (!line) continue;
           try {
             const ev = JSON.parse(line);
-            if (ev.type === "testo") finalText += ev.testo;
+            if (ev.type === "testo") {
+              finalText += ev.testo;
+              speaker?.push(ev.testo);
+            }
             handleEvent(ev);
           } catch {}
         }
@@ -364,7 +577,7 @@ export default function JarvisMode({ onClose, initialAgent = null, lato = false 
     } finally {
       busyRef.current = false;
       // chiuso o interrotto: niente stato, niente voce, niente festa dell'anello
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) { speaker?.cancel(); return; }
       if (finalText.trim() && lastAgentRef.current) {
         historyRef.current = [...historyRef.current, { q, a: cleanText(finalText).replace(/\n\nPagine trovate[\s\S]*$/, "").slice(0, 350), agente: lastAgentRef.current }].slice(-3);
       }
@@ -378,11 +591,9 @@ export default function JarvisMode({ onClose, initialAgent = null, lato = false 
       setBubbles({});
       setAgentState((s) => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v === "work" ? "done" : v])));
       orbState("done");
-      if (finalText && (viaVoice || speakAll || convoRef.current)) {
-        speakSmart(cleanText(finalText).replace(/\n\nPagine trovate[\s\S]*$/, ""), {
-          // conversazione continua: finita la risposta a voce, si rimette in ascolto
-          onEnd: () => { if (convoRef.current && !closedRef.current && !busyRef.current) startMic(); },
-        });
+      if (speaker) {
+        if (finalText) speaker.finish();
+        else speaker.cancel();
       }
     }
   }
@@ -486,9 +697,19 @@ export default function JarvisMode({ onClose, initialAgent = null, lato = false 
   }, [answer, storia.length, actions.length, feed.length, domanda]);
 
   const status = failed ?"Qualcosa non va" : listening ? "Ti ascolto…" : busy ? (answerAgent ? `${answerAgent.nome} al lavoro…` : "Elaboro…") : answer ? "Fatto" : "Pronto";
-  // Le domande proposte: di quella stanza se ne hai toccata una, altrimenti generiche.
-  // Senza una stanza scelta le proposte seguono l'ora (come la Home): a pranzo il cibo, la sera domani.
-  const quick = senzaStudio(chosen ? suggestionsFor(chosen, agentsData?.recent || []) : suggerimentiPerOra(faseDelGiorno(getCurrentHour())));
+  // Le domande proposte: del bot Mac scelto, oppure della stanza toccata, oppure per l'ora del giorno.
+  const quick = senzaStudio(
+    macBotScelto
+      ? (MAC_BOT_SUGGERIMENTI[macBotScelto.nome.toLowerCase()] || [`Chiedi a ${macBotScelto.nome}`])
+      : chosen
+        ? suggestionsFor(chosen, agentsData?.recent || [])
+        : suggerimentiPerOra(faseDelGiorno(getCurrentHour())),
+  );
+  const titoloRapide = macBotScelto
+    ? `Per ${macBotScelto.icona || "🤖"} ${macBotScelto.nome} · Mac`
+    : chosen
+      ? `Per ${AGENT_LIST.find((a) => a.id === chosen)?.icona || ""} ${AGENT_LIST.find((a) => a.id === chosen)?.nome || ""}`
+      : "Per adesso";
   const showIntro = !busy && !answer && actions.length === 0 && !failed;
   // (6 dic) con l'invito e le domande proposte in vista, il pannello parte dall'inizio: scendere in fondo tagliava la prima riga
   // ("Chiedi a Finanze: …") quando si sceglie un agente
@@ -513,12 +734,14 @@ export default function JarvisMode({ onClose, initialAgent = null, lato = false 
           <span className="jm-status" aria-live="polite"><i className="jm-dot" />{status}{provider && <em> · {PROVIDER_LABEL[provider] || provider}</em>}</span>
         </span>
         <span className="jm-attrezzi">
-        <button type="button" className="jm-icon" onClick={toggleVista} aria-label={vista === "casa" ? "Mostra l'anello" : "Mostra la casa"} title={vista === "casa" ? "Vista: casa (tocca per l'anello)" : "Vista: anello (tocca per la casa)"}>
-          {vista === "casa"
-            ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="8" strokeDasharray="3 3" /></svg>
-            : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11 12 3l9 8M5 10v10h14V10M10 20v-6h4v6" /></svg>}
-        </button>
-        {vista === "casa" && (
+        {!lato && (
+          <button type="button" className="jm-icon" onClick={toggleVista} aria-label={vista === "casa" ? "Mostra l'anello" : "Mostra la casa"} title={vista === "casa" ? "Vista: casa (tocca per l'anello)" : "Vista: anello (tocca per la casa)"}>
+            {vista === "casa"
+              ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="8" strokeDasharray="3 3" /></svg>
+              : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11 12 3l9 8M5 10v10h14V10M10 20v-6h4v6" /></svg>}
+          </button>
+        )}
+        {!lato && vista === "casa" && (
           <button type="button" className={`jm-icon${arreda ? " on" : ""}`} onClick={() => setArreda((v) => !v)} aria-pressed={arreda} aria-label={arreda ? "Finito di arredare" : "Arreda la casa"} title={arreda ? "Finito di arredare" : "Arreda la casa"}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4l6 6-9 9H5v-6z" /><path d="M13 5l6 6" /></svg>
           </button>
@@ -536,25 +759,45 @@ export default function JarvisMode({ onClose, initialAgent = null, lato = false 
         </button>
       </header>
 
-      <RegistroLive data={agentsData} />
+      <DomandeRapideBox
+        titolo={titoloRapide}
+        domande={quick}
+        onAsk={(q) => send(q)}
+        busy={busy}
+        onReadDay={!chosen && !macBotScelto ? readDay : null}
+        onVaiIncarichi={!chosen && !macBotScelto && haFunzione("struttura2") && haFunzione("incarichi") ? () => { onClose(); window.dispatchEvent(new CustomEvent("jarvis:vai", { detail: "incarichi" })); } : null}
+        onVaiAgenti={!chosen && !macBotScelto && APP.id === "jarvis" ? () => { onClose(); window.dispatchEvent(new CustomEvent("jarvis:vai", { detail: "agenti" })); } : null}
+      />
       <OggiBox refreshKey={refreshKey} />
 
       <div className={`jm-stage${vista === "casa" ? " casa-stage casa" : ""}`}>
         {vista === "casa" ? (
-          <CasaPixel agentState={agentState} bubbles={bubbles} selected={chosen} onPick={pick} arredo={arredo} edit={arreda} onEdit={editArredo} />
+          <CasaPixel
+            agentState={liveAgentState}
+            bubbles={liveBubbles}
+            selected={chosen}
+            onPick={pick}
+            arredo={arredo}
+            edit={arreda}
+            onEdit={editArredo}
+            macBots={haBotMac ? macBots : []}
+            macStatus={haBotMac ? macInfo : null}
+            selectedMacBot={haBotMac ? chosenMacBot : null}
+            onPickMacBot={haBotMac ? pickMacBot : null}
+          />
         ) : (
           <>
           <div className="jm-ring r1" aria-hidden="true" />
           <div className="jm-ring r2" aria-hidden="true" />
           <svg className="jm-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             {ring.map((a) => (
-              <line key={a.id} x1="50" y1="50" x2={a.x} y2={a.y} className={`jm-link${agentState[a.id] === "work" ? " work" : agentState[a.id] === "done" ? " done" : ""}`} />
+              <line key={a.id} x1="50" y1="50" x2={a.x} y2={a.y} className={`jm-link${liveAgentState[a.id] === "work" ? " work" : liveAgentState[a.id] === "done" ? " done" : ""}`} />
             ))}
           </svg>
           <div className="jm-orb"><JarvisOrb /></div>
           <div className="hud-onda" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></div>
           {ring.map((a) => (
-            <button type="button" key={a.id} onClick={() => pick(a.id)} className={`jm-agent ${agentState[a.id] || "idle"}${activeId === a.id ? " active" : ""}${chosen === a.id ? " chosen" : ""}`} style={{ left: `${a.x}%`, top: `${a.y}%` }} title={a.descrizione} aria-label={`Parla con ${a.nome}`}>
+            <button type="button" key={a.id} onClick={() => pick(a.id)} className={`jm-agent ${liveAgentState[a.id] || "idle"}${activeId === a.id ? " active" : ""}${chosen === a.id ? " chosen" : ""}`} style={{ left: `${a.x}%`, top: `${a.y}%` }} title={a.descrizione} aria-label={`Parla con ${a.nome}`}>
               <span className="jm-agent-ico" aria-hidden="true">{a.icona}</span>
               <span className="jm-agent-name">{a.nome.replace(" sul web", "").replace("Persone e memoria", "Persone").replace("Letture e viaggi", "Interessi")}</span>
             </button>
@@ -563,6 +806,33 @@ export default function JarvisMode({ onClose, initialAgent = null, lato = false 
         )}
         <i className="jm-corner tl" aria-hidden="true" /><i className="jm-corner tr" aria-hidden="true" /><i className="jm-corner bl" aria-hidden="true" /><i className="jm-corner br" aria-hidden="true" />
       </div>
+
+      {haBotMac && !arreda && (
+        <div className="jm-mac-bar" aria-label="Bot sul Mac">
+          <span className="jm-mac-stato" title={macInfo?.macAcceso ? "Il tuo Mac è pronto: OpenMausBot si sveglia solo quando serve" : "Il Mac è spento: le richieste vanno in coda"}>
+            <i className={`jm-mac-dot ${macInfo?.occupato ? "work" : macInfo?.macAcceso ? "on" : "off"}`} aria-hidden="true" />
+            {macInfo?.occupato ? `${macInfo.occupato} al lavoro` : macInfo?.macAcceso ? "Mac pronto" : "Mac spento"}
+          </span>
+          <div className="jm-mac-bots">
+            {macBots.map((b) => {
+              const attivo = chosenMacBot?.toLowerCase() === b.nome.toLowerCase();
+              const lavora = macInfo?.occupato?.toLowerCase() === b.nome.toLowerCase();
+              return (
+                <button
+                  key={b.nome}
+                  type="button"
+                  className={`jm-mac-bot${attivo ? " on" : ""}${lavora ? " work" : ""}`}
+                  aria-pressed={attivo}
+                  title={`${b.nome} · ${b.ruolo || "Bot sul Mac"}`}
+                  onClick={() => pickMacBot(b.nome)}
+                >
+                  <span aria-hidden="true">{b.icona || "🤖"}</span> {b.nome}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {vista === "anello" && <HudSchede strumenti={strumenti} chiave={keyRef.current + (domanda || "")} />}
 
@@ -596,13 +866,13 @@ export default function JarvisMode({ onClose, initialAgent = null, lato = false 
 
         {showIntro && (
           <div className="jm-intro">
-            <p>{chosen ? `Chiedi a ${AGENT_LIST.find((a) => a.id === chosen)?.nome}: ${AGENT_LIST.find((a) => a.id === chosen)?.descrizione}` : "Dimmi cosa ti serve: rispondo o preparo l'azione, e niente parte senza il tuo tocco."}</p>
-            <div className="jm-chips">
+            <p>{macBotScelto ? `Chiedi a ${macBotScelto.nome} sul Mac (${macBotScelto.ruolo || "OpenMausBot"}): lavora gratis con Nemotron 3.` : chosen ? `Chiedi a ${AGENT_LIST.find((a) => a.id === chosen)?.nome}: ${AGENT_LIST.find((a) => a.id === chosen)?.descrizione}` : "Dimmi cosa ti serve: rispondo o preparo l'azione, e niente parte senza il tuo tocco."}</p>
+            <div className="jm-chips jm-solo-stretto">
               {quick.map((s) => <button key={s} type="button" onClick={() => send(s)}>{s}</button>)}
-              {!chosen && <button type="button" className="jm-day" onClick={readDay}>🌅 Leggimi la giornata</button>}
+              {!chosen && !macBotScelto && <button type="button" className="jm-day" onClick={readDay}>🌅 Leggimi la giornata</button>}
               {/* (6 dic 2026, barra Oggi · Task · Uni · Soldi · Vita) Incarichi e Agenti si aprono da qui, non più dal profilo */}
-              {!chosen && haFunzione("struttura2") && haFunzione("incarichi") && <button type="button" className="jm-day" onClick={() => { onClose(); window.dispatchEvent(new CustomEvent("jarvis:vai", { detail: "incarichi" })); }}>📋 Incarichi in corso</button>}
-              {!chosen && APP.id === "jarvis" && <button type="button" className="jm-day" onClick={() => { onClose(); window.dispatchEvent(new CustomEvent("jarvis:vai", { detail: "agenti" })); }}>🧠 Cosa fanno gli agenti</button>}
+              {!chosen && !macBotScelto && haFunzione("struttura2") && haFunzione("incarichi") && <button type="button" className="jm-day" onClick={() => { onClose(); window.dispatchEvent(new CustomEvent("jarvis:vai", { detail: "incarichi" })); }}>📋 Incarichi in corso</button>}
+              {!chosen && !macBotScelto && APP.id === "jarvis" && <button type="button" className="jm-day" onClick={() => { onClose(); window.dispatchEvent(new CustomEvent("jarvis:vai", { detail: "agenti" })); }}>🧠 Cosa fanno gli agenti</button>}
             </div>
           </div>
         )}
@@ -666,14 +936,46 @@ export default function JarvisMode({ onClose, initialAgent = null, lato = false 
       </div>
 
       {!busy && !showIntro && (
-        <div className="jm-quick" aria-label={chosen ? "Altre domande per questa stanza" : "Altre domande"}>
+        <div className="jm-quick jm-solo-stretto" aria-label={chosen ? "Altre domande per questa stanza" : "Altre domande"}>
           {quick.slice(0, 4).map((s) => <button key={s} type="button" onClick={() => send(s)}>{s}</button>)}
         </div>
       )}
-      {chosen && (
+      {(speakAll || convo || parlando) && (
+        <div className="jm-voce-bar" ref={voceBarRef}>
+          <button
+            type="button"
+            className={`jm-voce-btn${voceMenu ? " on" : ""}`}
+            onClick={() => setVoceMenu((v) => !v)}
+            aria-expanded={voceMenu}
+            aria-haspopup="listbox"
+            aria-label={`Voce: ${VOCI_ITALIANE.find((v) => v.id === voceId)?.nome || "Flavio"}`}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /></svg>
+            <span>{VOCI_ITALIANE.find((v) => v.id === voceId)?.nome || "Flavio"}</span>
+            <svg className="jm-voce-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
+          {parlando && (
+            <button type="button" className="jm-voce-stop" onClick={stopSpeaking} aria-label="Ferma la voce">Ferma</button>
+          )}
+          {voceMenu && (
+            <div className="jm-voce-menu" role="listbox" aria-label="Scegli la voce di Jarvis">
+              {VOCI_ITALIANE.map((v) => {
+                const on = v.id === voceId;
+                return (
+                  <button key={v.id} type="button" role="option" aria-selected={on} className={`jm-voce-opt${on ? " on" : ""}`} onClick={() => cambiaVoce(v.id)}>
+                    <b>{v.nome}</b>
+                    <span>{v.stile}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+      {(chosen || macBotScelto) && (
         <div className="jm-chosen">
-          Parli con <b>{AGENT_LIST.find((a) => a.id === chosen)?.icona} {AGENT_LIST.find((a) => a.id === chosen)?.nome}</b>
-          <button type="button" onClick={() => setChosen(null)} aria-label="Torna alla scelta automatica">✕</button>
+          Parli con <b>{macBotScelto ? `${macBotScelto.icona || "🤖"} ${macBotScelto.nome} (Mac)` : `${AGENT_LIST.find((a) => a.id === chosen)?.icona} ${AGENT_LIST.find((a) => a.id === chosen)?.nome}`}</b>
+          <button type="button" onClick={() => { setChosen(null); setChosenMacBot(null); }} aria-label="Torna alla scelta automatica">✕</button>
         </div>
       )}
       <form className="jm-input" onSubmit={(e) => { e.preventDefault(); send(); }}>
@@ -684,7 +986,7 @@ export default function JarvisMode({ onClose, initialAgent = null, lato = false 
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
         </button>
         <input ref={fotoRef} type="file" accept="image/*" capture="environment" style={{ display: "none" }} onChange={leggiPiatto} />
-        <input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} placeholder={listening ? "Ti ascolto…" : chosen ? `Chiedi a ${AGENT_LIST.find((a) => a.id === chosen)?.nome}…` : `Chiedi a ${APP.nome}…`} aria-label="Scrivi a Jarvis" disabled={busy} maxLength={1000} />
+        <input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} placeholder={listening ? "Ti ascolto…" : macBotScelto ? `Chiedi a ${macBotScelto.nome} sul Mac…` : chosen ? `Chiedi a ${AGENT_LIST.find((a) => a.id === chosen)?.nome}…` : `Chiedi a ${APP.nome}…`} aria-label="Scrivi a Jarvis" disabled={busy} maxLength={1000} />
         <button type="submit" className="jm-send" disabled={busy || !text.trim()} aria-label="Invia">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>

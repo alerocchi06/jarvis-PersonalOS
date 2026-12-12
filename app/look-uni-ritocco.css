@@ -29,10 +29,11 @@
 
 /* ---------- Comandi ---------- */
 @media (pointer: fine) {
-  /* nelle intestazioni delle schede: pillole da 32 px */
+  /* nelle intestazioni delle schede: pillole da 40 px */
   [data-look="nuovo"] #screen-universita .card-head .uni-add-btn {
-    display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--sp-3); font-size: var(--fs-md);
+    display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--sp-3); font-size: var(--fs-md);
   }
+  [data-look="nuovo"] #screen-universita .card-head .uni-add-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 9px; }
 }
 /* nel corpo delle schede (Interrogazione, Appunti, Ripasso, Piano): pulsanti e campi alti 40, testo 13 */
 [data-look="nuovo"] #screen-universita .uni-parte .uni-add-btn,
@@ -53,8 +54,8 @@
   /* sul telefono le due date erano alte 30 px: area di tocco da 40, come il resto */
   [data-look="nuovo"] #screen-universita .uni-range input[type="date"] { min-height: 40px; }
 }
-[data-look="nuovo"] #screen-universita .uni-grid-hour-label { font-size: var(--fs-xs); }
-[data-look="nuovo"] #screen-universita .uni-grid-block-subject { font-size: var(--fs-sm); }
+[data-look="nuovo"] #screen-universita .uni-grid-hour-label { font-size: 13px; }
+[data-look="nuovo"] #screen-universita .uni-grid-block-subject { font-size: 13px; }
 [data-look="nuovo"] #screen-universita .uni-agenda-dayname {
   text-transform: none; letter-spacing: 0; font-size: var(--fs-md); font-weight: var(--fw-forte);
 }
@@ -72,6 +73,7 @@
 .imp-piano .imp-lista h4 { margin: 10px 0 2px; font-size: var(--fs-sm); font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.04em; }
 .imp-piano .imp-voce { display: flex; align-items: flex-start; gap: 10px; min-height: 40px; padding: 8px 4px; border-bottom: 1px solid var(--border); font-size: var(--fs-md); line-height: 1.4; cursor: pointer; }
 .imp-piano .imp-voce input { width: 20px; height: 20px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--accent); }
+.imp-piano .imp-voce input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .imp-piano .imp-voce.tolta span { opacity: 0.45; text-decoration: line-through; }
 .imp-piano .imp-dubbi { margin: 4px 0 0; padding: 10px 12px 10px 28px; border-radius: 10px; background: var(--bg-sunken); font-size: var(--fs-sm); color: var(--text-dim); }
 .imp-piano .uni-popover-actions button { min-height: 40px; }

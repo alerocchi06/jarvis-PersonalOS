@@ -1,7 +1,6 @@
-import { NextResponse, after } from "next/server";
+import { NextResponse } from "next/server";
 import { runCapture } from "@/lib/capture";
 import { DESTINATIONS } from "@/lib/classify";
-import { rememberCapture } from "@/lib/honcho";
 import { recordLoginFailure, countRecentLoginFailures } from "@/lib/store";
 
 // Due freni (dic 2026, controllo di sicurezza). La chiave della Scorciatoia (x-api-secret, proxy.js) vive in un'app di terzi sul
@@ -35,10 +34,6 @@ export async function POST(request) {
   try {
     const { destinazione, titolo, urgenza, via, azione, trovato, dataOra, ambiguo, opzioni, destinatario, oggetto, corpo, recordId, richiedeDocumento, richiedePrenotazione, origineVolo, destinazioneVolo, viaggioDestinazione, viaggioFine, locale, numeroPersone, sicurezza, alternativa } =
       await runCapture(text, forzata);
-    // Dopo la risposta, non prima: la memoria a lungo termine non deve mai
-    // aggiungere latenza a una cattura vera. destinazione+titolo bastano
-    // come "cosa ha fatto Jarvis", niente serve di più dettagliato qui.
-    after(() => rememberCapture(text, destinazione !== "email" && azione !== "elimina" ? `Salvato in ${destinazione}${titolo ? `: ${titolo}` : ""}.` : null));
     return NextResponse.json({ destinazione, titolo, urgenza, via, azione, trovato, dataOra, ambiguo, opzioni, destinatario, oggetto, corpo, recordId, richiedeDocumento, richiedePrenotazione, origineVolo, destinazioneVolo, viaggioDestinazione, viaggioFine, locale, numeroPersone, sicurezza, alternativa });
   } catch (error) {
     // classify() gestisce già i suoi errori (fallback a regole); questo

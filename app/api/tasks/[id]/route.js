@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { updateState } from "@/lib/store";
+import { tagsDopoSpostamento } from "@/lib/rimanda";
+import { getTodayKey } from "@/lib/date";
 
 const EDITABLE_FIELDS = ["title", "note", "fascia", "temperatura", "persona", "tags", "periodo", "progetto", "recurrence"];
 
@@ -25,6 +27,12 @@ export async function PATCH(request, { params }) {
     if (patch.fascia && patch.fascia !== current.fascia) {
       const inTarget = state.tasks.filter((t) => t.fascia === patch.fascia && !t.completedAt);
       patch.position = inTarget.length ? Math.max(...inTarget.map((t) => t.position)) + 1 : 0;
+    }
+
+    // un task rimandato a un giorno e poi spostato a mano non deve tornare indietro da solo
+    if (patch.fascia && !("tags" in body)) {
+      const tags = tagsDopoSpostamento(current, patch.fascia, getTodayKey());
+      if (tags !== current.tags) patch.tags = tags;
     }
 
     updated = { ...current, ...patch };

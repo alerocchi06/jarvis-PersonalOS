@@ -20,11 +20,12 @@
 [data-look="nuovo"] .aut-lista li span { font-size: 13px; color: var(--text-dim); line-height: 1.45; }
 [data-look="nuovo"] .aut-lista li.spenta { opacity: 0.55; }
 [data-look="nuovo"] .aut-azioni { display: flex; gap: 8px; flex-wrap: wrap; }
-[data-look="nuovo"] .aut-azioni button { height: 34px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+[data-look="nuovo"] .aut-azioni button { height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 [data-look="nuovo"] .aut-azioni button.aut-primario { border-color: transparent; background: var(--accent); color: var(--ink); height: 40px; padding: 0 18px; }
+[data-look="nuovo"] .aut-azioni button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
 [data-look="nuovo"] .aut-azioni button:disabled { opacity: 0.4; cursor: default; }
 [data-look="nuovo"] .aut-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; max-width: 760px; }
-[data-look="nuovo"] .aut-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-dim); min-width: 0; }
+[data-look="nuovo"] .aut-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-dim); min-width: 0; }
 [data-look="nuovo"] .aut-form .aut-largo { grid-column: 1 / -1; }
 [data-look="nuovo"] .aut-form input, [data-look="nuovo"] .aut-form select { height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-sunken); color: var(--text); font: inherit; font-size: 14px; }
 [data-look="nuovo"] .aut-form .aut-azioni { grid-column: 1 / -1; }
@@ -32,22 +33,22 @@
 [data-look="nuovo"] .aut-errore { font-size: 13px; color: var(--red); }
 @media (max-width: 640px) { [data-look="nuovo"] .aut-form { grid-template-columns: minmax(0, 1fr); } }
 
-/* Le tue regole «se… allora…» */
-[data-look="nuovo"] .aut-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-[data-look="nuovo"] .aut-lista li { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; background: var(--bg-sunken); border-radius: 16px; padding: 14px 18px; }
-[data-look="nuovo"] .aut-lista li > div:first-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 280px; }
-[data-look="nuovo"] .aut-lista li b { font-size: 14.5px; }
-[data-look="nuovo"] .aut-lista li span { font-size: 13px; color: var(--text-dim); line-height: 1.45; }
-[data-look="nuovo"] .aut-lista li.spenta { opacity: 0.55; }
-[data-look="nuovo"] .aut-azioni { display: flex; gap: 8px; flex-wrap: wrap; }
-[data-look="nuovo"] .aut-azioni button { height: 34px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-[data-look="nuovo"] .aut-azioni button.aut-primario { border-color: transparent; background: var(--accent); color: var(--ink); height: 40px; padding: 0 18px; }
-[data-look="nuovo"] .aut-azioni button:disabled { opacity: 0.4; cursor: default; }
-[data-look="nuovo"] .aut-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; max-width: 760px; }
-[data-look="nuovo"] .aut-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-dim); min-width: 0; }
-[data-look="nuovo"] .aut-form .aut-largo { grid-column: 1 / -1; }
-[data-look="nuovo"] .aut-form input, [data-look="nuovo"] .aut-form select { height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-sunken); color: var(--text); font: inherit; font-size: 14px; }
-[data-look="nuovo"] .aut-form .aut-azioni { grid-column: 1 / -1; }
-[data-look="nuovo"] .aut-nota { font-size: 13px; line-height: 1.5; }
-[data-look="nuovo"] .aut-errore { font-size: 13px; color: var(--red); }
-@media (max-width: 640px) { [data-look="nuovo"] .aut-form { grid-template-columns: minmax(0, 1fr); } }
+/* Pilota automatico & Regole AI (CardAutomazioni) */
+.aut-ai-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.aut-ai-bar input { flex: 1 1 260px; min-width: 0; min-height: 44px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--bg-sunken); color: var(--text); font: inherit; font-size: 14px; }
+.aut-ai-bar input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.aut-ai-bar button.aut-primario { min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--accent); color: var(--ink); font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+.aut-ai-bar button:disabled { opacity: 0.45; cursor: default; }
+.aut-bozza { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0 12px; padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, var(--accent) 12%, var(--bg-sunken)); border: 1px solid var(--accent); }
+.aut-bozza > div:first-child { display: flex; flex-direction: column; gap: 3px; flex: 1 1 240px; min-width: 0; }
+.aut-bozza b { font-size: 14.5px; }
+.aut-bozza span { font-size: 13px; color: var(--text-dim); line-height: 1.4; }
+.aut-ricette { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 14px; }
+.aut-ricette-et { font-size: 12.5px; color: var(--text-dim); font-weight: 600; }
+.aut-ricette-lista { display: flex; flex-wrap: wrap; gap: 6px; }
+.aut-ricetta { min-height: 38px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--bg-sunken); color: var(--text); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.aut-ricetta:hover:not(:disabled) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--bg-sunken)); }
+.aut-ricetta.gia { opacity: 0.55; cursor: default; }
+.aut-prova-esito { display: block; margin-top: 4px; font-size: 12.5px; color: var(--text-dim); }
+.aut-prova-esito.ok { color: var(--green); font-weight: 600; }
+.aut-prova-esito.err { color: var(--red); font-weight: 600; }

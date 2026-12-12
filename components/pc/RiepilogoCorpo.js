@@ -30,8 +30,9 @@ export default function RiepilogoCorpo({ active, vai }) {
     const leggi = (url, ttlMs = 60000) => cachedFetch(url, { ttlMs }).catch(() => null);
     const [salute, nutri, light, hab] = await Promise.all([leggi("/api/health", 5 * 60000), leggi("/api/nutrition"), leggi("/api/profile?light=1"), leggi("/api/habits")]);
     const valori = hab?.habits || {};
-    if (!acquaInScrittura()) acquaRef.current = valori.acqua || 0;
-    setD({ righe: salute?.rows || [], pasti: nutri?.meals || [], obiettivoKcal: nutri?.calorieGoal || null, abitudini: light?.profile?.habits || [], gym: light?.profile?.gymSchedule || {}, acqua: acquaInScrittura() ? acquaRef.current : valori.acqua || 0 });
+    if (hab && !acquaInScrittura()) acquaRef.current = valori.acqua || 0;
+    // una lettura fallita (null) tiene i dati di prima, invece di mostrare tutto vuoto
+    setD((p) => ({ righe: salute ? salute.rows || [] : p?.righe || [], pasti: nutri ? nutri.meals || [] : p?.pasti || [], obiettivoKcal: nutri ? nutri.calorieGoal || null : p?.obiettivoKcal || null, abitudini: light ? light.profile?.habits || [] : p?.abitudini || [], gym: light ? light.profile?.gymSchedule || {} : p?.gym || {}, acqua: acquaRef.current }));
   }, []);
   useAutoRefresh(carica, 90000, active);
   useEffect(() => {

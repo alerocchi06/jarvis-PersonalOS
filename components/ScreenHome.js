@@ -24,7 +24,8 @@ import { cachedFetch } from "@/lib/fetchCache";
 // La casa si scarica a parte (disegno e movimento pesano): intanto un segnaposto della stessa misura, senza salti di pagina.
 const CasaPixel = dynamic(() => import("./CasaPixel"), { ssr: false, loading: () => <div className="casa casa-attesa" aria-hidden="true" /> });
 import { readHiddenCards } from "@/lib/hiddenCards";
-import { haFunzione, pcJarvis } from "@/lib/app";
+import { APP, haFunzione, pcJarvis } from "@/lib/app";
+import { BOT_MAC_PREDEFINITI, stanzaPerBot } from "@/lib/mausbotPonte";
 import { useTelefono } from "@/lib/useTelefono";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import TitoloGrande from "./TitoloGrande";
@@ -86,6 +87,7 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
   // La casa vive dei tuoi dati (dic 2026, lib/casaVita.js): sport e persone si leggono dalla cache condivisa (la scheda Sport
   // legge già /api/sport), una volta all'apertura della Home e poi ogni 30 minuti; il resto viene da useHomeDati.
   const [extraCasa, setExtraCasa] = useState({ sport: null, persone: [] });
+  const [macInfo, setMacInfo] = useState(null);
   useEffect(() => {
     if (!active) return undefined;
     const leggi = () => Promise.all([cachedFetch("/api/sport", { ttlMs: 10 * 60000 }).catch(() => null), cachedFetch("/api/people", { ttlMs: 30 * 60000 }).catch(() => [])])
@@ -94,18 +96,42 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
     const id = setInterval(leggi, 30 * 60000);
     return () => clearInterval(id);
   }, [active]);
+  useEffect(() => {
+    if (!active || APP.id !== "jarvis") return undefined;
+    let alive = true;
+    const leggiMac = () => cachedFetch("/api/mausbot", { ttlMs: 25000 }).then((d) => { if (alive && d) setMacInfo(d); }).catch(() => {});
+    leggiMac();
+    const id = setInterval(leggiMac, 30000);
+    return () => { alive = false; clearInterval(id); };
+  }, [active]);
   const vita = dati.ok ? vitaCasa({ tasks: dati.task, esami: dati.uni?.exams || [], eventi: dati.eventi, persone: extraCasa.persone, sport: extraCasa.sport, oggi: getTodayKey() }) : null;
 
   // (6 dic 2026) la foto e la musica della casa sono state tolte su richiesta dell'utente
   const casaCanvas = useRef(null);
 
-  // Toccare una stanza apre la Modalità Jarvis già rivolta a quell'agente.
+  // Toccare una stanza apre la Modalità Jarvis già rivolta a quell'agente; toccare un bot Mac apre su quel bot.
   const apriConAgente = (id) => window.dispatchEvent(new CustomEvent("jarvis:open-mode", { detail: { agente: id || null } }));
+  const apriConBotMac = (nome) => window.dispatchEvent(new CustomEvent("jarvis:open-mode", { detail: { macBot: nome } }));
+  const statoCasa = macInfo?.occupato ? { ...festa, [stanzaPerBot(macInfo.occupato)]: "work" } : festa;
+  const bolleCasa = macInfo?.occupato ? { [stanzaPerBot(macInfo.occupato)]: `${macInfo.occupato} sul Mac…` } : {};
+  const botMacCasa = APP.id === "jarvis" ? (macInfo?.bots?.length ? macInfo.bots : BOT_MAC_PREDEFINITI) : [];
 
   const casaPixel = (
         <div className="home-casa">
           <div className="jm-stage casa home-casa-scena">
-            <CasaPixel paused={!active} agentState={festa} onPick={apriConAgente} badges={badge} azioniLuoghi={{ cucina: { label: "Apri il Cibo", onClick: apriCibo } }} vita={vita} canvasRefEsterno={casaCanvas} />
+            <CasaPixel
+              paused={!active}
+              agentState={statoCasa}
+              bubbles={bolleCasa}
+              onPick={apriConAgente}
+              badges={badge}
+              azioniLuoghi={{ cucina: { label: "Apri il Cibo", onClick: apriCibo } }}
+              vita={vita}
+              canvasRefEsterno={casaCanvas}
+              macBots={botMacCasa}
+              macStatus={APP.id === "jarvis" ? macInfo : null}
+              onPickMacBot={APP.id === "jarvis" ? apriConBotMac : null}
+            />
           </div>
         </div>
   );

@@ -334,15 +334,23 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 9l5-5 5 5M7 15l5 5 5-5'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 10px center; background-size: 12px;
 }
-/* Il giorno di oggi nella settimana: come Calendario, il numero dentro un cerchio pieno d'accento */
-:root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .day.today { background: transparent; }
-:root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .day.today .dnum {
+/* I giorni nella settimana: oggi in evidenza, il giorno selezionato sempre cerchiato in modo netto */
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .day { background: transparent; border: 0; box-shadow: none; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .day .dnum {
   display: inline-grid; place-items: center; width: 30px; height: 30px; margin: 0 auto; border-radius: 50%;
-  background: var(--accent); color: var(--ink); font-weight: 600;
+  box-sizing: border-box; transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .day.today .dname { color: var(--accent); font-weight: 600; }
-/* gli altri giorni della settimana: senza scatola, come la striscia della settimana di Calendario */
-:root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .day:not(.today) { background: transparent; border: 0; box-shadow: none; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .day.today .dnum { color: var(--accent); font-weight: 700; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .day.today.active .dnum {
+  background: var(--accent); color: var(--ink); font-weight: 700;
+}
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .day.active:not(.today) .dnum {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: var(--text); font-weight: 700;
+}
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .day.active:not(.today) .dname { color: var(--text); font-weight: 600; }
 
 /* ---------- 18. Struttura (5 dic 2026): titolo grande, frase sotto, titolo piccolo nella barra, indice di Altro ---------- */
 /* Large Title di iOS: 34 bold, a sinistra, in cima alla schermata (components/TitoloGrande.js) */
@@ -602,6 +610,7 @@
 }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-cerchio::after { content: ""; position: absolute; inset: -8px; }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-cerchio:active { background: var(--accent); border-color: var(--accent); color: #1a0d07; }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-cerchio:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 50%; }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-cerchio svg { width: 14px; height: 14px; }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-giornata { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-giornata-testa { display: flex; align-items: center; justify-content: space-between; }
@@ -617,7 +626,7 @@
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-numeri { display: flex; align-items: center; gap: 8px; padding: 14px 16px; }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-numero { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-numero b { font: 700 18px var(--font-sans); letter-spacing: -.01em; white-space: nowrap; }
-:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-numero small { font-size: 12.5px; color: var(--text-dim); }
+:root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-numero small { font-size: 13px; color: var(--text-dim); }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-altre { margin-top: 14px; }
 :root[data-app="jarvis"][data-look="nuovo"] #grid-container .oggi2-altre-info { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 58%; font-size: 15px; color: var(--text-dim); text-align: right; }
 /* nella nuova Home la casa sta subito sotto il titolo: senza la riga di aiuto, un po' di respiro sotto */
@@ -949,7 +958,7 @@
   /* il pannello dell'agente a destra: vetro, la pagina resta visibile e usabile a sinistra */
   :root[data-app="jarvis"][data-look="nuovo"] .jm.jm-lato { inset: 0 0 0 auto; width: 460px; display: flex; flex-direction: column; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(26px) saturate(1.5); backdrop-filter: blur(26px) saturate(1.5); border-left: 0.5px solid var(--border-strong); box-shadow: -40px 0 90px -40px rgba(0, 0, 0, 0.75); animation: jm-lato-entra .3s cubic-bezier(0.2, 0.8, 0.2, 1); }
   @keyframes jm-lato-entra { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
-  :root[data-app="jarvis"][data-look="nuovo"] .jm-lato :is(.jm-bg, .hud-griglia, .jm-stage, .jm-corner, .hud-onda, .jm-arredo, .jm-side, .hud-schede, .jm-orologio) { display: none; }
+  :root[data-app="jarvis"][data-look="nuovo"] .jm-lato :is(.jm-bg, .hud-griglia, .jm-stage, .jm-corner, .hud-onda, .jm-arredo, .jm-side, .hud-schede, .hud-orologio, .jm-orologio) { display: none; }
   :root[data-app="jarvis"][data-look="nuovo"] .jm-lato .jm-top { flex: none; padding: 18px 18px 8px; }
   :root[data-app="jarvis"][data-look="nuovo"] .jm-lato .jm-panel { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 20px; }
   :root[data-app="jarvis"][data-look="nuovo"] .jm-lato .jm-input { flex: none; padding: 10px 16px 18px; }
@@ -1142,8 +1151,8 @@
 /* 30 (7 dic) — il calendario: niente più elenco tagliato a 190 px, testata su due righe sul telefono, righe a quattro colonne
    (ora · titolo · biglietto · elimina) e sul computer titolo, viste e comandi su una riga sola */
 :root[data-app="jarvis"][data-look="nuovo"] #card-calendario .events { max-height: none; overflow: visible; }
-:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .event { grid-template-columns: 56px minmax(0, 1fr) auto auto; }
-:root[data-app="jarvis"][data-look="nuovo"] #card-calendario .event > .tra-tappe, :root[data-app="jarvis"][data-look="nuovo"] #card-calendario .event > .tappa { grid-column: 1 / -1; }
+:root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .event { grid-template-columns: 56px minmax(0, 1fr) auto; }
+:root[data-app="jarvis"][data-look="nuovo"] #card-calendario .event > .tra-tappe, :root[data-app="jarvis"][data-look="nuovo"] #card-calendario .event > .tappa, :root[data-app="jarvis"][data-look="nuovo"] #card-calendario .event > .event-edit-form { grid-column: 1 / -1; }
 :root[data-app="jarvis"][data-look="nuovo"] #card-calendario .day-overload { border: 0; background: none; padding: 4px 0; font-size: 13px; }
 @media (max-width: 900px) {
   :root[data-app="jarvis"][data-look="nuovo"] body:has(#topbar .profilo-btn) #card-calendario .card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -1160,7 +1169,7 @@
   :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario :is(.cal-add-btn, .cal-scan-btn, .week-nav button) { order: 2; width: 32px; min-width: 32px; height: 32px; min-height: 32px; }
   :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .week-nav .week-nav-today { width: auto; padding: 0 10px; }
   :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .events { gap: 0; }
-  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .event { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto auto; align-items: center; column-gap: 10px; margin: 0; padding: 9px 2px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .event { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; margin: 0; padding: 9px 2px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
   :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .event::before { display: none; }
   :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .event + .event { border-top: 0.5px solid var(--border); }
   :root[data-app="jarvis"][data-look="nuovo"] #grid-container #card-calendario .etime { font: 600 14px var(--font-sans); color: var(--accent); }

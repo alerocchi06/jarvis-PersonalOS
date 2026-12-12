@@ -5,6 +5,7 @@
 // Sicurezza: rifiuta qualsiasi utente che non inizi con "prova" — non può cancellare i dati veri nemmeno per sbaglio.
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
+import { testoScadenzaAbbonamento, testoCambioPrezzoAbbonamento } from "../lib/notificaTesto.js";
 
 const UTENTE = process.env.PROVA_USER_ID || "prova";
 if (!/^prova[a-z0-9-]*$/.test(UTENTE)) { console.error(`Rifiuto: "${UTENTE}" non è un utente di prova.`); process.exit(1); }
@@ -81,6 +82,18 @@ await metti("expenses", [
   { id: id(), description: "Spesa Esselunga", amount: 42.3, created_at: alle(-1, "18:00"), source: "prova" },
   { id: id(), description: "Pizza", amount: 12, created_at: alle(-2, "21:00"), source: "prova" },
   { id: id(), description: "Abbonamento GTT", amount: 38, created_at: alle(-10, "09:00"), source: "prova" },
+  // Abbonamenti per testare notifiche scadenza (due rate passate a 30gg = pattern mensile vero)
+  { id: id(), description: "Netflix", amount: 15.99, created_at: alle(-59, "10:00"), source: "prova" },
+  { id: id(), description: "Netflix", amount: 15.99, created_at: alle(-29, "10:00"), source: "prova" },
+  { id: id(), description: "Spotify", amount: 9.99, created_at: alle(-58, "10:00"), source: "prova" },
+  { id: id(), description: "Spotify", amount: 9.99, created_at: alle(-28, "10:00"), source: "prova" },
+  { id: id(), description: "Palestra", amount: 49.99, created_at: alle(-55, "10:00"), source: "prova" },
+  { id: id(), description: "Palestra", amount: 49.99, created_at: alle(-25, "10:00"), source: "prova" },
+  // Abbonamento con cambio prezzo recente: 3 rate a 15.99, poi 1 rata ieri a 17.99 (+12,5%)
+  { id: id(), description: "Disney+", amount: 15.99, created_at: alle(-91, "10:00"), source: "prova" },
+  { id: id(), description: "Disney+", amount: 15.99, created_at: alle(-61, "10:00"), source: "prova" },
+  { id: id(), description: "Disney+", amount: 15.99, created_at: alle(-31, "10:00"), source: "prova" },
+  { id: id(), description: "Disney+", amount: 17.99, created_at: alle(-1, "10:00"), source: "prova" },
 ]);
 
 // tre volte la stessa frase: la barra di cattura propone di renderla "pronta"
@@ -89,6 +102,12 @@ await metti("captures", [-14, -7, -1].map((n) => ({ id: id(), text: "spesa essel
 await metti("notifiche", [
   { id: id(), tipo: "posta_urgente", titolo: "Banca: nuovo accesso al conto", testo: "C'è stato un accesso da un dispositivo nuovo: controlla se eri tu.", schermata: "notifiche", letta: false, created_at: alle(0, "08:00") },
   { id: id(), tipo: "posta", titolo: "2 email importanti", testo: "• Il Ateneo conferma l'iscrizione all'appello di Fisica\n• La palestra cambia orari a dicembre", schermata: "notifiche", letta: false, created_at: alle(-1, "07:30") },
+  // Notifiche abbonamenti in scadenza (date sempre relative a oggi) - domani, tra 2gg, tra 5gg
+  { id: id(), tipo: "abbonamento_scadenza", titolo: "Netflix", testo: testoScadenzaAbbonamento({ importo: 15.99, nextDate: giorno(1) }), schermata: "finanze", rif: `abbonamento-Netflix-${giorno(1)}`, letta: false, created_at: alle(0, "08:00") },
+  { id: id(), tipo: "abbonamento_scadenza", titolo: "Spotify", testo: testoScadenzaAbbonamento({ importo: 9.99, nextDate: giorno(2) }), schermata: "finanze", rif: `abbonamento-Spotify-${giorno(2)}`, letta: false, created_at: alle(-2, "08:00") },
+  { id: id(), tipo: "abbonamento_scadenza", titolo: "Palestra", testo: testoScadenzaAbbonamento({ importo: 49.99, nextDate: giorno(5) }), schermata: "finanze", rif: `abbonamento-Palestra-${giorno(5)}`, letta: false, created_at: alle(-1, "08:00") },
+  // Notifica cambio prezzo recente (Disney+ da 15,99 a 17,99 ieri)
+  { id: id(), tipo: "abbonamento_cambio_prezzo", titolo: "Disney+", testo: testoCambioPrezzoAbbonamento({ oldAmount: 15.99, newAmount: 17.99, changePercent: 12.51, direction: "aumento", changeDate: giorno(-1) }), schermata: "finanze", rif: `abbonamento_cambio_prezzo-Disney+-${giorno(-1)}`, letta: false, created_at: alle(0, "08:00") },
 ]);
 
 console.log(`Fatto: dati finti per l'utente "${UTENTE}" (oggi = ${oggi}).`);
@@ -128,7 +147,7 @@ console.log(`Fatto: dati finti per l'utente "${UTENTE}" (oggi = ${oggi}).`);
     const tot = kcal[i];
     const meals = [["colazione", 0.2, "08:00", "Yogurt e frutta"], ["pranzo", 0.45, "13:00", "Pasta al pomodoro e insalata"], ["cena", 0.35, "20:00", "Pollo e verdure"]]
       .filter((m, j) => !(i === 6 && j === 2))   // oggi la cena non c'è ancora
-      .map(([tipo, quota, ora, descr]) => ({ id: `prova-pasto-${data}-${tipo}`, type: tipo, time: ora, name: descr, calories: Math.round(tot * quota), protein: Math.round(tot * quota * 0.05), carbs: Math.round(tot * quota * 0.12), fat: Math.round(tot * quota * 0.035), at: alle(i - 6, ora) }));
+      .map(([tipo, quota, ora, descr]) => ({ id: `prova-pasto-${data}-${tipo}`, type: tipo, time: alle(i - 6, ora), name: descr, calories: Math.round(tot * quota), protein: Math.round(tot * quota * 0.05), carbs: Math.round(tot * quota * 0.12), fat: Math.round(tot * quota * 0.035), at: alle(i - 6, ora) }));
     const { data: r } = await db.from("daily_logs").select("*").eq("user_id", UTENTE).eq("date", data).maybeSingle();
     const tenuti = (r?.meals || []).filter((m) => !String(m?.id || "").startsWith("prova-pasto-"));
     const { error } = r

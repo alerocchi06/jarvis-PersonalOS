@@ -26,7 +26,7 @@ export function Voce({ v, k, colorOf, dove, onToggle, t, onApri, modificabile, o
         // da tastiera: Alt+← / Alt+→ sposta la voce al giorno prima/dopo che va bene, Alt+↑ / Alt+↓ fra mattina e pomeriggio
         onKeyDown={trascinabile && onTastiera ? (e) => { if (!e.altKey || !/^Arrow/.test(e.key)) return; e.preventDefault(); onTastiera(dato, e.key); } : undefined}
         aria-keyshortcuts={trascinabile && onTastiera ? "Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown" : undefined}>
-        <span className="ps-check" aria-hidden="true">{v.stato === "fatto" ? "✓" : ""}</span><b>{v.materia}</b> {v.testo}{v.nota ? ` · ${v.nota}` : ""}<Sposta v={v} k={k} dove={dove} />
+        <span className="ps-check" aria-hidden="true">{v.stato === "fatto" ? "✓" : ""}</span><b>{v.materia}</b> {v.testo}{v.nota ? <span className="ps-voce-nota"> · {v.nota}</span> : null}<Sposta v={v} k={k} dove={dove} />
       </button>
       {modificabile && v.tipo === "manuale" && <button type="button" className="ps-voce-mod" aria-label={`Modifica ${v.materia} ${v.testo}`} title="Modifica" onClick={() => onApri(k, v)}>✎</button>}
     </span>

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { readWeekReviewRaw, readDailyLog, readProfile } from "@/lib/store";
-import { getTodayKey } from "@/lib/date";
+import { getTodayKey, inizioGiorno } from "@/lib/date";
 import { isHabitDone } from "@/lib/habits";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ export async function GET() {
 
     const today = getTodayKey();
     const [raw, log, profile] = await Promise.all([
-      readWeekReviewRaw(`${today}T00:00:00.000Z`),
+      readWeekReviewRaw(inizioGiorno(today)),
       readDailyLog(today),
       readProfile({ light: true }),
     ]);

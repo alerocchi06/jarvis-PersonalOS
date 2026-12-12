@@ -22,6 +22,30 @@ function ago(iso) {
   return `${Math.round(s / 86400)} g fa`;
 }
 
+export function DomandeRapideBox({ titolo = "Per adesso", domande = [], onAsk, busy = false, onReadDay = null, onVaiIncarichi = null, onVaiAgenti = null }) {
+  const elenco = (domande || []).slice(0, 4);
+  return (
+    <aside className="jm-side jm-side-left" aria-label="Domande rapide">
+      <h3>Domande rapide</h3>
+      {titolo && <div className="jm-side-label">{titolo}</div>}
+      <div className="jm-rapide">
+        {elenco.map((q) => (
+          <button key={q} type="button" className="jm-rapida" disabled={busy} onClick={() => onAsk(q)}>
+            {q}
+          </button>
+        ))}
+      </div>
+      {(onReadDay || onVaiIncarichi || onVaiAgenti) && (
+        <div className="jm-rapide-azioni">
+          {onReadDay && <button type="button" className="jm-rapida jm-rapida-go" disabled={busy} onClick={onReadDay}>🌅 Leggimi la giornata</button>}
+          {onVaiIncarichi && <button type="button" className="jm-rapida" disabled={busy} onClick={onVaiIncarichi}>📋 Incarichi in corso</button>}
+          {onVaiAgenti && <button type="button" className="jm-rapida" disabled={busy} onClick={onVaiAgenti}>🧠 Cosa fanno gli agenti</button>}
+        </div>
+      )}
+    </aside>
+  );
+}
+
 export function RegistroLive({ data }) {
   const righe = (data?.recent || []).slice(0, 5);
   return (
@@ -105,7 +129,7 @@ export function OggiBox({ refreshKey }) {
       <div className="jm-tile">
         <div className="jm-side-label">Da fare oggi</div>
         <p className="jm-side-big">{tasks ? today.length : "…"}<small> task</small></p>
-        {today.slice(0, 3).map((t) => <div key={t.id} className="jm-side-row"><span className="jm-dot-task" aria-hidden="true" /><span>{t.title}</span></div>)}
+        {today.slice(0, 2).map((t) => <div key={t.id} className="jm-side-row"><span className="jm-dot-task" aria-hidden="true" /><span>{t.title}</span></div>)}
       </div>
       {sum && (
         <div className="jm-tile">

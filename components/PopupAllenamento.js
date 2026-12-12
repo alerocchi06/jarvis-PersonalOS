@@ -40,7 +40,7 @@ export default function PopupAllenamento({ titolo, data, voci, oggi, meta, onTog
           {voci.map((v) => (
             <section key={v.at || v.exercise} className="pal-popup-es">
               <h4 className="pal-popup-nome">
-                <span className="pal2-img" aria-hidden="true">{v.immagine ? <img src={v.immagine} alt="" decoding="async" /> : <i>🏋</i>}</span>
+                <span className="pal2-img" aria-hidden="true">{v.immagine ? <img src={v.immagine} alt="" decoding="async" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = "none"; }} /> : <i>🏋</i>}</span>
                 <span className="pal-popup-nometesto">{v.exercise}{v.stato === "record" ? " 🏆" : ""}</span>
                 {onTogli && !v.allenamento ? <button type="button" className="pal-popup-togli" onClick={() => onTogli(v.at)} aria-label={`Togli ${v.exercise}`}>Togli</button> : null}
               </h4>

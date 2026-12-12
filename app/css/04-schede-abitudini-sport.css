@@ -231,6 +231,7 @@
    target di tocco — qui si allarga solo l'area di tocco, il simbolo
    visibile resta piccolo com'era. */
 #card-calendario .event-remove,
+#card-calendario .event-edit-btn,
 #card-nutrizione .meal-remove,
 #card-obiettivi .goal-remove,
 #card-spese .expense-remove,
@@ -239,6 +240,31 @@
   min-width: 24px; min-height: 24px;
   display: inline-flex; align-items: center; justify-content: center;
 }
+#card-calendario .event-actions {
+  display: inline-flex; align-items: center; gap: 2px; margin-left: auto; flex-shrink: 0;
+}
+#card-calendario .event-actions .event-attach { margin-left: 0; }
+#card-calendario .event-edit-btn {
+  opacity: 0.65; cursor: pointer; color: var(--text-dim); font-size: var(--fs-xs);
+  padding: 2px 4px; flex-shrink: 0;
+}
+#card-calendario .event-edit-btn:hover { opacity: 1; color: var(--accent); }
+#card-calendario .event-edit-form {
+  grid-column: 1 / -1; flex: 1 0 100%; display: flex; flex-direction: column; gap: 6px;
+  margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border);
+}
+#card-calendario .event-edit-form input {
+  min-height: 40px; padding: 0 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text); font: inherit; font-size: 13px;
+}
+#card-calendario .event-edit-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#card-calendario .event-edit-row input { flex: 1 1 110px; }
+#card-calendario .event-edit-row button {
+  min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border);
+  background: transparent; color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+#card-calendario .event-edit-row button.primario { background: var(--accent); border-color: var(--accent); color: #1a0d07; }
+#card-calendario .event.in-modifica { flex-wrap: wrap; }
 #card-calendario .event-remove {
   opacity: 0.45; cursor: pointer; color: var(--text-faint); font-size: var(--fs-xs);
   padding: 2px 4px; flex-shrink: 0;

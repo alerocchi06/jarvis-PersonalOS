@@ -49,10 +49,11 @@
 }
 [data-look="nuovo"] #screen-incarichi .card-offerte form button { width: 40px; height: 40px; min-height: 40px; }
 
-/* la ✕ di una cosa tenuta d'occhio: discreta, ma da 32 px */
+/* la ✕ di una cosa tenuta d'occhio: discreta, ma da 40 px */
 [data-look="nuovo"] #screen-incarichi .settings-watchlist-items > li > button:last-child {
-  display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; border-radius: var(--r-xs);
+  display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; border-radius: var(--r-xs);
 }
+[data-look="nuovo"] #screen-incarichi .settings-watchlist-items > li > button:last-child:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-xs); }
 
 /* ---------- Testo ---------- */
 [data-look="nuovo"] #screen-incarichi .settings-watchlist-item-summary { font-size: var(--fs-md); line-height: var(--lh-testo); }

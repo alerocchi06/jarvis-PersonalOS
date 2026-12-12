@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pianoStudio } from "../lib/pianoStudio.js";
+import { pianoStudio, studioDelGiorno } from "../lib/pianoStudio.js";
 import { applicaOperazione, applicaOperazioni, puoSpostare, intervalloDelTesto, partiDelTesto, chiaveOrario, orarioDi, conOrario, descriviOperazione, elencoDelTesto, partiDellElenco, potaTracce } from "../lib/pianoStudioModifica.js";
 import { applicaModificaGiorno } from "../lib/modificaGiornoStudio.js";
 
@@ -23,7 +23,7 @@ const calcola = (plan, oggi) => pianoStudio({ ...plan, oggi, esami: { Fisica: "2
 test("spostare una voce la porta nel giorno scelto e ce la tiene, anche se altre voci scorrono", () => {
   const { plan } = applicaOperazione(base(), { tipo: "sposta", da: "2026-11-18", materia: "Fisica", testo: "File 2", a: "2026-11-21", fascia: "pomeriggio" }, { oggi: "2026-11-16" });
   assert.deepEqual(plan.manuali["2026-11-18"], []);
-  assert.deepEqual(plan.manuali["2026-11-21"], [{ materia: "Fisica", testo: "File 2", fascia: "pomeriggio", fisso: true }]);
+  assert.deepEqual(plan.manuali["2026-11-21"], [{ materia: "Fisica", testo: "File 2", fascia: "pomeriggio", fisso: true, postoSpostato: { visto: "2026-11-18", vistoFascia: "mattina", da: "2026-11-18", daFascia: "mattina" } }]);
   // oggi 18 e File 1 saltato: la fila di Fisica scorre (File 1 prende il posto del 20), ma File 2 resta sabato 21
   const p = calcola(plan, "2026-11-18");
   assert.deepEqual(testi(p, "2026-11-21"), ["File 2"]);
@@ -149,7 +149,7 @@ test("fatto a metà anche sugli elenchi: 'Sett. 9, 10 e 11' con la 9 e la 11 fat
 
 test("scambiare due giorni sposta le voci da fare (fissate), lascia quelle fatte e rispetta gli esami", () => {
   const p = base();
-  p.fatti.altro = ["manuale|Fisica|2026-11-18|File 2"];
+  p.fatti.altro = ["manuale|Fisica|2026-11-16|File 1", "manuale|Fisica|2026-11-18|File 2"];
   p.manuali["2026-11-18"] = [M("Fisica", "File 2", "mattina"), M("Analisi", "Ripasso", "pomeriggio")];
   const ctx = { oggi: "2026-11-17", esami: { Fisica: "2026-11-25" } };
   const { plan } = applicaOperazione(p, { tipo: "scambia", a: "2026-11-18", b: "2026-11-20" }, ctx);
@@ -158,6 +158,36 @@ test("scambiare due giorni sposta le voci da fare (fissate), lascia quelle fatte
   assert.ok(plan.manuali["2026-11-20"][0].fisso);
   assert.ok(applicaOperazione(p, { tipo: "scambia", a: "2026-11-16", b: "2026-11-20" }, ctx).errore);   // il 16 è passato
   assert.match(applicaOperazione(p, { tipo: "scambia", a: "2026-11-20", b: "2026-11-25" }, ctx).errore, /dopo l'esame/);
+});
+
+test("spostaGiorno sposta tutte le voci da fare di un giorno su un altro, lascia le fatte e tiene quelle già presenti nel giorno di arrivo", () => {
+  const p = base();
+  p.fatti.altro = ["manuale|Fisica|2026-11-16|File 1", "manuale|Fisica|2026-11-18|File 2"];
+  p.manuali["2026-11-18"] = [M("Fisica", "File 2", "mattina"), M("Analisi", "Ripasso", "pomeriggio")];
+  const ctx = { oggi: "2026-11-17", da: "2026-11-16", fine: "2026-11-26", esami: { Fisica: "2026-11-25", Analisi: "2026-11-26" }, liberi: ["2026-11-21"] };
+  const { plan } = applicaOperazione(p, { tipo: "spostaGiorno", da: "2026-11-18", a: "2026-11-20" }, ctx);
+  assert.deepEqual(plan.manuali["2026-11-18"].map((v) => v.testo), ["File 2"]);               // la fatta resta
+  assert.deepEqual(plan.manuali["2026-11-20"].map((v) => v.testo), ["File 3", "Ripasso"]);    // quella già lì resta + arriva Ripasso
+  assert.ok(applicaOperazione(p, { tipo: "spostaGiorno", da: "2026-11-18", a: "2026-11-21" }, ctx).errore); // giorno libero
+  assert.ok(applicaOperazione(p, { tipo: "spostaGiorno", da: "2026-11-18", a: "2026-11-18" }, ctx).errore); // stesso giorno
+  assert.match(descriviOperazione({ tipo: "spostaGiorno", da: "2026-11-18", a: "2026-11-20" }), /^Sposta giornata:/);
+});
+
+test("nota su una voce: si aggiunge, compare nel calendario e in studioDelGiorno, mantiene la spunta e si può togliere", () => {
+  const p = base();
+  p.fatti.altro = ["manuale|Fisica|2026-11-16|File 1"];
+  const { plan: p1 } = applicaOperazione(p, { tipo: "nota", da: "2026-11-18", materia: "Fisica", testo: "File 2", nota: "  pag. 50 difficile  " });
+  assert.equal(p1.manuali["2026-11-18"][0].nota, "pag. 50 difficile");
+  const calc = calcola(p1, "2026-11-18");
+  assert.equal(calc.giorni["2026-11-18"][0].nota, "pag. 50 difficile");
+  assert.deepEqual(studioDelGiorno(calc, "2026-11-18"), ["Fisica: File 2 (pag. 50 difficile)"]);
+  // anche su una voce già fatta la spunta resta intatta
+  const { plan: pFatta } = applicaOperazione(p1, { tipo: "nota", da: "2026-11-16", materia: "Fisica", testo: "File 1", nota: "rivedere" });
+  assert.deepEqual(pFatta.fatti.altro, ["manuale|Fisica|2026-11-16|File 1"]);
+  // stringa vuota toglie la nota
+  const { plan: p2 } = applicaOperazione(p1, { tipo: "nota", da: "2026-11-18", materia: "Fisica", testo: "File 2", nota: "   " });
+  assert.equal(p2.manuali["2026-11-18"][0].nota, undefined);
+  assert.match(descriviOperazione({ tipo: "nota", materia: "Fisica", testo: "File 2", nota: "pag. 50" }), /nota/);
 });
 
 test("la modifica di un giorno dalla chat tiene fissate le voci messe lì a mano che restano uguali", () => {

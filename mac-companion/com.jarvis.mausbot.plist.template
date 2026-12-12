@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.jarvis.mausbot</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/node</string>
+    <string>PERCORSO_REPO/mac-companion/jarvis-mausbot.mjs</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>PERCORSO_REPO</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/tmp/jarvis-mausbot.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/jarvis-mausbot.log</string>
+</dict>
+</plist>

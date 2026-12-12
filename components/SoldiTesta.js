@@ -40,13 +40,14 @@ function Ciambella({ parti }) {
 }
 
 // parte (solo nuova struttura, 5 dic 2026): "radice" = una scheda con patrimonio, spese del mese e ciambella; "patrimonio" | "budget" | "persone" = la sezione di quella pagina. Senza parte: la cima di sempre.
-export default function SoldiTesta({ active, parte = null }) {
+export default function SoldiTesta({ active, parte = null, onPatrimonio = null }) {
   const [d, setD] = useState({ ok: false, fin: null, spese: null, debiti: [], budgets: {}, regole: [] });
   const carica = useCallback(async () => {
     const leggi = (url) => cachedFetch(url).catch(() => null);
     // il profilo intero (come la scheda Spese: stessa lettura in cache) perché i tetti per categoria non stanno in quello leggero
     const [fin, spese, debiti, profilo] = await Promise.all([leggi("/api/finance"), leggi("/api/expenses"), leggi("/api/debts"), leggi("/api/profile")]);
-    setD({ ok: true, fin, spese, debiti: Array.isArray(debiti) ? debiti : [], budgets: profilo?.profile?.expenseBudgets || {}, regole: profilo?.profile?.expenseRules || [] });
+    // una lettura fallita (null) non deve cancellare quello che si vedeva (come in pc/RiepilogoSoldi.js)
+    setD((p) => ({ ok: true, fin: fin ?? p.fin, spese: spese ?? p.spese, debiti: Array.isArray(debiti) ? debiti : p.debiti, budgets: profilo ? profilo.profile?.expenseBudgets || {} : p.budgets, regole: profilo ? profilo.profile?.expenseRules || [] : p.regole }));
   }, []);
   useAutoRefresh(carica, 90000, active);
 
@@ -83,7 +84,9 @@ export default function SoldiTesta({ active, parte = null }) {
         <section className="soldi2-scheda" aria-label="Patrimonio e spese">
           <span className="soldi2-et">Patrimonio</span>
           <b className="soldi2-tot">{!d.ok ? "…" : latest ? eur(latest.netWorth) : "—"}</b>
-          <span className="soldi2-righina"><span>{delta ? `${con(delta)} dall'ultima istantanea` : latest ? "Nessuna variazione" : d.ok ? "Nessuna istantanea ancora" : ""}</span></span>
+          {d.ok && !latest && onPatrimonio
+            ? <button type="button" className="soldi2-aggiungi" onClick={onPatrimonio}>Aggiungi il patrimonio ›</button>
+            : <span className="soldi2-righina"><span>{delta ? `${con(delta)} dall'ultima istantanea` : latest ? "Nessuna variazione" : d.ok ? "Nessuna istantanea ancora" : ""}</span></span>}
           <hr className="soldi2-riga" />
           <span className="soldi2-et">Spese di {mese}</span>
           <b className="soldi2-tot soldi2-tot-2">{!d.ok ? "…" : t ? eur(t.month) : "—"}</b>

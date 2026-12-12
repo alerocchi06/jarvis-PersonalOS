@@ -17,6 +17,7 @@ export default function SchedaVoce({ voce, giorno, ctx, aggiungi, onChiudi }) {
   const [quando, setQuando] = useState(giorno);
   const [fascia, setFascia] = useState(voce.fascia || "");
   const [testo, setTesto] = useState(voce.testo);
+  const [nota, setNota] = useState(voce.nota || "");
   const [errore, setErrore] = useState("");
   const fatta = voce.stato === "fatto";
   const parti = r ? partiDelTesto(voce.testo, fino) : null;
@@ -87,6 +88,15 @@ export default function SchedaVoce({ voce, giorno, ctx, aggiungi, onChiudi }) {
           <div className="ps-scheda-riga">
             <input type="text" value={testo} maxLength={120} onChange={(e) => setTesto(e.target.value)} aria-label="Testo della voce" />
             <button type="button" disabled={!testo.trim() || testo.trim() === voce.testo} onClick={() => prova({ tipo: "testo", ...base, nuovo: testo })}>Cambia</button>
+          </div>
+        </section>
+        <section className="ps-scheda-parte">
+          <h4>Nota</h4>
+          <div className="ps-scheda-riga">
+            <input type="text" value={nota} maxLength={120} placeholder="es. pag. 50 difficile" onChange={(e) => setNota(e.target.value)} aria-label="Nota breve sulla voce" />
+            <button type="button" disabled={nota.trim() === (voce.nota || "").trim()} onClick={() => prova({ tipo: "nota", ...base, nota })}>
+              {nota.trim() ? "Salva" : "Togli"}
+            </button>
           </div>
         </section>
         <section className="ps-scheda-parte ps-scheda-fondo-azioni">

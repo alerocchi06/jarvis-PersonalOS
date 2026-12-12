@@ -124,3 +124,17 @@ test("scatola nera e Go/No-Go vanno al Generale (Claude), senza rubare le domand
   assert.equal(routeQuestion("Che task ho da fare oggi?"), "pianificatore");
   assert.equal(routeQuestion("Quando sono libero questa settimana?"), "pianificatore");
 });
+
+test("le cose prestate: la domanda arriva a un agente che ha lo strumento dei prestiti", () => {
+  assert.equal(routeQuestion("Chi ha il mio caricatore?"), "persone");
+  assert.equal(routeQuestion("Cosa devo restituire?"), "persone");
+  for (const q of ["Chi ha il mio caricatore?", "Cosa devo restituire?", "A chi ho prestato il caricatore?"]) {
+    assert.ok(AGENTS[routeQuestion(q)].tools.includes("prestiti"), q);
+  }
+  assert.ok(AGENTS.generale.tools.includes("prestiti"));
+});
+
+test("chi prepara i piani può vedere i buchi liberi", () => {
+  assert.ok(AGENTS.operativo.tools.includes("tempo_libero"));
+  assert.ok(AGENTS.operativo.tools.includes("proponi_piano"));
+});

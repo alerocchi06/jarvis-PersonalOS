@@ -11,11 +11,13 @@ import { Voce, Tracce } from "./pianoStudio/Voce";
 import SchedaVoce from "./pianoStudio/SchedaVoce";
 import CalendarioSettimana from "./pianoStudio/CalendarioSettimana";
 import NuovaVoce from "./pianoStudio/NuovaVoce";
+import SpostaGiorno from "./pianoStudio/SpostaGiorno";
 import IncollaPiano from "./pianoStudio/IncollaPiano";
 import Avanzamento from "./pianoStudio/Avanzamento";
 import { getTodayKey } from "@/lib/date";
 import { notifyCapture } from "@/lib/useAutoRefresh";
 import { useTelefono } from "@/lib/useTelefono";
+import { useDueTocchi } from "@/lib/dueTocchi";
 
 // Il piano di studio come un calendario a mano: per ogni giorno cosa studiare di ogni
 // materia (File di Fisica, pagine di Analisi, settimane di Algebra...), con ripassi,
@@ -45,17 +47,31 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
   const [aperta, setAperta] = useState(null);   // la voce con la scheda aperta (matita): { k, v }
   const [annuncio, setAnnuncio] = useState("");    // per i lettori di schermo (spostamenti da tastiera, bozza salvata)
   const [nuovaIn, setNuovaIn] = useState(null);    // il giorno su cui si scrive una voce nuova (A1)
+  const [spostaDa, setSpostaDa] = useState(null);  // il giorno di cui spostare tutte le voci da fare in una mossa
   const [incolla, setIncolla] = useState(false);   // la scheda "incolla un piano scritto" (A4)
-  // il filtro per materia (A2): solo quella materia nel calendario; ricordato sul dispositivo
+  // il filtro per materia (A2) e "solo da fare": ricordati sul dispositivo
   const [filtro, setFiltroStato] = useState(() => { try { return localStorage.getItem("jarvis:piano-filtro") || ""; } catch { return ""; } });
   const setFiltro = (m) => { setFiltroStato(m); try { if (m) localStorage.setItem("jarvis:piano-filtro", m); else localStorage.removeItem("jarvis:piano-filtro"); } catch {} };
+  const [soloDaFare, setSoloDaFareStato] = useState(() => { try { return localStorage.getItem("jarvis:piano-solo-da-fare") === "1"; } catch { return false; } });
+  const setSoloDaFare = (on) => { setSoloDaFareStato(on); try { if (on) localStorage.setItem("jarvis:piano-solo-da-fare", "1"); else localStorage.removeItem("jarvis:piano-solo-da-fare"); } catch {} };
   const ctx = useMemo(() => ({ oggi, da: plan?.da, fine: pianoSalvato?.fine, esami, liberi: plan?.liberi || [] }), [oggi, plan, pianoSalvato, esami]);
   // la bozza (modifiche non salvate, ripresa, Salva, Annulla il salvataggio): lib/useBozzaPiano.js
   const { ops, setOps, planVisto, erroreBozza, setErroreBozza, salvando, ripresa, setRipresa, ultimo, setUltimo, aggiungi, aggiungiTutte, salvaBozza, annullaSalvataggio, primaLaBozza } = useBozzaPiano({ plan, ctx, oggi, university, persist, annuncia: setAnnuncio });
   const piano = useMemo(() => (planVisto && ops.length ? calcola(planVisto) : pianoSalvato), [planVisto, ops, pianoSalvato]); // eslint-disable-line react-hooks/exhaustive-deps
   const modificabile = Boolean(piano?.aMano);
   const filtroValido = filtro && plan?.materie?.some((m) => m.nome === filtro) ? filtro : "";
-  const pianoMostrato = useMemo(() => (piano && filtroValido ? { ...piano, giorni: Object.fromEntries(Object.entries(piano.giorni).map(([k, vs]) => [k, vs.filter((v) => v.tipo === "lezione" || v.materia === filtroValido)])) } : piano), [piano, filtroValido]);
+  const pianoMostrato = useMemo(() => {
+    if (!piano || (!filtroValido && !soloDaFare)) return piano;
+    return {
+      ...piano,
+      giorni: Object.fromEntries(
+        Object.entries(piano.giorni).map(([k, vs]) => [
+          k,
+          vs.filter((v) => v.tipo === "lezione" || ((!filtroValido || v.materia === filtroValido) && (!soloDaFare || v.stato !== "fatto"))),
+        ]),
+      ),
+    };
+  }, [piano, filtroValido, soloDaFare]);
 
   // l'operazione che farebbe un rilascio: una voce su un giorno (sposta) o nel cestino (togli), un giorno su un altro (scambia)
   const opPer = (dato, z) => {
@@ -152,7 +168,10 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
     persist({ ...university, studyPlan: { ...base, fatti: fattiDopoToggle(base.fatti, k, v) } }, (u) => { if (!u.studyPlan) throw new Error("piano sparito"); return { ...u, studyPlan: { ...u.studyPlan, fatti: fattiDopoToggle(u.studyPlan.fatti, k, v) } }; });
   }
 
+  const dueTocchi = useDueTocchi();   // "Elimina il piano" e "Torna al calcolo automatico" cancellano le voci scritte: due tocchi
+  const [mancante, setMancante] = useState("");
   function startEdit() {
+    setMancante("");
     setDraft(saved ? { ...EMPTY, ...saved, materie: saved.materie.map((m) => ({ ...m })) } : { ...EMPTY, da: oggi, a: lastExam || "", materie: subjects.slice(0, 3).map((nome) => ({ id: crypto.randomUUID(), nome, unita: 10, etichetta: "Lezione", giorni: [0, 1, 2, 3, 4], nota: "" })) });
     setEditing(true);
   }
@@ -166,11 +185,18 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
     // giorni liberi, voci scritte a mano, orari e tracce restano quelli veri, anche se cambiati intanto da un altro dispositivo
     const impostazioni = { da: draft.da, a: draft.a, giorniRipasso: Math.max(0, Math.floor(Number(draft.giorniRipasso) || 0)), materie };
     const valido = Boolean(draft.da && draft.a && materie.length);
-    const conImpostazioni = (p) => (valido ? { fatti: null, manuali: null, liberi: [], ...(p || {}), ...impostazioni } : null);
+    // senza date o materie "Genera il piano" cancellava in silenzio quello salvato (spunte e voci scritte comprese)
+    if (!valido) { setMancante("Mancano le date o una materia: il piano salvato non è cambiato."); return; }
+    const conImpostazioni = (p) => ({ fatti: null, manuali: null, liberi: [], ...(p || {}), ...impostazioni });
     persist({ ...university, studyPlan: conImpostazioni(saved) }, (u) => ({ ...u, studyPlan: conImpostazioni(u.studyPlan) }));
     setEditing(false);
   }
-  function remove() { persist({ ...university, studyPlan: null }); setEditing(false); }
+  function remove() { if (!dueTocchi.chiedi("elimina")) return; persist({ ...university, studyPlan: null }); setEditing(false); }
+  function tornaAlCalcolo() {
+    if (!dueTocchi.chiedi("calcolo")) return;
+    persist({ ...university, studyPlan: { ...saved, manuali: null } }, (u) => ({ ...u, studyPlan: u.studyPlan ? { ...u.studyPlan, manuali: null } : u.studyPlan }));
+    setEditing(false);
+  }
 
   async function oggiNeiTask() {
     const frasi = frasiPerTask(piano, oggi, oggi);
@@ -265,11 +291,12 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
           <div className="ps-row">
             <button type="button" className="uni-add-btn" onClick={() => setDraft({ ...draft, materie: [...draft.materie, { id: crypto.randomUUID(), nome: "", unita: 10, etichetta: "Lezione", giorni: [0, 1, 2, 3, 4], nota: "" }] })}>+ materia</button>
             <span style={{ flex: 1 }} />
-            {saved?.manuali && <button type="button" className="ps-ghost" onClick={() => { persist({ ...university, studyPlan: { ...saved, manuali: null } }); setEditing(false); }}>Torna al calcolo automatico</button>}
-            {saved && <button type="button" className="ps-ghost" onClick={remove}>Elimina il piano</button>}
+            {saved?.manuali && <button type="button" className="ps-ghost" onClick={tornaAlCalcolo}>{dueTocchi.armato === "calcolo" ? "Sicuro? Perdi le voci scritte" : "Torna al calcolo automatico"}</button>}
+            {saved && <button type="button" className="ps-ghost" onClick={remove}>{dueTocchi.armato === "elimina" ? "Sicuro? Elimina tutto" : "Elimina il piano"}</button>}
             <button type="button" className="ps-ghost" onClick={() => setEditing(false)}>Annulla</button>
             <button type="button" className="uni-add-btn" onClick={save}>Genera il piano</button>
           </div>
+          {mancante && <p className="dz-bozza-errore" role="alert">{mancante}</p>}
         </div>
       )}
 
@@ -296,8 +323,13 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
           )}
           {/* sul telefono (7 dic 2026) prima oggi e la settimana, le barre delle materie dopo */}
           {!tel && <Avanzamento piano={piano} esami={esami} oggi={oggi} colorOf={colorOf} filtro={filtroValido} onFiltro={setFiltro} ritardi={Object.fromEntries(piano.indietro.map((x) => [x.materia, x.unita]))} />}
-          {filtroValido && <p className="ps-filtro" role="status">Solo <b>{filtroValido}</b> nel calendario · <button type="button" className="ps-ghost" onClick={() => setFiltro("")}>mostra tutte</button></p>}
-          {tel ? <CalendarioSettimana piano={pianoMostrato} onNuova={modificabile ? setNuovaIn : null} oggi={oggi} colorOf={colorOf} toggleVoce={toggleVoce} toggleLibero={toggleLibero} dove={dove} t={t} onApri={(k, v) => setAperta({ k, v })} modificabile={modificabile} tracce={planVisto?.tracce} onTastiera={spostaDaTastiera} /> : (
+          <div className="ps-filtri">
+            <button type="button" className={`ps-filtro-btn${soloDaFare ? " on" : ""}`} aria-pressed={soloDaFare} onClick={() => setSoloDaFare(!soloDaFare)}>
+              Solo da fare
+            </button>
+            {filtroValido && <span className="ps-filtro" role="status">Solo <b>{filtroValido}</b> · <button type="button" className="ps-ghost" onClick={() => setFiltro("")}>mostra tutte</button></span>}
+          </div>
+          {tel ? <CalendarioSettimana piano={pianoMostrato} onNuova={modificabile ? setNuovaIn : null} onSpostaGiorno={modificabile ? setSpostaDa : null} oggi={oggi} colorOf={colorOf} toggleVoce={toggleVoce} toggleLibero={toggleLibero} dove={dove} t={t} onApri={(k, v) => setAperta({ k, v })} modificabile={modificabile} tracce={planVisto?.tracce} onTastiera={spostaDaTastiera} /> : (
           <div className="ps-cal" role="table" aria-label="Calendario di studio">
             <div className="ps-head" role="row">{DAY_NAMES.map((n) => <span key={n} role="columnheader">{n}</span>)}</div>
             {settimane.map((sett, i) => {
@@ -326,7 +358,14 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
                   <div role="cell" key={j} className={`ps-day${k === oggi ? " today" : ""}${k && k < oggi ? " past" : ""}${!k ? " empty" : ""}${k && piano.liberi.includes(k) ? " libero" : ""}${k && !(pianoMostrato.esami[k] || []).length && !pianoMostrato.giorni[k].some((v) => v.tipo !== "lezione") ? " vuoto" : ""}`}>
                     {k && <button type="button" className="ps-date" aria-pressed={piano.liberi.includes(k)} title={piano.liberi.includes(k) ? "Giorno libero: tocca per rimetterlo normale" : modificabile && k >= oggi ? "Tocca per rendere libero questo giorno; trascinalo su un altro giorno per scambiarli" : "Tocca per rendere libero questo giorno"} {...(modificabile && k >= oggi ? t.sorgente({ tipo: "giorno", k }) : {})} onClick={() => toggleLibero(k)}>{wd(k) === 0 || k === plan.da || k.endsWith("-01") ? shortDate(k) : Number(k.slice(8))}<i className="ps-dn">{DAY_NAMES[wd(k)]}</i></button>}
                     {k && piano.liberi.includes(k) && <span className="ps-libero-tag">libero</span>}
-                    {k && modificabile && k >= oggi && !piano.liberi.includes(k) && <button type="button" className="ps-nuova" aria-label={`Nuova voce il ${shortDate(k)}`} title="Nuova voce" onClick={() => setNuovaIn(k)}>+</button>}
+                    {k && modificabile && k >= oggi && !piano.liberi.includes(k) && (
+                      <span className="ps-day-azioni">
+                        {(piano.giorni[k] || []).some((v) => v.tipo === "manuale" && v.stato === "da fare") && (
+                          <button type="button" className="ps-nuova ps-sposta-g" aria-label={`Sposta tutto il ${shortDate(k)}`} title="Sposta tutto il giorno" onClick={() => setSpostaDa(k)}>→</button>
+                        )}
+                        <button type="button" className="ps-nuova" aria-label={`Nuova voce il ${shortDate(k)}`} title="Nuova voce" onClick={() => setNuovaIn(k)}>+</button>
+                      </span>
+                    )}
                     {k && (pianoMostrato.esami[k] || []).map((m) => <span key={m} className="ps-esame" style={{ "--bar-color": `var(${colorOf(m)})` }}>Esame {m}</span>)}
                     {k && (() => {
                       const voci = pianoMostrato.giorni[k].filter((v) => v.tipo !== "lezione");
@@ -391,6 +430,7 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
               )}
             </div>, document.body)}
           {nuovaIn && <NuovaVoce giorno={nuovaIn} materie={plan.materie.map((m) => m.nome)} aggiungi={aggiungi} onChiudi={() => setNuovaIn(null)} />}
+          {spostaDa && <SpostaGiorno giorno={spostaDa} voci={(piano.giorni[spostaDa] || []).filter((v) => v.tipo === "manuale" && v.stato === "da fare")} ctx={ctx} aggiungi={aggiungi} onChiudi={() => setSpostaDa(null)} />}
           {incolla && <IncollaPiano plan={plan} ops={ops} ctx={ctx} aggiungiTutte={aggiungiTutte} onChiudi={() => setIncolla(false)} />}
           {aperta && <SchedaVoce key={`${aperta.k}|${aperta.v.materia}|${aperta.v.testo}`} voce={aperta.v} giorno={aperta.k} ctx={ctx} aggiungi={aggiungi} onChiudi={() => setAperta(null)} />}
           {/* la legenda: una riga, il resto si apre a tocco (prima era un paragrafo di quattro righe sempre aperto) */}
