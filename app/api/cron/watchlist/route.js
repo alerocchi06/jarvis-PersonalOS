@@ -31,30 +31,38 @@ export async function GET(request) {
     const favoriteTeam = await readProfile({ light: true }).then((p) => p.favoriteTeam || null).catch(() => null);
 
     const nextState = { ...state };
+    const pronti = [];
     let changed = false;
     for (const item of items) {
       try {
         const known = normalizeWatchState(state[item]);
         const result = await checkWatchlistItem(item, known, { favoriteTeam });
         if (!result) continue;
-        const alerts = [...known.alerts];
         if (result.alert) {
-          // La fonte in fondo al corpo della notifica, non nell'url (quello
-          // porta dentro l'app, a Impostazioni) — un dettaglio che l'utente
-          // deve poter controllare da solo, non un secondo salto separato.
-          const body = result.sourceUrl ? `${result.alert}\n\nFonte: ${result.sourceUrl}` : result.alert;
-          await sendPush({ title: `🎟️ ${item}`, body, url: `${process.env.NEXT_PUBLIC_APP_URL}/?screen=settings`, tag: "watchlist" });
-          // Ricordato SOLO a notifica partita: se l'invio fallisce, il
-          // prossimo giro ci riprova invece di crederlo già mandato.
-          alerts.push({ text: result.alert, key: result.alertKey || "", at: new Date().toISOString(), sourceUrl: result.sourceUrl || null });
+          pronti.push({ item, known, result });
+        } else {
+          nextState[item] = { summary: result.summary, alerts: known.alerts.slice(-10) };
+          changed = true;
         }
-        // Gli ultimi dieci bastano a riconoscere una ripetizione; oltre è
-        // solo peso nel profilo.
-        nextState[item] = { summary: result.summary, alerts: alerts.slice(-10) };
-        changed = true;
       } catch (error) {
         console.error(`controllo "${item}" fallito, riprovo al prossimo giro:`, error);
       }
+    }
+    if (pronti.length > 0) {
+      const singolo = pronti.length === 1;
+      const title = singolo ? `🎟️ ${pronti[0].item}` : `🎟️ ${pronti.length} novità dalla lista d'attesa`;
+      const body = singolo
+        ? (pronti[0].result.sourceUrl ? `${pronti[0].result.alert}\n\nFonte: ${pronti[0].result.sourceUrl}` : pronti[0].result.alert)
+        : pronti.map(({ item, result }) =>
+            `• *${item}* — ${result.alert}${result.sourceUrl ? `\n  🔗 ${result.sourceUrl}` : ""}`
+          ).join("\n\n");
+      await sendPush({ title, body, url: `${process.env.NEXT_PUBLIC_APP_URL}/?screen=settings`, tag: "watchlist" });
+      const nowIso = new Date().toISOString();
+      for (const { item, known, result } of pronti) {
+        const alerts = [...known.alerts, { text: result.alert, key: result.alertKey || "", at: nowIso, sourceUrl: result.sourceUrl || null }];
+        nextState[item] = { summary: result.summary, alerts: alerts.slice(-10) };
+      }
+      changed = true;
     }
     if (changed) await writeTicketWatchlistState(nextState);
     return NextResponse.json({ ok: true, checked: items.length });

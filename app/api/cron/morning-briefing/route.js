@@ -72,21 +72,27 @@ export async function GET(request) {
 
   const lines = [`☀️ Buongiorno, ${profile.name || ""}. Ecco la giornata:`];
 
-  lines.push("");
-  if (todayEvents.length === 0) {
-    lines.push("📅 Nessun impegno in calendario oggi.");
+  const giornoVuoto = todayEvents.length === 0 && todayTasks.length === 0 && overdueTasks.length === 0;
+  if (giornoVuoto) {
+    lines.push("");
+    lines.push("📅 Nessun impegno e nessun task segnato per oggi.");
   } else {
-    lines.push("📅 In calendario:");
-    for (const e of todayEvents) {
-      const time = e.allDay
-        ? "tutto il giorno"
-        : new Date(e.start).toLocaleTimeString("it-IT", {
-            timeZone: process.env.USER_TIMEZONE || "Europe/Rome",
-            hour: "2-digit",
-            minute: "2-digit",
-          });
-      const ticketMark = e.documents?.length ? " 🎫" : "";
-      lines.push(`  ${time} — ${e.title}${ticketMark}`);
+    lines.push("");
+    if (todayEvents.length === 0) {
+      lines.push("📅 Nessun impegno in calendario oggi.");
+    } else {
+      lines.push("📅 In calendario:");
+      for (const e of todayEvents) {
+        const time = e.allDay
+          ? "tutto il giorno"
+          : new Date(e.start).toLocaleTimeString("it-IT", {
+              timeZone: process.env.USER_TIMEZONE || "Europe/Rome",
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+        const ticketMark = e.documents?.length ? " 🎫" : "";
+        lines.push(`  ${time} — ${e.title}${ticketMark}`);
+      }
     }
   }
 
@@ -109,18 +115,29 @@ export async function GET(request) {
     }
   }
 
-  if (overdueTasks.length > 0) {
+  if (!giornoVuoto) {
+    if (overdueTasks.length > 0) {
+      lines.push("");
+      lines.push("⚠️ In ritardo:");
+      for (const t of overdueTasks.slice(0, 8)) lines.push(`  • ${t.title}`);
+    }
+
     lines.push("");
-    lines.push("⚠️ In ritardo:");
-    for (const t of overdueTasks.slice(0, 8)) lines.push(`  • ${t.title}`);
+    if (todayTasks.length === 0) {
+      lines.push("✅ Nessun task per oggi.");
+    } else {
+      lines.push("✅ Da fare oggi:");
+      for (const t of todayTasks.slice(0, 8)) lines.push(`  • ${t.title}`);
+    }
   }
 
-  lines.push("");
-  if (todayTasks.length === 0) {
-    lines.push("✅ Nessun task per oggi.");
-  } else {
-    lines.push("✅ Da fare oggi:");
-    for (const t of todayTasks.slice(0, 8)) lines.push(`  • ${t.title}`);
+  // Esami tra 7 giorni o domani: accorpati direttamente dentro il buongiorno
+  // invece di mandare 1–3 notifiche separate nello stesso istante.
+  const esami = esamiDaAvvisare(profile.university?.exams || [], today);
+  if (esami.length > 0) {
+    lines.push("");
+    lines.push("🎓 Esami in arrivo:");
+    for (const e of esami) lines.push(`  • ${e.titolo} — ${e.testo}`);
   }
 
   if (weekGoalTasks.length > 0) {
@@ -169,13 +186,12 @@ export async function GET(request) {
   const briefingUrl = `${appUrl}/?screen=home`;
 
   const documentsToSend = todayEvents.reduce((n, e) => n + (e.documents || []).length, 0);
-  // gli esami fra 7 giorni e quelli di domani (4 dic 2026): un avviso a parte, oltre al riepilogo
-  const esami = esamiDaAvvisare(profile.university?.exams || [], today);
   if (prova) {
     return NextResponse.json({ ok: true, prova: true, inviato: false, testo: lines.join("\n"), events: todayEvents.length, tasks: todayTasks.length, overdue: overdueTasks.length, allegati: documentsToSend, esami: esami.map((e) => e.titolo) });
   }
+  // Gli esami restano visibili nella scheda Notifiche → Esami, ma senza un secondo push/WhatsApp (sono già nel buongiorno sopra).
   for (const e of esami) {
-    await notifica({ tipo: "esame", titolo: e.titolo, testo: e.testo, breve: e.titolo }).catch(() => {});
+    await notifica({ tipo: "esame", titolo: e.titolo, testo: e.testo, breve: e.titolo, push: false }).catch(() => {});
   }
 
   // I biglietti degli eventi di oggi (🎫 nel testo) sono già visibili

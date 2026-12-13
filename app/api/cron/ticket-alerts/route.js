@@ -209,22 +209,31 @@ async function importNewTickets(config, mail = gmail, mailArgs = { refreshToken:
 async function deliverDueTickets() {
   const today = getTodayKey();
   const pending = await readPendingTicketDeliveries(today);
-  for (const delivery of pending) {
-    const caption = `🎫 Per oggi: ${delivery.eventName}`;
-    try {
-      // Questi biglietti sono legati a un evento di un calendario ESTERNO
-      // (iCal), dove Jarvis non ha nessun posto dove allegare il file (vedi
-      // il commento su ticket_deliveries in lib/store.js) — una notifica
-      // push non può portare un allegato come faceva sendDocument su
-      // Telegram, quindi qui si può solo avvisare che il file esiste.
-      const body = delivery.document
-        ? `Il biglietto è arrivato via email ma non ho un evento mio a cui allegarlo (è su un calendario esterno) — controllalo nella posta.\n\n${delivery.emailSnippet || ""}`.trim()
-        : (delivery.emailSnippet || "").trim();
-      await sendPush({ title: caption, body, url: `${process.env.NEXT_PUBLIC_APP_URL}/?screen=home`, tag: "ticket" });
-      await markTicketDelivered(delivery.id, new Date().toISOString());
-    } catch (error) {
-      console.error("avvisi biglietti: consegna del giorno fallita, ritento al prossimo giro:", error);
+  if (pending.length === 0) return;
+
+  // Accorpa in un solo avviso tutti i biglietti di oggi su calendari esterni (mai N messaggi a raffica).
+  const title = pending.length === 1
+    ? `🎫 Per oggi: ${pending[0].eventName}`
+    : `🎫 ${pending.length} biglietti per oggi`;
+  const body = pending.length === 1
+    ? (pending[0].document
+        ? `Il biglietto è nella tua posta (evento su calendario esterno).\n\n${pending[0].emailSnippet || ""}`.trim()
+        : (pending[0].emailSnippet || "Controlla il biglietto nella posta.").trim())
+    : pending.map((d) => {
+        const nota = d.emailSnippet ? ` — ${d.emailSnippet.slice(0, 90)}` : d.document ? " — controllalo nella posta" : "";
+        return `• ${d.eventName}${nota}`;
+      }).join("\n");
+
+  try {
+    await sendPush({ title, body, url: `${process.env.NEXT_PUBLIC_APP_URL}/?screen=home`, tag: "ticket" });
+    const nowIso = new Date().toISOString();
+    for (const delivery of pending) {
+      await markTicketDelivered(delivery.id, nowIso).catch((err) =>
+        console.error("avvisi biglietti: markTicketDelivered fallito:", err)
+      );
     }
+  } catch (error) {
+    console.error("avvisi biglietti: consegna del giorno fallita, ritento al prossimo giro:", error);
   }
 }
 
@@ -241,30 +250,46 @@ async function checkWatchlist() {
   const favoriteTeam = await readProfile({ light: true }).then((p) => p.favoriteTeam || null).catch(() => null);
 
   const nextState = { ...state };
+  const pronti = [];
   let changed = false;
   for (const item of items) {
     try {
       const known = normalizeWatchState(state[item]);
       const result = await checkWatchlistItem(item, known, { favoriteTeam });
       if (!result) continue;
-      const alerts = [...known.alerts];
       if (result.alert) {
-        // La fonte in fondo al corpo della notifica, non nell'url (quello
-        // porta dentro l'app, a Impostazioni) — un dettaglio che l'utente
-        // deve poter controllare da solo, non un secondo salto separato.
-        const body = result.sourceUrl ? `${result.alert}\n\nFonte: ${result.sourceUrl}` : result.alert;
-        // salvato anche nella pagina Notifiche (4 dic 2026), col testo intero e la fonte; sul telefono la riga breve
-        await notifica({ tipo: "biglietto", titolo: `🎟️ ${item}`, testo: body, breve: `${item}: ${result.alert}` });
-        // Ricordato SOLO a notifica partita: se l'invio fallisce, il
-        // prossimo giro ci riprova invece di crederlo già mandato.
-        alerts.push({ text: result.alert, key: result.alertKey || "", at: new Date().toISOString(), sourceUrl: result.sourceUrl || null });
+        pronti.push({ item, known, result });
+      } else {
+        nextState[item] = { summary: result.summary, alerts: known.alerts.slice(-10) };
+        changed = true;
       }
-      // Gli ultimi dieci bastano a riconoscere una ripetizione; oltre è
-      // solo peso nel profilo.
-      nextState[item] = { summary: result.summary, alerts: alerts.slice(-10) };
-      changed = true;
     } catch (error) {
       console.error(`controllo biglietti "${item}" fallito, riprovo al prossimo giro:`, error);
+    }
+  }
+
+  // Accorpa tutti gli avvisi della lista d'attesa in UN solo messaggio (Push + WhatsApp + Notifiche).
+  if (pronti.length > 0) {
+    try {
+      const singolo = pronti.length === 1;
+      const titolo = singolo ? pronti[0].item : `${pronti.length} novità dalla lista d'attesa`;
+      const testo = singolo
+        ? (pronti[0].result.sourceUrl ? `${pronti[0].result.alert}\n\nFonte: ${pronti[0].result.sourceUrl}` : pronti[0].result.alert)
+        : pronti.map(({ item, result }) =>
+            `• *${item}* — ${result.alert}${result.sourceUrl ? `\n  🔗 ${result.sourceUrl}` : ""}`
+          ).join("\n\n");
+      const breve = singolo
+        ? `${pronti[0].item}: ${pronti[0].result.alert}`
+        : `${pronti.length} novità: ${pronti.slice(0, 3).map((x) => x.item).join(", ")}`;
+      await notifica({ tipo: "biglietto", titolo, testo, breve });
+      const nowIso = new Date().toISOString();
+      for (const { item, known, result } of pronti) {
+        const alerts = [...known.alerts, { text: result.alert, key: result.alertKey || "", at: nowIso, sourceUrl: result.sourceUrl || null }];
+        nextState[item] = { summary: result.summary, alerts: alerts.slice(-10) };
+      }
+      changed = true;
+    } catch (error) {
+      console.error("controllo biglietti: invio notifica accorpata fallito, riprovo al prossimo giro:", error);
     }
   }
   if (changed) await writeTicketWatchlistState(nextState);
