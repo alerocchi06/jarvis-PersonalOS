@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { readTasks } from "@/lib/store";
-import { MODELLO_SONNET, senzaPensiero } from "@/lib/modelliClaude";
+import { chiediGratis } from "@/lib/iaGratis";
+import { looksSensitive } from "@/lib/finanza";
+import { MODELLO_HAIKU, senzaPensiero } from "@/lib/modelliClaude";
 
-const DEFAULT_MODEL = MODELLO_SONNET;
+const DEFAULT_MODEL = MODELLO_HAIKU;
+const CRM_SYSTEM =
+  "Ricevi una domanda in italiano e un elenco di elementi di un CRM personale. Rispondi SOLO con un oggetto JSON {\"ids\": [...]} con gli identificativi degli elementi pertinenti alla domanda, in ordine di rilevanza. Se nessuno è pertinente, {\"ids\": []}.";
 
 function extractJson(raw) {
   const start = raw.indexOf("{");
@@ -45,8 +49,24 @@ export async function POST(request) {
     tag: t.tags,
   }));
 
+  if (compact.length === 0) {
+    return NextResponse.json({ ids: [] });
+  }
+
+  const userPrompt = `Domanda: ${query}\n\nElementi:\n${JSON.stringify(compact)}`;
+  const validIds = new Set(compact.map((c) => c.id));
+  const sensibile = looksSensitive(query) || compact.some((c) => looksSensitive(c.titolo));
+
+  // Se né la domanda né i titoli toccano soldi o salute, prova prima la catena gratuita (Groq / Nemotron 3 / Gemini).
+  if (!sensibile) {
+    const gratis = await chiediGratis({ compito: "crm-cerca", system: CRM_SYSTEM, user: userPrompt, maxTokens: 500, timeoutMs: 12000 });
+    const parsedG = gratis ? extractJson(gratis) : null;
+    const idsG = Array.isArray(parsedG?.ids) ? parsedG.ids.filter((id) => validIds.has(id)) : null;
+    if (idsG) return NextResponse.json({ ids: idsG });
+  }
+
   const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey || compact.length === 0) {
+  if (!apiKey) {
     return NextResponse.json({ ids: textSearch(openTasks, query) });
   }
 
@@ -58,10 +78,9 @@ export async function POST(request) {
       model,
       max_tokens: 500,
       ...senzaPensiero(model),
-      system:
-        "Ricevi una domanda in italiano e un elenco di elementi di un CRM personale. Rispondi SOLO con un oggetto JSON {\"ids\": [...]} con gli identificativi degli elementi pertinenti alla domanda, in ordine di rilevanza. Se nessuno è pertinente, {\"ids\": []}.",
+      system: CRM_SYSTEM,
       messages: [
-        { role: "user", content: `Domanda: ${query}\n\nElementi:\n${JSON.stringify(compact)}` },
+        { role: "user", content: userPrompt },
       ],
     });
 
@@ -71,7 +90,6 @@ export async function POST(request) {
       .join("");
 
     const parsed = extractJson(text);
-    const validIds = new Set(compact.map((c) => c.id));
     const ids = Array.isArray(parsed?.ids) ? parsed.ids.filter((id) => validIds.has(id)) : null;
 
     if (!ids) return NextResponse.json({ ids: textSearch(openTasks, query) });
