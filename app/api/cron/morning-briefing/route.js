@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cronAutorizzato } from "@/lib/cronAuth";
-import { readProfile, readTasksForList, readAppointments, readExpensesSince, readExpensesForSubscriptions } from "@/lib/store";
+import { readProfile, readTasksForList, readAppointmentsLight, readExpensesSince, readExpensesForSubscriptions } from "@/lib/store";
 import { getCalendarEvents } from "@/lib/calendar";
 import { sendPush } from "@/lib/push";
 import { getTodayKey, getDateKey } from "@/lib/date";
@@ -49,7 +49,7 @@ export async function GET(request) {
   const [profile, tasks, ownRaw, icalResult, subExpenses] = await Promise.all([
     readProfile(),
     readTasksForList(),
-    readAppointments(),
+    readAppointmentsLight(),
     getCalendarEvents().catch((error) => {
       console.error("riepilogo mattutino: calendario esterno non raggiungibile, continuo senza:", error);
       return { events: [] };
@@ -63,7 +63,7 @@ export async function GET(request) {
     return NextResponse.json({ ok: true, skipped: "riepilogo mattutino disattivato" });
   }
 
-  const ownEvents = ownRaw.map((a) => ({ title: a.title, start: a.start, calendar: `${APP.nome}`, documents: a.documents || [] }));
+  const ownEvents = ownRaw.map((a) => ({ title: a.title, start: a.start, calendar: `${APP.nome}`, documentsCount: a.documentsCount || 0 }));
   const todayEvents = [...icalResult.events, ...ownEvents]
     .filter((e) => getDateKey(new Date(e.start)) === today)
     .sort((a, b) => a.start.localeCompare(b.start));
@@ -93,7 +93,7 @@ export async function GET(request) {
               hour: "2-digit",
               minute: "2-digit",
             });
-        const ticketMark = e.documents?.length ? " 🎫" : "";
+        const ticketMark = (e.documentsCount || e.documents?.length) ? " 🎫" : "";
         lines.push(`• ${time} — ${e.title}${ticketMark}`);
       }
     }
@@ -202,7 +202,7 @@ export async function GET(request) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL;
   const briefingUrl = `${appUrl}/?screen=home`;
 
-  const documentsToSend = todayEvents.reduce((n, e) => n + (e.documents || []).length, 0);
+  const documentsToSend = todayEvents.reduce((n, e) => n + (e.documentsCount || (e.documents || []).length), 0);
   if (prova) {
     return NextResponse.json({ ok: true, prova: true, inviato: false, testo: lines.join("\n"), events: todayEvents.length, tasks: todayTasks.length, overdue: overdueTasks.length, allegati: documentsToSend, esami: esami.map((e) => e.titolo) });
   }

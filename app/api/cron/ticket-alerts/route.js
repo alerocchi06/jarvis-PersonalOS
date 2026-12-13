@@ -3,7 +3,7 @@ import { cronAutorizzato } from "@/lib/cronAuth";
 import {
   readTicketAlertsConfig,
   recordTicketAlertsCheck,
-  readAppointments,
+  readAppointmentsLight,
   addAppointment,
   addAppointmentDocument,
   createTicketDelivery,
@@ -84,7 +84,7 @@ async function importNewTickets(config, mail = gmail, mailArgs = { refreshToken:
   const daControllare = [];   // le mail che nessuna AI è riuscita a leggere: una notifica sola alla fine
 
   const [ownAppointments, icalResult] = await Promise.all([
-    readAppointments(),
+    readAppointmentsLight(),
     getCalendarEvents().catch(() => ({ events: [] })),
   ]);
   const externalEvents = icalResult.events || [];
