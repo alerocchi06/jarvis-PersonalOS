@@ -18,7 +18,7 @@ All notable milestones of **Jarvis — Personal OS**.
 ### Improved
 - Expanded Gmail flight sender detection across major European airlines (`lib/gmail.js`).
 - Added lightweight single-column `readTrips()` / `updateTrips()` store helpers (`lib/storeParts/mirate.js`) so the 15-min flight cron uses minimal DB egress.
-- **907 unit tests passing** across pure flight rules, DST timezones, privacy shield, Mac/cloud lifecycle flows, screen-assistant routing, crunch weeks, AI policy, Safe MCP, Second Brain, automations, and WhatsApp.
+- **910 unit tests passing** across pure flight rules, DST timezones, privacy shield, Mac/cloud lifecycle flows, flight agent routing, DST-safe habit streaks, screen-assistant routing, crunch weeks, AI policy, Safe MCP, Second Brain, automations, and WhatsApp.
 
 ## [1.0.0] — 2026-12-12
 

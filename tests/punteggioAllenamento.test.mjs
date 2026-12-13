@@ -52,4 +52,8 @@ test("i livelli di esperienza: 60 XP al livello 2, 180 al 3, 360 al 4", () => {
   assert.equal(livelloXp(360).livello, 4);
   const l = livelloXp(120);
   assert.deepEqual([l.livello, l.daXp, l.aXp, l.perc], [2, 60, 180, 50]);
+  // Casi strani: Infinity, NaN, negativo non devono mai bloccare il ciclo
+  assert.equal(livelloXp(Infinity).livello, 1);
+  assert.equal(livelloXp(NaN).livello, 1);
+  assert.equal(livelloXp(-50).livello, 1);
 });

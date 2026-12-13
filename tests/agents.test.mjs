@@ -21,6 +21,9 @@ test("ogni dominio va al suo agente", () => {
   assert.equal(routeQuestion("Cosa dice la mia memoria su domani?"), "persone");
   assert.equal(routeQuestion("Quando è il prossimo esame di analisi?"), "universita");
   assert.equal(routeQuestion("Che libro sto leggendo?"), "interessi");
+  assert.equal(routeQuestion("Quando apre il check-in del mio volo?"), "interessi");
+  assert.equal(routeQuestion("Da che terminal parto domani?"), "interessi");
+  assert.equal(routeQuestion("Qual è il PNR dei miei voli?"), "interessi");
   assert.equal(routeQuestion("Quando gioca la Inter?"), "sport");
   assert.equal(routeQuestion("Quando c'è la prossima gara di Formula 1?"), "sport");
   assert.equal(routeQuestion("Quando aprono i biglietti di Inter-Roma?"), "ricerca");
