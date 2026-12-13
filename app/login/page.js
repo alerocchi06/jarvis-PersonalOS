@@ -29,6 +29,7 @@ export default function LoginPage() {
       if (!res.ok) throw new Error(data.error || "Non sono riuscito a mandare il codice.");
       setForgotStep("sent");
     } catch (err) {
+      setError(err.message);
       setForgotError(err.message);
       setForgotStep(null);
     }

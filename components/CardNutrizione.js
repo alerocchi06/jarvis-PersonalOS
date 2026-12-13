@@ -99,11 +99,16 @@ export default function CardNutrizione({ active }) {
   const apertoRef = useRef(null);
   apertoRef.current = editingId;
   const fileInputRef = useRef(null);
+  const mountedRef = useRef(true);
+  const camTokenRef = useRef(0);
 
   useAutoRefresh(load, 90000, active);
   useEffect(() => {
+    mountedRef.current = true;
     setCanDetectBarcode(typeof window !== "undefined" && "BarcodeDetector" in window);
     return () => {
+      mountedRef.current = false;
+      camTokenRef.current += 1;
       clearTimeout(debounceRef.current);
       if (scanLoopRef.current) cancelAnimationFrame(scanLoopRef.current);
       streamRef.current?.getTracks?.().forEach((t) => t.stop());
@@ -257,9 +262,15 @@ export default function CardNutrizione({ active }) {
       setBarcodeError("Scanner fotocamera non disponibile qui: scrivi il codice qui sopra.");
       return;
     }
+    stopBarcodeCam();
+    const token = ++camTokenRef.current;
     setBarcodeError(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      if (!mountedRef.current || camTokenRef.current !== token) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
       setCamActive(true);
       const detector = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] });

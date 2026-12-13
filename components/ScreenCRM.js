@@ -286,6 +286,7 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
 
   function reorderInto(fasciaId, draggedId, beforeTaskId) {
     if (!draggedId) return;
+    let toPersist = null;
     setTasks((prev) => {
       const dragged = prev.find((t) => t.id === draggedId);
       if (!dragged) return prev;
@@ -301,13 +302,29 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
       }
       columnItems.splice(insertAt, 0, { ...dragged, fascia: fasciaId });
       const repositioned = columnItems.map((t, i) => ({ ...t, position: i }));
-
-      persistReorder(fasciaId, repositioned.map((t) => t.id), prev);
+      toPersist = { ids: repositioned.map((t) => t.id), snapshot: prev };
 
       const byId = new Map(repositioned.map((t) => [t.id, t]));
       return prev.map((t) => byId.get(t.id) || t);
     });
+    if (toPersist) persistReorder(fasciaId, toPersist.ids, toPersist.snapshot);
   }
+
+  // Pulizia sicura se il componente viene smontato a metà trascinamento (es. cambio orientamento/finestra)
+  useEffect(() => {
+    return () => {
+      const d = dragRef.current;
+      if (!d) return;
+      if (d.rafId) cancelAnimationFrame(d.rafId);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
+      d.ghost?.remove();
+      clearDragHighlights();
+      dragRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function clearDragHighlights() {
     document.querySelectorAll(".kanban-cards.drag-over").forEach((el) => el.classList.remove("drag-over"));
@@ -512,8 +529,8 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
-      });
-      if (res.ok) {
+      }).catch(() => null);
+      if (res?.ok) {
         const updated = await res.json();
         setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
         notifyCapture();

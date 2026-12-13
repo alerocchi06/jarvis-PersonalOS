@@ -106,6 +106,7 @@ export default function CaptureBar() {
   const handleSendRef = useRef(() => {});
   handleSendRef.current = handleSend; // handleSend è una function declaration, sollevata: si può assegnare qui
   const resetTimerRef = useRef(null);
+  const askAbortRef = useRef(null);
 
   // Modalità mani libere ("Ehi Jarvis") — preferenza di questo telefono
   // (vedi ScreenSettings.js), non del profilo. statusRef e speakingRef
@@ -181,6 +182,9 @@ export default function CaptureBar() {
     return () => {
       window.removeEventListener("jarvis:focus-capture", onFocusCapture);
       clearTimeout(pulseTimerRef.current);
+      clearTimeout(resetTimerRef.current);
+      clearTimeout(undoTimerRef.current);
+      askAbortRef.current?.abort();
     };
   }, []);
 
@@ -468,7 +472,11 @@ export default function CaptureBar() {
     wakeStopRef.current();
     setText("");
     setStatus("listening");
-    recognition.start();
+    try {
+      recognition.start();
+    } catch {
+      setStatus("idle");
+    }
   }
 
   // Ferma l'ascolto senza decidere se inviare — quella scelta è già dentro
@@ -528,6 +536,9 @@ export default function CaptureBar() {
     }
 
     if (isQuestion(value)) {
+      askAbortRef.current?.abort();
+      const ac = new AbortController();
+      askAbortRef.current = ac;
       setStatus("processing");
       setAnswer(null);
       let acc = "";
@@ -536,6 +547,7 @@ export default function CaptureBar() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ question: value }),
+          signal: ac.signal,
         });
         if (!res.ok || !res.body) throw new Error("richiesta fallita");
         try { setAnswerAgent(decodeURIComponent(res.headers.get("X-Agente") || "") || null); } catch { setAnswerAgent(null); }
@@ -544,7 +556,7 @@ export default function CaptureBar() {
         const decoder = new TextDecoder();
         while (true) {
           const { done, value: chunk } = await reader.read();
-          if (done) break;
+          if (done || ac.signal.aborted) break;
           acc += decoder.decode(chunk, { stream: true });
           // La barra torna libera al primo pezzo di testo, non a risposta
           // finita: da lì in poi l'attesa si vede sullo schermo e tenere
@@ -553,6 +565,7 @@ export default function CaptureBar() {
           setStatus("idle");
           setAnswer(acc);
         }
+        if (ac.signal.aborted) return;
         acc += decoder.decode();
         const finalAnswer = acc.trim() || "Nessuna risposta.";
         setAnswer(finalAnswer);
@@ -568,11 +581,13 @@ export default function CaptureBar() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: finalAnswer }),
+          signal: ac.signal,
         })
-          .then((r) => r.json())
-          .then((d) => speakSmart(d.translated || finalAnswer, { lingua: d.translated ? "en" : "it" }))
-          .catch(() => speakSmart(finalAnswer));
-      } catch {
+          .then((r) => (r.ok ? r.json() : {}))
+          .then((d) => { if (!ac.signal.aborted) speakSmart(d.translated || finalAnswer, { lingua: d.translated ? "en" : "it" }); })
+          .catch(() => { if (!ac.signal.aborted) speakSmart(finalAnswer); });
+      } catch (err) {
+        if (ac.signal.aborted || err?.name === "AbortError") return;
         // A metà risposta il testo già arrivato resta: cancellarlo per
         // scriverci sopra un errore butterebbe via l'unica cosa utile.
         setAnswer(
@@ -640,6 +655,11 @@ export default function CaptureBar() {
         setResultLabel("📥 Salvato nel telefono — lo elaboro appena torna la rete");
         setStatus("done");
         setText("");
+        clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = setTimeout(() => {
+          setStatus("idle");
+          setResultLabel(null);
+        }, 2800);
         return;
       }
 
@@ -760,6 +780,7 @@ export default function CaptureBar() {
       speakSmart("I couldn't save that, try again.", { lingua: "en" });
     }
 
+    clearTimeout(resetTimerRef.current);
     resetTimerRef.current = setTimeout(() => {
       setStatus("idle");
       setResultLabel(null);
@@ -815,6 +836,7 @@ export default function CaptureBar() {
     setStatus(falliti.length ? "error" : "done");
     if (falliti.length) avvisaNonSalvato(falliti.length === 1 ? "una cattura" : `${falliti.length} catture`);
     if (count) notifyCapture();
+    clearTimeout(resetTimerRef.current);
     resetTimerRef.current = setTimeout(() => {
       setStatus("idle");
       setResultLabel(null);

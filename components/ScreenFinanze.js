@@ -29,8 +29,11 @@ const TYPE_DOT = { liquidita: "var(--green)", investito: "var(--accent)", debito
 // decimali si decidono sul valore finale, non su quello di passaggio,
 // altrimenti cambierebbero mentre la cifra sale.
 function fmtMoney(n, currency, target = n) {
+  const val = Number(n);
   const symbol = currency === "EUR" ? "€" : currency || "€";
-  return `${symbol} ${n.toLocaleString("it-IT", fractionDigits(target))}`;
+  if (!Number.isFinite(val)) return `${symbol} 0`;
+  const t = Number(target);
+  return `${symbol} ${val.toLocaleString("it-IT", fractionDigits(Number.isFinite(t) ? t : val))}`;
 }
 
 // Mese "2026-09" nel nome leggibile ("Settembre 2026") del pannello
@@ -228,8 +231,12 @@ export default function ScreenFinanze({ active }) {
         body: JSON.stringify({ persona, importo, tipo: debtTipo }),
       });
       if (!res.ok) throw new Error("richiesta fallita");
-      const fresh = await fetch("/api/debts", { cache: "no-store" }).then((r) => r.json());
-      setDebts(fresh);
+      const freshRes = await fetch("/api/debts", { cache: "no-store" });
+      if (freshRes.ok) {
+        const fresh = await freshRes.json().catch(() => null);
+        if (Array.isArray(fresh)) setDebts(fresh);
+      }
+      notifyCapture();
       setDebtPersona("");
       setDebtImporto("");
       setShowDebtForm(false);
@@ -263,14 +270,16 @@ export default function ScreenFinanze({ active }) {
   async function handleSaveManual() {
     setManualError(null);
     setSyncMessage(null);
-    const categories = draft
-      .filter((r) => r.name.trim())
-      .map((r) => ({ name: r.name.trim(), value: Number(r.value), type: r.type }));
-
-    if (categories.length === 0) {
+    const filled = draft.filter((r) => r.name.trim());
+    if (filled.length === 0) {
       setManualError("Aggiungi almeno una voce con un nome");
       return;
     }
+    if (filled.some((r) => String(r.value ?? "").trim() === "")) {
+      setManualError("Inserisci un importo per ogni voce");
+      return;
+    }
+    const categories = filled.map((r) => ({ name: r.name.trim(), value: Number(String(r.value).replace(",", ".")), type: r.type }));
     if (categories.some((c) => !Number.isFinite(c.value) || c.value < 0)) {
       setManualError("Ogni voce deve avere un importo valido (positivo)");
       return;
@@ -283,7 +292,7 @@ export default function ScreenFinanze({ active }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ categories }),
       });
-      const body = await res.json();
+      const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || "salvataggio fallito");
       setDraftTouched(false);
       // notifyCapture() PRIMA di load() (vedi lo stesso ordine in
