@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { queryUrgenti, soloNuove, filtraNonUrgenti, formattaMailUrgenti, SYSTEM_URGENTI, FINESTRA_MIN } from "../lib/mailUrgenti.js";
+import { eNotteSilenziosa, deveSilenziareDiNotte } from "../lib/oreSilenziose.js";
 
 test("queryUrgenti: non lette, nella finestra, senza promozioni; 'after' in secondi", () => {
   const adesso = Date.UTC(2026, 10, 13, 12, 0, 0);
@@ -59,6 +60,32 @@ test("formattaMailUrgenti: formato pulito senza duplicazioni per 1 mail e accorp
   assert.equal(multipla.breve, "2 mail urgenti: Intesa, Wizz Air");
   assert.equal(multipla.rif, "m1,m2");
   assert.equal(formattaMailUrgenti([]), null);
+});
+
+test("filtraNonUrgenti: usa anche gli header RFC (List-Unsubscribe, Auto-Submitted, Precedence: bulk) salvando vere emergenze", () => {
+  const mails = [
+    { id: "a", da: "Università <avvisi@universita.it>", oggetto: "Avviso biblioteca", anteprima: "Orari natalizi", lista: true },
+    { id: "b", da: "Prof <prof@uni.it>", oggetto: "Risposta automatica: Fuori ufficio", anteprima: "Torno lunedì", automatica: true },
+    { id: "c", da: "Circolare <info@uni.it>", oggetto: "Sondaggio studenti", anteprima: "Compila quando vuoi", massa: true },
+    { id: "d", da: "noreply@servizio.it", oggetto: "Benvenuto nel nuovo portale", anteprima: "Scopri le novità" },
+    { id: "e", da: "Wizz Air <noreply@wizzair.com>", oggetto: "Volo W4 6803 ritardo 3 ore", anteprima: "Nuovo orario", lista: true },
+    { id: "f", da: "Prof <prof@uni.it>", oggetto: "Esame di Analisi spostato a domani", anteprima: "Cambio aula", massa: true },
+  ];
+  assert.deepEqual(filtraNonUrgenti(mails).map((m) => m.id), ["e", "f"]);
+});
+
+test("oreSilenziose: silenzia gli avvisi non critici tra 23:00 e 07:00 ma lascia passare sempre mail urgenti e biglietti", () => {
+  const notte = new Date("2026-12-13T23:30:00+01:00");
+  const alba = new Date("2026-12-14T06:45:00+01:00");
+  const giorno = new Date("2026-12-14T07:05:00+01:00");
+  assert.equal(eNotteSilenziosa(notte, { timeZone: "Europe/Rome" }), true);
+  assert.equal(eNotteSilenziosa(alba, { timeZone: "Europe/Rome" }), true);
+  assert.equal(eNotteSilenziosa(giorno, { timeZone: "Europe/Rome" }), false);
+  assert.equal(deveSilenziareDiNotte("ricerca", notte, { timeZone: "Europe/Rome" }), true);
+  assert.equal(deveSilenziareDiNotte("incarico", notte, { timeZone: "Europe/Rome" }), true);
+  assert.equal(deveSilenziareDiNotte("automazione", notte, { timeZone: "Europe/Rome" }), true);
+  assert.equal(deveSilenziareDiNotte("posta_urgente", notte, { timeZone: "Europe/Rome" }), false);
+  assert.equal(deveSilenziareDiNotte("biglietto", notte, { timeZone: "Europe/Rome" }), false);
 });
 
 test("la domanda dice 'nel dubbio non è urgente' e chiede il formato del riepilogo", () => {
