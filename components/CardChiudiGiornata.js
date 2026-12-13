@@ -121,16 +121,16 @@ export default function CardChiudiGiornata({ active = true }) {
   }
 
   async function completeTask(id) {
-  // la scheda sparisce e la successiva sale sotto il dito: un secondo tocco rapido non deve spuntare anche quella
-  bloccaTocchi();
-    const previous = tasks;
+    // la scheda sparisce e la successiva sale sotto il dito: un secondo tocco rapido non deve spuntare anche quella
+    bloccaTocchi();
+    const removed = tasks.find((t) => t.id === id);
     setTasks((prev) => prev.filter((t) => t.id !== id));
     try {
       const res = await fetch(`/api/tasks/${id}/complete`, { method: "POST" });
       if (!res.ok) throw new Error("fallito");
       notifyCapture();
     } catch {
-      setTasks(previous);
+      if (removed) setTasks((prev) => (prev.some((t) => t.id === id) ? prev : [...prev, removed]));
       avvisaNonSalvato("il task");
     }
   }
@@ -170,9 +170,9 @@ export default function CardChiudiGiornata({ active = true }) {
   }
 
   async function moveTomorrow(id) {
-  // anche qui la scheda sparisce sotto il dito
-  bloccaTocchi();
-    const previous = tasks;
+    // anche qui la scheda sparisce sotto il dito
+    bloccaTocchi();
+    const removed = tasks.find((t) => t.id === id);
     setTasks((prev) => prev.filter((t) => t.id !== id));
     try {
       const res = await fetch(`/api/tasks/${id}`, {
@@ -183,7 +183,7 @@ export default function CardChiudiGiornata({ active = true }) {
       if (!res.ok) throw new Error("fallito");
       notifyCapture();
     } catch {
-      setTasks(previous);
+      if (removed) setTasks((prev) => (prev.some((t) => t.id === id) ? prev : [...prev, removed]));
       avvisaNonSalvato("il task");
     }
   }

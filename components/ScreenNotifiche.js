@@ -15,7 +15,11 @@ import { haFunzione } from "@/lib/app";
 //    task in ritardo, mail urgenti delle ultime ore. Ogni carta porta dove serve. Nessuna AI, dati che l'app legge già.
 //  - ARRIVATI: gli avvisi salvati (ricerche, incarichi, posta, biglietti) divisi per giorno, senza i riassunti vuoti; le schede
 //    in alto compaiono solo per i tipi che ci sono davvero. Aprendo la pagina gli avvisi vengono segnati come letti.
-const ora = (iso) => new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+const ora = (iso) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
+};
 
 export default function ScreenNotifiche({ active, onLette, onChangeScreen }) {
   const [dati, setDati] = useState({ notifiche: [], tabella: true, caricato: false });
@@ -40,11 +44,15 @@ export default function ScreenNotifiche({ active, onLette, onChangeScreen }) {
       esami: prof?.profile?.university?.exams || [],
     }));
     try {
-      const d = await fetch("/api/notifiche", { cache: "no-store" }).then((r) => r.json());
-      setDati({ notifiche: d.notifiche || [], tabella: d.tabella !== false, caricato: true });
+      const res = await fetch("/api/notifiche", { cache: "no-store" });
+      if (!res.ok) throw new Error("lettura fallita");
+      const d = await res.json();
+      setDati({ notifiche: Array.isArray(d.notifiche) ? d.notifiche : [], tabella: d.tabella !== false, caricato: true });
       if ((d.daLeggere || 0) > 0) {
-        // aprendo la pagina le segna lette; il pallino in alto si aggiorna
-        fetch("/api/notifiche", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(() => onLette?.()).catch(() => {});
+        // aprendo la pagina le segna lette; il pallino in alto si aggiorna solo se il server conferma
+        fetch("/api/notifiche", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
+          .then((r) => { if (r.ok) onLette?.(); })
+          .catch(() => {});
       }
     } catch {
       setDati((x) => ({ ...x, caricato: true }));

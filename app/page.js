@@ -270,8 +270,10 @@ export default function Home() {
         if (parsed && typeof parsed === "object") setQuickAction(parsed);
       } catch {}
     }
-    if (screen) {
-      activateScreen(screen);
+    const SCHERMATE_VALIDE = new Set(["home", "crm", "finanze", "corpo", "cibo", "universita", "ricerca", "incarichi", "review", "notifiche", "settings"]);
+    if (screen && SCHERMATE_VALIDE.has(screen)) {
+      const target = screen === "cibo" && !haFunzione("struttura2") ? "corpo" : screen;
+      activateScreen(target);
       // La schermata d'apertura aspetta il saluto della Home, che qui non
       // è attiva e non legge niente: senza questo restava su 8 secondi.
       setDataReady(true);

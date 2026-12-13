@@ -358,16 +358,16 @@ export default function ScreenSettings({ active }) {
 
   useAutoRefresh(() => {
     fetch("/api/profile", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => setProfile(d.profile))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.profile) setProfile(d.profile); })
       .catch(() => {});
     fetch("/api/link", { cache: "no-store" })
-      .then((r) => r.json())
-      .then(setLinks)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (Array.isArray(d)) setLinks(d); })
       .catch(() => {});
     fetch("/api/restaurants", { cache: "no-store" })
-      .then((r) => r.json())
-      .then(setRestaurants)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (Array.isArray(d)) setRestaurants(d); })
       .catch(() => {});
     // Le impostazioni le cambia solo chi le sta guardando: rileggerle
     // ogni 90 secondi serviva a niente (e leggeva il profilo intero,
@@ -424,8 +424,11 @@ export default function ScreenSettings({ active }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "generazione fallita");
       setInvite({ url: data.url, code: data.code });
-      const l = await fetch("/api/link").then((r) => r.json());
-      setLinks(l);
+      const lRes = await fetch("/api/link");
+      if (lRes.ok) {
+        const l = await lRes.json().catch(() => null);
+        if (Array.isArray(l)) setLinks(l);
+      }
     } catch (e) {
       setLinkError(e.message);
     } finally {
@@ -541,7 +544,7 @@ export default function ScreenSettings({ active }) {
     } catch {
       avvisaNonSalvato("l'impostazione");
       const fresh = await fetch("/api/profile", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
-      if (fresh) setProfile(fresh.profile);
+      if (fresh?.profile) setProfile(fresh.profile);
     }
   }
 
@@ -562,7 +565,7 @@ export default function ScreenSettings({ active }) {
     } catch {
       avvisaNonSalvato("l'impostazione");
       const fresh = await fetch("/api/profile", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
-      if (fresh) setProfile(fresh.profile);
+      if (fresh?.profile) setProfile(fresh.profile);
     }
   }
 
@@ -583,7 +586,7 @@ export default function ScreenSettings({ active }) {
     } catch {
       avvisaNonSalvato("l'impostazione");
       const fresh = await fetch("/api/profile", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
-      if (fresh) setProfile(fresh.profile);
+      if (fresh?.profile) setProfile(fresh.profile);
     }
   }
 
@@ -604,7 +607,7 @@ export default function ScreenSettings({ active }) {
     } catch {
       avvisaNonSalvato("l'impostazione");
       const fresh = await fetch("/api/profile", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
-      if (fresh) setProfile(fresh.profile);
+      if (fresh?.profile) setProfile(fresh.profile);
     }
   }
 
@@ -625,7 +628,7 @@ export default function ScreenSettings({ active }) {
     } catch {
       avvisaNonSalvato("l'impostazione");
       const fresh = await fetch("/api/profile", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
-      if (fresh) setProfile(fresh.profile);
+      if (fresh?.profile) setProfile(fresh.profile);
     }
   }
 
@@ -663,7 +666,7 @@ export default function ScreenSettings({ active }) {
     } catch {
       avvisaNonSalvato("l'impostazione");
       const fresh = await fetch("/api/profile", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
-      if (fresh) setProfile(fresh.profile);
+      if (fresh?.profile) setProfile(fresh.profile);
     }
   }
 
@@ -685,7 +688,7 @@ export default function ScreenSettings({ active }) {
     } catch {
       avvisaNonSalvato("l'impostazione");
       const fresh = await fetch("/api/profile", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
-      if (fresh) setProfile(fresh.profile);
+      if (fresh?.profile) setProfile(fresh.profile);
     }
   }
 
@@ -728,7 +731,7 @@ export default function ScreenSettings({ active }) {
     } catch {
       avvisaNonSalvato("l'impostazione");
       const fresh = await fetch("/api/profile", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
-      if (fresh) setProfile(fresh.profile);
+      if (fresh?.profile) setProfile(fresh.profile);
     }
   }
 
@@ -746,7 +749,7 @@ export default function ScreenSettings({ active }) {
     } catch {
       avvisaNonSalvato("l'impostazione");
       const fresh = await fetch("/api/profile", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
-      if (fresh) setProfile(fresh.profile);
+      if (fresh?.profile) setProfile(fresh.profile);
     }
   }
 
