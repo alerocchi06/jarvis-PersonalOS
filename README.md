@@ -7,13 +7,13 @@
 **One place to capture your life by text, voice, photo, or WhatsApp — with 9 specialized agents, a live pixel-art house, headless Mac AI bots, a privacy-filtered PDF Second Brain, and AI automations.**
 
 [![CI](https://github.com/alerocchi06/jarvis-PersonalOS/actions/workflows/ci.yml/badge.svg)](https://github.com/alerocchi06/jarvis-PersonalOS/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-889%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-904%20passing-brightgreen)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ecf8e?logo=supabase)
 ![MCP](https://img.shields.io/badge/Safe%20MCP-%3Fsicuro%3D1-f2a93b)
 ![License](https://img.shields.io/badge/license-Apache%202.0-blue)
 
-[**Quick Start**](#-quick-start) · [**Architecture**](#%EF%B8%8F-architecture--privacy-firewall) · [**WhatsApp Guide**](docs/whatsapp.md) · [**Mac Bots & Second Brain**](mac-companion/README.md) · [**Changelog**](CHANGELOG.md)
+[**Quick Start**](#-quick-start) · [**Installation Guide (IT)**](docs/installazione.md) · [**Architecture**](#%EF%B8%8F-architecture--privacy-firewall) · [**WhatsApp Guide**](docs/whatsapp.md) · [**Mac Bots & Second Brain**](mac-companion/README.md) · [**Changelog**](CHANGELOG.md)
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Falerocchi06%2Fjarvis-PersonalOS)
 
@@ -57,7 +57,7 @@ Most open-source AI assistants are fragile chat wrappers that leak private data 
 | **3. Safe MCP (`?sicuro=1`) & Local Firewall** | External Mac bots connect through a locked-down MCP endpoint exposing only non-sensitive tools (calendar, tasks, study, notes, FSRS flashcards). Sensitive PDFs (IDs, bank statements, medical reports) are blocked before leaving your Mac, with automatic IBAN/card/tax-ID redaction. |
 | **4. Prompt-Injection & Anti-Loop Shields** | External PDFs and emails pass through a prompt-injection & credential scrubber (`lib/scudoTesto.js`). Agent loops run a ping-pong & duplicate-call guard (`lib/loopGuard.js`) so agents never burn credits in circles. |
 | **5. Confirm Before Acting** | Agents propose actions (creating/moving calendar events, sending emails, running Mac commands) — **nothing executes without your explicit two-tap confirmation**. |
-| **6. 889 Unit Tests, 1 Codebase → N Apps** | Pure business logic is tested with zero servers needed (`npm test`, ~3s). Feature-flagged profiles (`lib/app.js`) let you deploy multiple tailored instances from a single repo. |
+| **6. 904 Unit Tests, 1 Codebase → N Apps** | Pure business logic is tested with zero servers needed (`npm test`, ~3s). Feature-flagged profiles (`lib/app.js`) let you deploy multiple tailored instances from a single repo. |
 
 ---
 
@@ -101,6 +101,11 @@ flowchart LR
   - Zero-GUI LaunchAgent (`mac-companion/jarvis-mausbot.mjs`) wakes up on demand (**0% idle battery**).
   - **Full-text passage search** inside local PDFs (Apple PDFKit <100ms), Word/RTF/ODT, PowerPoint (`.pptx`), Markdown/text, and opt-in **Apple Notes** folders (`mac-companion/jarvis-docs.mjs`).
   - Bots can summarize slides and save **FSRS spaced-repetition flashcards** straight into Jarvis (`aggiungi_ripasso`).
+- **Smart Flight Tracking & Check-In Alerts:**
+  - Automatically detects flights from **Gmail confirmations (outbound & return)**, **captures/WhatsApp/screenshots**, **Trips**, and **external Apple/Google iCal calendars** (recognizing 25+ airlines & flight prefixes like `W4`, `FR`, `AZ`, `U2`).
+  - Applies airline-specific check-in windows distinguishing **paid/selected seats vs free random seats** (e.g., Wizz Air / Ryanair open 24h before without a paid seat, 30–60 days with a paid seat; ITA Airways 48h or 24h for US flights; explicit ticket overrides always win).
+  - If terminal or check-in rules are missing, queues a **Mac bot with public-only flight data** (never PNR, name, email, or local docs); if the Mac stays off within **24h of departure** (or 2h of check-in opening), an **automatic cloud web-search parachute** (free Groq first, Anthropic fallback) takes over.
+  - Sends a single **push + WhatsApp alert** right when check-in opens with terminal, PNR, and direct check-in link (`supabase/cron_voli.sql`).
 - **Autopilot & AI Automations:**
   - Describe any rule in natural language (*"Every Sunday evening ask Clover to prepare my week"*, *"Alert me on WhatsApp if I spend over 80€"*), enable 4 one-tap recipes, edit inline, or test live with **`▶ Prova`**.
   - Triggers: expenses, weight, sleep, important emails, new appointments, scheduled slots (`morning`, `evening`, `Sunday evening`, `Monday morning`).
@@ -116,6 +121,8 @@ flowchart LR
 
 ## 🚀 Quick Start
 
+> Looking for the full step-by-step setup (including Supabase `pg_cron` schedulers, WhatsApp Cloud API, and Mac Companion)? Read the [**Complete Installation Guide**](docs/installazione.md).
+
 ```bash
 git clone https://github.com/alerocchi06/jarvis-PersonalOS.git
 cd jarvis-PersonalOS
@@ -123,20 +130,21 @@ npm install
 cp .env.example .env.local   # fill in the "Required" block
 ```
 
-1. Create a free **[Supabase](https://supabase.com)** project and run `supabase/schema_jarvis.sql` in the SQL Editor (idempotent). Run any newer `supabase/migration_*.sql` files above the schema baseline.
-2. Fill the **Required** block in `.env.local` (Supabase URL + service-role key, dashboard password, random secrets, Anthropic API key).
+1. Create a free **[Supabase](https://supabase.com)** project and run `supabase/schema_jarvis.sql` in the SQL Editor (idempotent), then run any newer `supabase/migration_*.sql` files above the schema baseline.
+2. Fill the **Required** block in `.env.local` (Supabase URL + service-role key, dashboard password, random secrets via `openssl rand -hex 32`, Anthropic API key; optionally add `GROQ_API_KEY` for free AI + web search).
 3. Start locally:
    ```bash
    npm run dev   # http://localhost:3000
    ```
-4. *(Optional)* Deploy on **Vercel** — every integration (WhatsApp, Telegram, Google Calendar/Gmail, Mac bots, voice TTS, markets, open banking) is opt-in via environment variables in `.env.example`.
+4. *(Optional)* Deploy on **Vercel** — every integration (WhatsApp, Telegram, Google Calendar/Gmail, Apple/Google iCal, Mac bots, voice TTS, markets, open banking) is opt-in via environment variables in `.env.example`.
+5. *(Optional, free frequent schedulers)* Enable `pg_cron` and `pg_net` in **Supabase → Database → Extensions**, store `RICERCHE_CRON_SECRET` in Supabase Vault (`jarvis_cron_secret`), and run `supabase/cron_voli.sql` (15-min flight check-in alerts), `supabase/cron_offerte.sql`, and/or `supabase/cron_ricerche.sql`.
 
 ---
 
 ## 🧪 Testing Without Touching Real Data
 
 ```bash
-npm test               # 889 pure unit tests (~3s, zero server or DB required)
+npm test               # 904 pure unit tests (~3s, zero server or DB required)
 npm run prova:dati     # seeds an isolated fake user "prova" (refuses any other user)
 npm run dev:prova      # dev server on :3005 with USER_ID=prova
 npm run e2e:prova      # live e2e checks (API routes + 390px mobile browser)
@@ -160,6 +168,6 @@ Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Not affiliat
 <details>
 <summary><b>🇮🇹 In breve (italiano)</b></summary>
 
-Jarvis è un **Personal OS self-hosted** (Next.js 16 + Supabase) dove scrivi, parli o mandi screenshot (da web, iPhone, WhatsApp o Telegram) e tutto finisce nel posto giusto: task, calendario, soldi, cibo, salute, studio, persone e memoria. Include **9 agenti AI interni**, una **Casa Pixel viva**, **bot AI locali sul Mac** (0% batteria a riposo) con **Secondo Cervello documentale** (ricerca dentro PDF, Office e Note Apple + flashcard FSRS automatiche), **briefing vocale `/podcast` su WhatsApp**, **motore di automazioni AI in italiano** e **889 test automatici** con rigida separazione privacy.
+Jarvis è un **Personal OS self-hosted** (Next.js 16 + Supabase) dove scrivi, parli o mandi screenshot (da web, iPhone, WhatsApp o Telegram) e tutto finisce nel posto giusto: task, calendario, soldi, cibo, salute, studio, persone, viaggi e memoria. Include **9 agenti AI interni**, una **Casa Pixel viva**, **bot AI locali sul Mac** (0% batteria a riposo) con **Secondo Cervello documentale** (ricerca dentro PDF, Office e Note Apple + flashcard FSRS automatiche), **riconoscimento voli e avvisi check-in intelligenti** (da Gmail, catture e calendario Apple/Google iCal, con paracadute cloud se il Mac è spento), **briefing vocale `/podcast` su WhatsApp**, **motore di automazioni AI in italiano** e **904 test automatici** con rigida separazione privacy. Vedi la [guida completa all'installazione](docs/installazione.md).
 
 </details>

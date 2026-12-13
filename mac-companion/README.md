@@ -16,6 +16,7 @@ Funziona tramite **OpenCode CLI** in modalità headless (`opencode run --standal
 - I bot del Mac si collegano a Jarvis **solo** attraverso l'endpoint MCP sicuro (`/api/mcp?sicuro=1`, definito in `lib/mcpSicuro.js`).
 - Strumenti consentiti: lettura agenda/impegni, task, università, note, e scrittura di flashcard FSRS (`aggiungi_ripasso` → Università → Ripasso).
 - **Mai esposti ai bot esterni:** soldi, spese, conti bancari, salute, peso, sonno, farmaci ed email personali.
+- **Ricerche automatiche sui voli (Ivy):** quando a un volo manca il terminal o la regola del check-in, Jarvis passa a Ivy **solo i dati pubblici** (compagnia, numero volo, tratta e data — mai PNR, nome o documenti locali del Secondo Cervello). Se il Mac non si accende entro 24 ore dalla partenza, Jarvis usa automaticamente la ricerca web cloud.
 
 ### Avvio automatico al login (LaunchAgent)
 1. Configura `~/.jarvis-mac.json` con `url` (il tuo Jarvis su Vercel) e `secret` (lo stesso valore di `MAC_SECRET` su Vercel).

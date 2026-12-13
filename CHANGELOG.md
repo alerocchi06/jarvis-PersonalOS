@@ -2,6 +2,22 @@
 
 All notable milestones of **Jarvis — Personal OS**.
 
+## [1.1.0] — 2026-12-13
+
+### Added
+- **Smart Flight Tracking & Check-In Alerts (`lib/voli.js`, `lib/voliRicerca.js`, `/api/cron/voli`, `supabase/cron_voli.sql`)**:
+  - Automatically detects flights from **Gmail confirmations (outbound & return)**, **captures/WhatsApp/screenshots**, **Trips**, and **external Apple/Google iCal calendars** (`voliDaEventiCalendario`), recognizing 25+ airlines and IATA/ICAO prefixes.
+  - Computes airline-specific check-in opening times in local timezone (DST-safe), distinguishing **paid/selected seats vs free random seats** (e.g., Wizz Air / Ryanair 24h without seat vs 30–60 days with seat; ITA Airways 48h / 24h US) and respecting explicit ticket overrides.
+  - **Two-stage enrichment with privacy firewall**: queues a local Mac bot using **public-only flight details** (never PNR, name, email, or local Second Brain docs), with an **automatic cloud web-search parachute** (free Groq `searchWithGroq` first, Anthropic `web_search` fallback) if the Mac hasn't come online within 24h of departure or 2h of check-in opening.
+  - Sends a single **push + WhatsApp alert** as soon as check-in opens with airline, flight number, departure time, terminal, PNR, and direct check-in link.
+- **Trips Flight Card UI (`components/CardViaggi.js`, `app/look-viaggi.css`)**: displays airline, flight number, terminal, live check-in status & opening time, direct check-in link, and a ≥40px **"Posto scelto"** toggle that immediately recalculates check-in opening.
+- **Complete Installation Guide (`docs/installazione.md`)**: step-by-step setup covering local dev, Supabase schema/migrations, `pg_cron` schedulers (`cron_voli.sql`, `cron_offerte.sql`, `cron_ricerche.sql`), Vercel deploy, WhatsApp, and Mac Companion.
+
+### Improved
+- Expanded Gmail flight sender detection across major European airlines (`lib/gmail.js`).
+- Added lightweight single-column `readTrips()` / `updateTrips()` store helpers (`lib/storeParts/mirate.js`) so the 15-min flight cron uses minimal DB egress.
+- **904 unit tests passing** across pure flight rules, DST timezones, privacy shield, Mac/cloud lifecycle flows, AI policy, Safe MCP, Second Brain, automations, and WhatsApp.
+
 ## [1.0.0] — 2026-12-12
 
 ### Added

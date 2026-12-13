@@ -44,3 +44,9 @@ test("Siri: gli screenshot si leggono solo con Anthropic (possono contenere qual
   const src = readFileSync(new URL("../lib/siriScreenshot.js", import.meta.url), "utf8");
   assert.ok(/new Anthropic\(/.test(src) && !/chiediGratis|GROQ/.test(src), "lo screenshot non passa dall'AI gratuita");
 });
+
+test("voli: ricerca cloud usa prima Groq gratuito e solo come ripiego Anthropic; al bot Mac vanno solo dati pubblici", () => {
+  const src = readFileSync(new URL("../lib/voliRicerca.js", import.meta.url), "utf8");
+  assert.ok(/searchWithGroq\(/.test(src) && src.indexOf("searchWithGroq(") < src.indexOf("new Anthropic("), "prova prima la ricerca web gratuita di Groq");
+  assert.ok(/promptRicercaVoloPubblico\(/.test(src), "usa il prompt pubblico senza PNR o dati personali");
+});

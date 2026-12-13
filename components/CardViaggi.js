@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { cachedFetch } from "@/lib/fetchCache";
 import { notifyCapture } from "@/lib/useAutoRefresh";
-import { getTodayKey } from "@/lib/date";
+import { getTodayKey, formatLocal } from "@/lib/date";
 import { giorniDelViaggio, programmaPerGiorno, statoBudget, nuovaVoce } from "@/lib/viaggio";
+import { calcolaCheckin, normalizzaVolo, normalizzaNumeroVolo } from "@/lib/voli";
 import { salvaCampoProfilo } from "@/lib/profiloSalva";
 import { unisciElenco } from "@/lib/unisciElenco";
 import { avvisaNonSalvato } from "@/lib/avviso";
@@ -115,26 +116,109 @@ function Programma({ trip, salva }) {
 }
 
 function Prenotazioni({ trip, salva }) {
-  const [d, setD] = useState({ tipo: "volo", titolo: "", codice: "", data: "" });
+  const [d, setD] = useState({ tipo: "volo", titolo: "", codice: "", data: "", ora: "", numeroVolo: "", terminal: "", postoSelezionato: false });
   const lista = trip.prenotazioni || [];
   function aggiungi(e) {
     e.preventDefault();
-    const v = nuovaVoce("prenotazione", d);
+    const numPulito = d.numeroVolo.trim();
+    const input = d.tipo === "volo" && numPulito && !normalizzaNumeroVolo(numPulito)
+      ? { ...d, numeroVolo: "", compagnia: numPulito }
+      : d;
+    const v = nuovaVoce("prenotazione", input);
     if (!v) return;
     salva({ prenotazioni: [...lista, v] });
-    setD({ tipo: d.tipo, titolo: "", codice: "", data: "" });
+    setD({ tipo: d.tipo, titolo: "", codice: "", data: "", ora: "", numeroVolo: "", terminal: "", postoSelezionato: false });
+  }
+  function togglePosto(p) {
+    const base = normalizzaVolo({ titolo: p.titolo, codice: p.codice, data: p.data, ...(p.volo || {}) });
+    const nextVolo = normalizzaVolo({ ...base, postoSelezionato: !base.postoSelezionato, checkinOrePrima: null });
+    salva({
+      prenotazioni: lista.map((x) => (x.id === p.id ? { ...x, volo: nextVolo } : x)),
+    });
   }
   return (
     <div className="vg-prenotazioni">
       {lista.length === 0 && <p className="vg-nota">Qui metti voli, treni, alloggi e i loro codici di conferma: li trovi tutti in un posto.</p>}
-      <ul>{lista.map((p) => (
-        <li key={p.id}><span className="vg-tipo">{p.tipo}</span><span>{p.titolo}{p.data ? ` · ${giornoBreve(p.data)}` : ""}</span>{p.codice && <code>{p.codice}</code>}<button type="button" onClick={() => salva({ prenotazioni: lista.filter((x) => x.id !== p.id) })} aria-label={`Togli «${p.titolo}»`}>✕</button></li>
-      ))}</ul>
+      <ul>{lista.map((p) => {
+        if (p.tipo !== "volo") {
+          return (
+            <li key={p.id}>
+              <span className="vg-tipo">{p.tipo}</span>
+              <span>{p.titolo}{p.data ? ` · ${giornoBreve(p.data)}` : ""}</span>
+              {p.codice && <code>{p.codice}</code>}
+              <button type="button" onClick={() => salva({ prenotazioni: lista.filter((x) => x.id !== p.id) })} aria-label={`Togli «${p.titolo}»`}>✕</button>
+            </li>
+          );
+        }
+        const v = normalizzaVolo({ titolo: p.titolo, codice: p.codice, data: p.data, ...(p.volo || {}) });
+        const calc = calcolaCheckin(v);
+        const apreStr = calc.checkinApreAt ? formatLocal(calc.checkinApreAt) : null;
+        const statoRicerca = !v.terminal && v.ricercaStato === "in-coda-mac"
+          ? "Ivy cercherà il terminal appena accendi il Mac"
+          : !v.terminal && calc.stato !== "passato"
+            ? "Terminal non indicato"
+            : null;
+        return (
+          <li key={p.id} className="vg-volo-item">
+            <div className="vg-volo-head">
+              <span className="vg-tipo">volo</span>
+              <span className="vg-volo-title">
+                {p.titolo}
+                {p.data ? ` · ${giornoBreve(p.data)}` : ""}
+                {v.ora ? ` ${v.ora}` : ""}
+              </span>
+              {p.codice && <code>{p.codice}</code>}
+              <button type="button" onClick={() => salva({ prenotazioni: lista.filter((x) => x.id !== p.id) })} aria-label={`Togli «${p.titolo}»`}>✕</button>
+            </div>
+            <div className="vg-volo-meta">
+              {v.compagnia && <span>✈️ {v.compagnia}{v.numeroVolo ? ` ${v.numeroVolo}` : ""}</span>}
+              {v.terminal ? <span>🚪 {v.terminal}{v.gate ? ` · Gate ${v.gate}` : ""}</span> : statoRicerca && <span>🚪 {statoRicerca}</span>}
+              {v.posto && <span>💺 Posto {v.posto}</span>}
+              {v.bagaglio && <span>🎒 {v.bagaglio}</span>}
+            </div>
+            {calc.stato !== "incompleto" && (
+              <div className={`vg-volo-checkin vg-volo-${calc.stato}`}>
+                <span>
+                  {calc.stato === "aperto" && (v.checkinAvvisatoAt ? "Check-in aperto · avviso inviato" : "Check-in aperto ora")}
+                  {calc.stato === "in-attesa" && `Check-in apre ${apreStr || ""}`}
+                  {calc.stato === "passato" && "Volo già partito"}
+                </span>
+                <small>{calc.spiegazione}</small>
+              </div>
+            )}
+            {calc.stato !== "passato" && (
+              <div className="vg-volo-azioni">
+                <button type="button" className="vg-volo-toggle" onClick={() => togglePosto(p)} aria-pressed={v.postoSelezionato}>
+                  {v.postoSelezionato ? "Posto scelto: Sì" : "Posto scelto: No"}
+                </button>
+                {calc.checkinUrl && (
+                  <a href={calc.checkinUrl} target="_blank" rel="noopener noreferrer" className="vg-volo-link">
+                    Apri check-in ↗
+                  </a>
+                )}
+              </div>
+            )}
+          </li>
+        );
+      })}</ul>
       <form className="vg-form" onSubmit={aggiungi}>
         <select value={d.tipo} onChange={(e) => setD({ ...d, tipo: e.target.value })} aria-label="Tipo">{["volo", "treno", "alloggio", "auto", "attività", "altro"].map((t) => <option key={t} value={t}>{t}</option>)}</select>
-        <input type="text" value={d.titolo} maxLength={100} placeholder="+ prenotazione (es. FCO → LHR)" onChange={(e) => setD({ ...d, titolo: e.target.value })} />
-        <input type="text" value={d.codice} maxLength={40} placeholder="Codice" onChange={(e) => setD({ ...d, codice: e.target.value })} />
+        <input type="text" value={d.titolo} maxLength={100} placeholder={d.tipo === "volo" ? "+ tratta (es. TRN → CTA)" : "+ prenotazione"} onChange={(e) => setD({ ...d, titolo: e.target.value })} />
+        {d.tipo === "volo" && (
+          <input type="text" value={d.numeroVolo} maxLength={24} placeholder="Volo / Compagnia (es. W4 6123)" onChange={(e) => setD({ ...d, numeroVolo: e.target.value })} aria-label="Numero volo o compagnia" />
+        )}
+        <input type="text" value={d.codice} maxLength={40} placeholder={d.tipo === "volo" ? "Codice PNR" : "Codice"} onChange={(e) => setD({ ...d, codice: e.target.value })} />
         <input type="date" value={d.data} onChange={(e) => setD({ ...d, data: e.target.value })} aria-label="Data (facoltativa)" />
+        {d.tipo === "volo" && (
+          <>
+            <input type="time" value={d.ora} onChange={(e) => setD({ ...d, ora: e.target.value })} aria-label="Ora partenza" />
+            <input type="text" value={d.terminal} maxLength={24} placeholder="Terminal (se noto)" onChange={(e) => setD({ ...d, terminal: e.target.value })} aria-label="Terminal" />
+            <label className="vg-volo-check">
+              <input type="checkbox" checked={d.postoSelezionato} onChange={(e) => setD({ ...d, postoSelezionato: e.target.checked })} />
+              <span>Posto scelto</span>
+            </label>
+          </>
+        )}
         <button type="submit" disabled={!d.titolo.trim()}>Aggiungi</button>
       </form>
     </div>
@@ -240,7 +324,8 @@ function Diario({ trip, salva }) {
 }
 
 function Schede({ trip, onToggleItem, onAddItem, onRemoveItem, onPatch }) {
-  const [scheda, setScheda] = useState("bagagli");
+  const haVoli = (trip.prenotazioni || []).some((p) => p.tipo === "volo");
+  const [scheda, setScheda] = useState(trip.autoDaVolo && haVoli && (trip.packing || []).length === 0 ? "prenotazioni" : "bagagli");
   return (
     <div className="vg-schede">
       <div className="vg-tab" role="tablist" aria-label="Sezioni del viaggio">
@@ -259,6 +344,7 @@ function Schede({ trip, onToggleItem, onAddItem, onRemoveItem, onPatch }) {
 function TripCard({ trip, expanded, onToggleExpand, onToggleItem, onAddItem, onRemoveItem, onPatch, onRemoveTrip }) {
   const status = tripStatus(trip);
   const days = status === "in-arrivo" && trip.dateFrom ? daysUntil(trip.dateFrom) : null;
+  const checkinAperto = (trip.prenotazioni || []).some((p) => p.tipo === "volo" && calcolaCheckin(p.volo || p).stato === "aperto");
   return (
     <div className={`viaggi-trip viaggi-trip-${status}`}>
       <div
@@ -273,6 +359,7 @@ function TripCard({ trip, expanded, onToggleExpand, onToggleItem, onAddItem, onR
         <div className="viaggi-trip-main">
           <span className="viaggi-trip-dest">{trip.destination}</span>
           <span className="viaggi-trip-range">{fmtRange(trip.dateFrom, trip.dateTo)}</span>
+          {checkinAperto && <span className="viaggi-trip-badge now">check-in aperto</span>}
           {status === "in-corso" && <span className="viaggi-trip-badge now">in corso</span>}
           {days != null && days >= 0 && <span className="viaggi-trip-badge">{days === 0 ? "parti oggi" : days === 1 ? "parti domani" : `tra ${days} giorni`}</span>}
         </div>

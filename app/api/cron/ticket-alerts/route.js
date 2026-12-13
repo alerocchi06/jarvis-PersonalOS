@@ -24,6 +24,7 @@ import { sendPush } from "@/lib/push";
 import { notifica } from "@/lib/notifica";
 import { getTodayKey } from "@/lib/date";
 import { isoDaRoma } from "@/lib/importaPiano";
+import { salvaVoliEAccodaRicerca } from "@/lib/voliRicerca";
 
 // Normalizza per il confronto — stesso principio di lib/pantry.js
 // (normalizeItemName), qui per titoli invece che alimenti.
@@ -158,6 +159,32 @@ async function importNewTickets(config, mail = gmail, mailArgs = { refreshToken:
           emailSnippet: email.snippet,
           createdAt: now.toISOString(),
         });
+      }
+
+      // Se l'email contiene uno o più voli (andata o A/R): salva i dettagli in Viaggi,
+      // accoda Ivy sul Mac (o paracadute cloud se < 24h) e segna anche eventuale ritorno in calendario.
+      if (Array.isArray(extracted.voli) && extracted.voli.length > 0) {
+        await salvaVoliEAccodaRicerca(extracted.voli).catch((err) =>
+          console.error("avvisi biglietti: salvataggio voli fallito (non bloccante):", err?.message || err)
+        );
+        for (const tratta of extracted.voli.slice(1)) {
+          if (!tratta.data) continue;
+          const titoloRitorno = `Volo ${[tratta.origine || tratta.aeroportoPartenza, tratta.destinazione || tratta.aeroportoArrivo].filter(Boolean).join("–") || tratta.numeroVolo || "ritorno"}`;
+          const matchRit = findMatchingAppointment(titoloRitorno, tratta.data, ownAppointments, externalEvents);
+          if (!matchRit) {
+            const startIso = isoDaRoma(tratta.data, tratta.ora || "00:00");
+            const ritAppt = {
+              id: crypto.randomUUID(),
+              title: titoloRitorno + (tratta.compagnia ? ` (${tratta.compagnia})` : ""),
+              start: startIso,
+              end: new Date(Date.parse(startIso) + (tratta.ora ? 2 : 24) * 3600000).toISOString(),
+              source: "ticket-alerts",
+              createdAt: now.toISOString(),
+            };
+            await addAppointment(ritAppt);
+            ownAppointments.push(ritAppt);
+          }
+        }
       }
     } catch (error) {
       console.error("avvisi biglietti: candidato non processato, lo metto fra quelli da controllare:", error);

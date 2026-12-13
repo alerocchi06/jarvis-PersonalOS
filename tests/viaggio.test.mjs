@@ -51,6 +51,11 @@ test("le voci nuove si ripuliscono; quelle non valide sono null", () => {
   assert.equal(nuovaVoce("programma", { giorno: "boh", testo: "x" }), null);
   const p = nuovaVoce("prenotazione", { tipo: "volo", titolo: "FCO → LHR", codice: " AB12CD " });
   assert.equal(p.codice, "AB12CD");
+  const pv = nuovaVoce("prenotazione", { tipo: "volo", titolo: "TRN → CTA", codice: "ZX9K2P", data: "2026-12-20", numeroVolo: "W46123", ora: "15:00", terminal: "t1", postoSelezionato: false });
+  assert.equal(pv.volo.compagnia, "Wizz Air");
+  assert.equal(pv.volo.numeroVolo, "W4 6123");
+  assert.equal(pv.volo.terminal, "Terminal 1");
+  assert.equal(pv.volo.postoSelezionato, false);
   assert.equal(nuovaVoce("prenotazione", { tipo: "strano", titolo: "X" }).tipo, "altro");
   assert.equal(nuovaVoce("spesa", { testo: "Cena", importo: "45,5" }).importo, 45.5);
   assert.equal(nuovaVoce("spesa", { testo: "Cena", importo: -3 }), null);

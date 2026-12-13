@@ -146,7 +146,10 @@ function parseOpencodeJson(stdout) {
 async function runMausbotJob({ bot: wantedName, testo }, cfg) {
   const target = loadLocalBot(wantedName);
   const botName = target?.name || wantedName;
-  const { testo: contestoDoc, nomi: nomiDoc } = await preparaContestoDocumenti(testo, cfg?.docsDirs, { appleNotesFolders: cfg?.appleNotesFolders }).catch(() => ({ testo: "", nomi: [] }));
+  const eRicercaVolo = /\[VOLO:[a-zA-Z0-9_-]{4,80}\]/.test(String(testo || ""));
+  const { testo: contestoDoc, nomi: nomiDoc } = eRicercaVolo
+    ? { testo: "", nomi: [] }
+    : await preparaContestoDocumenti(testo, cfg?.docsDirs, { appleNotesFolders: cfg?.appleNotesFolders }).catch(() => ({ testo: "", nomi: [] }));
   if (nomiDoc.length) log(`Secondo Cervello: allego ${nomiDoc.join(", ")} per ${botName}.`);
   const promptParts = [
     `Sei ${botName}${target?.title ? ` (${target.title})` : ""}, uno dei bot personali di Mario.`,

@@ -28,3 +28,27 @@ test("ora e luogo non validi diventano null senza far fallire il biglietto", () 
   assert.equal(r.evento.eventTime, null);
   assert.equal(r.evento.venue, null);
 });
+
+test("email di conferma volo A/R: estrae e normalizza entrambe le tratte, scartando voci senza data", () => {
+  const raw = JSON.stringify({
+    isTicket: true,
+    eventName: "Volo Milano–Catania",
+    eventDate: "2026-12-20",
+    eventTime: "15:00",
+    venue: "Catania",
+    voli: [
+      { compagnia: "Wizz Air", numeroVolo: "W46123", origine: "Milano", destinazione: "Catania", aeroportoPartenza: "trn", aeroportoArrivo: "cta", data: "2026-12-20", ora: "15:00", terminal: "t1", postoSelezionato: false, codice: "ZX9K2P" },
+      { numeroVolo: "W4 6124", origine: "Catania", destinazione: "Milano", aeroportoPartenza: "CTA", aeroportoArrivo: "TRN", data: "2026-12-27", ora: "19:30", posto: "12C", codice: "ZX9K2P" },
+      { compagnia: "Wizz Air", data: "senza-data" },
+    ],
+  });
+  const r = leggiRispostaBiglietto(raw);
+  assert.equal(r.ok, true);
+  assert.equal(r.evento.voli.length, 2);
+  assert.equal(r.evento.voli[0].numeroVolo, "W4 6123");
+  assert.equal(r.evento.voli[0].aeroportoPartenza, "TRN");
+  assert.equal(r.evento.voli[0].terminal, "Terminal 1");
+  assert.equal(r.evento.voli[0].postoSelezionato, false);
+  assert.equal(r.evento.voli[1].compagnia, "Wizz Air"); // dedotta dal prefisso W4
+  assert.equal(r.evento.voli[1].postoSelezionato, true); // dedotto dal posto 12C
+});
