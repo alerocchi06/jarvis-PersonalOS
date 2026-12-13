@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formattaNotificaWhatsApp, puoInviareWhatsAppNotifica } from "../lib/whatsappNotifica.js";
+import { formattaNotificaWhatsApp, puoInviareWhatsAppNotifica, componiTitoloNotifica } from "../lib/whatsappNotifica.js";
 
 test("puoInviareWhatsAppNotifica è vero solo quando token, phone id e numero personale ci sono", () => {
   assert.equal(puoInviareWhatsAppNotifica({}), false);
@@ -27,4 +27,13 @@ test("formattaNotificaWhatsApp combina titolo e testo completo senza ripetizioni
   const lungo = formattaNotificaWhatsApp({ title: "Ricerca", testo: "a".repeat(4500) });
   assert.ok(lungo.length <= 3800);
   assert.ok(lungo.endsWith("…"));
+});
+
+test("componiTitoloNotifica evita titoli ripetuti e doppi emoji", () => {
+  assert.equal(componiTitoloNotifica("🌙 La giornata", "La giornata, in breve"), "🌙 La giornata, in breve");
+  assert.equal(componiTitoloNotifica("🚨 Mail urgente", "2 mail urgenti"), "🚨 2 mail urgenti");
+  assert.equal(componiTitoloNotifica("🎫 Biglietti", "🎟️ Coldplay"), "🎫 Biglietti · Coldplay");
+  assert.equal(componiTitoloNotifica("⚡ Automazione", "⚡ Promemoria acqua"), "⚡ Automazione · Promemoria acqua");
+  assert.equal(componiTitoloNotifica("🎫 Biglietti", "Check-in aperto · Wizz Air W4 6803"), "🎫 Biglietti · Check-in aperto · Wizz Air W4 6803");
+  assert.equal(componiTitoloNotifica("📬 Posta", ""), "📬 Posta");
 });
