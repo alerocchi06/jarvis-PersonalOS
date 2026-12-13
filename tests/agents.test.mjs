@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AGENTS, routeQuestion, freeLlmConfig } from "../lib/agents.js";
+import { AGENTS, routeQuestion, freeLlmConfig, freeLlmChain } from "../lib/agents.js";
 
 import { readFileSync } from "node:fs";
 import { AGENT_LIST } from "../lib/agents.js";
@@ -112,12 +112,28 @@ test("senza chiavi l'AI gratuita non c'è", () => {
   assert.equal(freeLlmConfig({ FREE_LLM_PROVIDER: "groq" }), null);
 });
 
-test("sceglie il servizio dalla chiave presente e rispetta le preferenze", () => {
+test("sceglie il servizio dalla chiave presente, rispetta le preferenze e costruisce la catena con Nemotron 3", () => {
   assert.equal(freeLlmConfig({ GROQ_API_KEY: "k" }).provider, "groq");
   assert.equal(freeLlmConfig({ GEMINI_API_KEY: "k" }).provider, "gemini");
+  assert.equal(freeLlmConfig({ OPENROUTER_API_KEY: "k" }).provider, "openrouter");
+  assert.equal(freeLlmConfig({ OPENROUTER_API_KEY: "k" }).model, "nvidia/nemotron-3-ultra-550b-a55b:free");
+  assert.equal(freeLlmConfig({ NVIDIA_API_KEY: "k" }).provider, "nvidia");
+  assert.equal(freeLlmConfig({ NVIDIA_API_KEY: "k" }).model, "nvidia/nemotron-3-super-120b-a12b");
   assert.equal(freeLlmConfig({ GROQ_API_KEY: "a", GEMINI_API_KEY: "b", FREE_LLM_PROVIDER: "gemini" }).provider, "gemini");
   assert.equal(freeLlmConfig({ GROQ_API_KEY: "a", FREE_LLM_MODEL: "x/y" }).model, "x/y");
   assert.equal(freeLlmConfig({ GROQ_API_KEY: "a", FREE_LLM_PROVIDER: "boh" }).provider, "groq");
+
+  const catena = freeLlmChain({
+    GROQ_API_KEY: "g",
+    OPENROUTER_API_KEY: "o",
+    NVIDIA_API_KEY: "n",
+    GEMINI_API_KEY: "m",
+    FREE_LLM_PROVIDER: "openrouter",
+    OPENROUTER_MODEL: "nvidia/nemotron-3-nano-30b-a3b:free",
+  });
+  assert.deepEqual(catena.map((c) => c.provider), ["openrouter", "groq", "nvidia", "gemini"]);
+  assert.equal(catena[0].model, "nvidia/nemotron-3-nano-30b-a3b:free");
+  assert.equal(catena[1].model, "openai/gpt-oss-120b");
 });
 
 test("scatola nera e Go/No-Go vanno al Generale (Claude), senza rubare le domande normali (5 dic 2026)", () => {
