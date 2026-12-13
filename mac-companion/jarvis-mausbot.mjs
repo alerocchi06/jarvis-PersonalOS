@@ -159,10 +159,13 @@ async function runMausbotJob({ bot: wantedName, testo }, cfg) {
     `Richiesta di Mario:\n${testo}`,
   ].filter(Boolean);
 
+  const safeCwd = target?.cwd && existsSync(target.cwd)
+    ? target.cwd
+    : existsSync(OMB_DIR) ? OMB_DIR : homedir();
   const r = await run(
     OPENCODE_BIN,
     ["run", "--standalone", "--archived", "--format", "json", "-m", DEFAULT_MODEL, promptParts.join("\n\n")],
-    { timeout: BOT_REPLY_TIMEOUT_MS, cwd: target?.cwd || OMB_DIR }
+    { timeout: BOT_REPLY_TIMEOUT_MS, cwd: safeCwd }
   );
   const reply = parseOpencodeJson(r.stdout);
   if (reply) {
@@ -226,13 +229,20 @@ async function main() {
       if (comando) {
         fastUntil = Date.now() + 2 * 60 * 1000;
         if (comando.comando === "mausbot") {
-          log(`Incarico per ${comando.bot}: ${comando.testo.slice(0, 80)}`);
-          await sendStatus(cfg, { occupato: comando.bot });
-          const r = await runMausbotJob(comando, cfg);
-          log(r.ok ? `${comando.bot} ha risposto (${r.esito.length} caratteri).` : `Errore ${comando.bot}: ${r.esito}`);
-          await callJarvis(cfg, "/api/mac/esito", { id: comando.id, ok: r.ok, esito: r.esito });
-          await sendStatus(cfg, { occupato: null });
-          lastHeartbeat = Date.now();
+          log(`Incarico per ${comando.bot || "bot"}: ${String(comando.testo || "").slice(0, 80)}`);
+          await sendStatus(cfg, { occupato: comando.bot || "bot" });
+          try {
+            const r = await runMausbotJob(comando, cfg);
+            log(r.ok ? `${comando.bot} ha risposto (${r.esito.length} caratteri).` : `Errore ${comando.bot}: ${r.esito}`);
+            await callJarvis(cfg, "/api/mac/esito", { id: comando.id, ok: r.ok, esito: r.esito });
+          } catch (jobErr) {
+            const msg = String(jobErr?.message || "errore interno sul Mac").slice(0, 200);
+            log(`Errore imprevisto su ${comando.bot || "bot"}: ${msg}`);
+            await callJarvis(cfg, "/api/mac/esito", { id: comando.id, ok: false, esito: msg }).catch(() => {});
+          } finally {
+            await sendStatus(cfg, { occupato: null });
+            lastHeartbeat = Date.now();
+          }
         } else {
           const valid = validateMacCommand(comando);
           const exec = valid ? execFor(valid, { musicApp: cfg.musicApp }) : null;

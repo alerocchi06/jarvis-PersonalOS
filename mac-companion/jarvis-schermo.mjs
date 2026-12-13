@@ -46,6 +46,7 @@ function run(file, argv, { input = null, timeout = 60_000 } = {}) {
       resolve({ ok: !error, stdout: String(stdout || "").trim(), stderr: String(stderr || "").trim() });
     });
     if (input != null) {
+      child.stdin.on("error", () => {});
       child.stdin.write(input);
       child.stdin.end();
     }
@@ -103,7 +104,7 @@ async function main() {
       imgPath = join(tmpdir(), `jarvis-schermo-${Date.now()}.jpg`);
       const capArgs = flagTutto ? ["-x", "-t", "jpg", imgPath] : ["-i", "-x", "-t", "jpg", imgPath];
       const cap = await run("/usr/sbin/screencapture", capArgs, { timeout: 120_000 });
-      if (!cap.ok || !existsSync(imgPath)) process.exit(0); // annullato con Esc
+      if (!cap.ok || !existsSync(imgPath)) return; // annullato con Esc (return così finally pulisce sempre)
       // Riduce lato lungo a max 1600px così resta ben sotto 5 MB e arriva in 1 secondo
       await run("/usr/bin/sips", ["-Z", "1600", "-s", "formatOptions", "80", imgPath], { timeout: 15_000 });
     }
@@ -114,7 +115,7 @@ async function main() {
         ? "Cosa vuoi chiedere o segnare su Jarvis?"
         : "Cosa vuoi chiedere a Jarvis su questo screenshot? (lascia vuoto per spiegazione breve)";
       const r = await chiediDialogo(promptMsg, "");
-      if (r === null) process.exit(0); // utente ha premuto Annulla
+      if (r === null) return; // utente ha premuto Annulla (return così finally cancella lo screenshot temporaneo)
       testo = r.trim();
     }
 
@@ -131,7 +132,7 @@ async function main() {
         signal: AbortSignal.timeout(55_000),
       });
     } else {
-      if (!testo) process.exit(0);
+      if (!testo) return;
       res = await fetch(`${cfg.url}/api/siri`, {
         method: "POST",
         headers: {
@@ -146,9 +147,11 @@ async function main() {
     const rispostaRaw = (await res.text()).trim();
     const risposta = res.status === 401
       ? 'Chiave siriToken non accettata da Jarvis: controlla "siriToken" in ~/.jarvis-mac.json rispetto a SIRI_TOKEN su Vercel.'
-      : (rispostaRaw || "Nessuna risposta da Jarvis.");
+      : !res.ok
+        ? `Jarvis ha risposto con errore HTTP ${res.status}. Riprova tra un attimo.`
+        : (rispostaRaw || "Nessuna risposta da Jarvis.");
     console.log(risposta);
-    if (flagVoce) run("/usr/bin/say", ["-v", "Alice", risposta.slice(0, 500)]).catch(() => {});
+    if (flagVoce) run("/usr/bin/say", ["-v", "Alice", "--", risposta.slice(0, 500)]).catch(() => {});
     await mostraRisposta(risposta);
   } finally {
     if (imgPath && existsSync(imgPath)) {

@@ -51,7 +51,7 @@ export function elencaNoteApple(cartelle = null) {
     return Promise.resolve(cache.notes);
   }
   return new Promise((resolve) => {
-    execFile("/usr/bin/osascript", ["-l", "JavaScript", "-e", JXA_NOTES, ...dirs], { timeout: 6000, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => {
+    execFile("/usr/bin/osascript", ["-l", "JavaScript", "-e", JXA_NOTES, "--", ...dirs], { timeout: 6000, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => {
       if (err) {
         cache = { at: Date.now(), key, notes: [] };
         return resolve([]);

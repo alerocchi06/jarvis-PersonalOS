@@ -21,6 +21,8 @@ import { elencaNoteApple } from "./jarvis-apple-notes.mjs";
 const MAX_FILES = 120;
 const MAX_DEPTH = 4;
 const MAX_SIZE_BYTES = 25 * 1024 * 1024;
+const MAX_CACHE_ENTRIES = 80;
+const FULLTEXT_BUDGET_MS = 25_000;
 const textCache = new Map(); // path -> { mtime, text }
 
 const JXA_PDF = `
@@ -132,6 +134,10 @@ export async function leggiTestoFile(doc) {
     if (!raw) raw = await runTool("/usr/bin/python3", ["-c", PY_PPTX, doc.path], 15000);
   }
   const pulito = pulisciTestoDocumento(raw, 18000);
+  if (textCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = textCache.keys().next().value;
+    if (oldestKey !== undefined) textCache.delete(oldestKey);
+  }
   textCache.set(doc.path, { mtime: doc.mtime, text: pulito });
   return pulito;
 }
@@ -166,7 +172,9 @@ export async function preparaContestoDocumenti(richiesta, cfgDirs = null, { appl
   // 2) Ricerca full-text DENTRO il contenuto dei documenti (fino ai 20 più recenti)
   // Così "dove parlano del teorema di Weierstrass?" trova la pagina giusta anche se il file si chiama Lezione_07.pdf!
   const candidati = [];
+  const scadenza = Date.now() + FULLTEXT_BUDGET_MS;
   for (const d of docs.slice(0, 20)) {
+    if (Date.now() > scadenza) break;
     const contenuto = await leggiTestoFile(d);
     if (!contenuto) continue;
     for (const p of spezzaInParagrafi(contenuto, 1000, 120)) {

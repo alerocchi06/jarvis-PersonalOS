@@ -55,8 +55,8 @@ self.addEventListener("activate", (event) => {
       // versione — non solo da qui in avanti.
       .then(() => caches.open(CACHE_NAME))
       .then(prune)
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 // Solo _next/static/ (script, chunk, font — tutti con un hash del
@@ -102,8 +102,9 @@ self.addEventListener("notificationclick", (event) => {
     return self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const c of clientList) {
         if (c.url.startsWith(self.location.origin) && "focus" in c) {
-          if ("navigate" in c) c.navigate(url);
-          return c.focus();
+          const target = new URL(url, self.location.origin).href;
+          const nav = "navigate" in c && c.url !== target ? c.navigate(url).catch(() => c) : Promise.resolve(c);
+          return nav.then(() => c.focus());
         }
       }
       return self.clients.openWindow(url);
@@ -175,6 +176,7 @@ async function dbTutte(modo, fn) {
     const out = fn(tx.objectStore("coda"));
     tx.oncomplete = () => { db.close(); resolve(out && out.result !== undefined ? out.result : undefined); };
     tx.onerror = () => { db.close(); reject(tx.error); };
+    tx.onabort = () => { db.close(); reject(tx.error || new Error("tx aborted")); };
   });
 }
 const elenco = () => dbTutte("readonly", (s) => s.getAll());
@@ -291,7 +293,7 @@ async function accodata(request) {
         profilo = dati.profile;
         await c.put(chiave, new Response(JSON.stringify(dati), { headers: { "Content-Type": "application/json" } }));
       }
-      return new Response(JSON.stringify({ queued: true, offline: true, profile: profilo }), { status: 202, headers: { "Content-Type": "application/json" } });
+      return new Response(JSON.stringify(profilo ? { queued: true, offline: true, profile: profilo } : { queued: true, offline: true }), { status: 202, headers: { "Content-Type": "application/json" } });
     } catch {}
   }
   // un task completato offline: anche la copia di /api/tasks lo segna fatto (OfflineRegole.segnaFatto)
