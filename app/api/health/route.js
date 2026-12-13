@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { readDailyLogs } from "@/lib/store";
-import { getDateKey } from "@/lib/date";
+import { getTodayKey } from "@/lib/date";
 
 // Pura aggregazione dei log giornalieri che Nutrizione ha già prodotto:
 // niente modello, niente scrittura (Parte 5.6). Le medie contano solo i
@@ -9,12 +9,11 @@ import { getDateKey } from "@/lib/date";
 export async function GET() {
   try {
 
-    const today = new Date();
-    const from = new Date(today);
-    from.setDate(from.getDate() - 29);
+    const todayKey = getTodayKey();
+    const fromKey = new Date(Date.parse(`${todayKey}T12:00:00Z`) - 29 * 86400000).toISOString().slice(0, 10);
 
     // Solo pasti e salute: abitudini e medicine di 30 giorni non servono qui.
-    const logs = await readDailyLogs(getDateKey(from), getDateKey(today), { columns: "date,meals,health" });
+    const logs = await readDailyLogs(fromKey, todayKey, { columns: "date,meals,health" });
 
     // Una riga esiste se c'è almeno un pasto o un dato di Salute (peso) per
     // quel giorno — sono due fonti indipendenti, non sempre coincidono.

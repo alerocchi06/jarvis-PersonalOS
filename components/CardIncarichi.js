@@ -162,8 +162,8 @@ export default function CardIncarichi({ grouped = false, onStats = null }) {
       setProfile((p) => ({ ...p, ticketWatchlist: salvata }));
     } catch {
       avvisaNonSalvato("la voce da seguire");
-      const fresh = await fetch("/api/profile", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
-      if (fresh) setProfile(fresh.profile);
+      const fresh = await fetch("/api/profile", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (fresh?.profile) setProfile(fresh.profile);
     } finally {
       setSavingWatchlistItem(false);
     }
@@ -178,8 +178,8 @@ export default function CardIncarichi({ grouped = false, onStats = null }) {
       setProfile((p) => ({ ...p, ticketWatchlist: salvata }));
     } catch {
       avvisaNonSalvato("la voce tolta");
-      const fresh = await fetch("/api/profile", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
-      if (fresh) setProfile(fresh.profile);
+      const fresh = await fetch("/api/profile", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (fresh?.profile) setProfile(fresh.profile);
     }
   }
 

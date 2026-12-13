@@ -476,7 +476,13 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
         while (Date.now() < scadenza && !controller.signal.aborted && !closedRef.current) {
           await new Promise((r) => setTimeout(r, 2500));
           if (controller.signal.aborted || closedRef.current) break;
-          const poll = await fetch(`/api/mausbot?id=${encodeURIComponent(data.id)}`, { cache: "no-store", signal: controller.signal });
+          let poll;
+          try {
+            poll = await fetch(`/api/mausbot?id=${encodeURIComponent(data.id)}`, { cache: "no-store", signal: controller.signal });
+          } catch (pollErr) {
+            if (pollErr?.name === "AbortError") throw pollErr;
+            continue;
+          }
           if (!poll.ok) continue;
           const job = await poll.json().catch(() => null);
           if (!job) continue;
@@ -555,25 +561,31 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       let buf = "";
+      const processaRiga = (rawLine) => {
+        const line = rawLine.trim();
+        if (!line) return;
+        try {
+          const ev = JSON.parse(line);
+          if (ev.type === "testo") {
+            finalText += ev.testo;
+            speaker?.push(ev.testo);
+          }
+          handleEvent(ev);
+        } catch {}
+      };
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
         buf += dec.decode(value, { stream: true });
         let nl;
         while ((nl = buf.indexOf("\n")) >= 0) {
-          const line = buf.slice(0, nl).trim();
+          const line = buf.slice(0, nl);
           buf = buf.slice(nl + 1);
-          if (!line) continue;
-          try {
-            const ev = JSON.parse(line);
-            if (ev.type === "testo") {
-              finalText += ev.testo;
-              speaker?.push(ev.testo);
-            }
-            handleEvent(ev);
-          } catch {}
+          processaRiga(line);
         }
       }
+      buf += dec.decode();
+      if (buf.trim()) processaRiga(buf);
     } catch (error) {
       if (error?.name !== "AbortError") {
         setFailed(true);
@@ -611,7 +623,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
       const res = await fetch("/api/jarvis/azione", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: act.token }) });
       const data = await res.json().catch(() => ({}));
       setActions((a) => a.map((x, j) => (j === i ? { ...x, state: res.ok ? "ok" : "err", esito: data.esito || data.error, undo: data.undo || null } : x)));
-      if (res.ok && data.undo) setTimeout(() => setActions((a) => a.map((x, j) => (j === i && x.state === "ok" ? { ...x, undo: null } : x))), 20000);
+      if (res.ok && data.undo) setTimeout(() => setActions((a) => a.map((x) => (x.token === act.token && x.state === "ok" ? { ...x, undo: null } : x))), 20000);
       if (res.ok) { notifyCapture(); orbState("done"); }
     } catch {
       setActions((a) => a.map((x, j) => (j === i ? { ...x, state: "err", esito: "Errore di rete." } : x)));

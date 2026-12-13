@@ -57,9 +57,16 @@ export default function PalestraLyfta({ active }) {
     if (Date.now() - ultimaSync > 3 * 60 * 1000) {
       ultimaSync = Date.now();
       fetch("/api/lyfta/sync", { method: "POST" })
-        .then((r) => r.json())
+        .then((r) => (r.ok ? r.json() : null))
         .then((s) => { if (s) { ultimaLyfta = s; setLyfta(s); } return s; })
-        .then((s) => { if (s?.vociScritte > 0) fetch("/api/health", { cache: "no-store" }).then((r) => r.json()).then((d) => setRows(d.rows || [])).catch(() => {}); })
+        .then((s) => {
+          if (s?.vociScritte > 0) {
+            fetch("/api/health", { cache: "no-store" })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((d) => { if (Array.isArray(d?.rows)) setRows(d.rows); })
+              .catch(() => {});
+          }
+        })
         .catch(() => {});
     }
   }, 5 * 60 * 1000, active);
