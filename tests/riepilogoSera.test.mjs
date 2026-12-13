@@ -43,3 +43,34 @@ test("una giornata vuota", () => {
   assert.equal(r.testo, "Oggi niente di segnato.\nDomani nessun impegno a orario.");
   assert.equal(domaniDi("2026-12-31"), "2027-01-01");
 });
+
+test("il riepilogo della sera include i voli di domani con terminal, PNR e stato check-in", () => {
+  const r = riepilogoSera({
+    oggi: "2026-12-13",
+    adesso: new Date("2026-12-13T20:00:00+01:00"),
+    voli: [
+      {
+        compagnia: "Wizz Air",
+        numeroVolo: "W4 6803",
+        origine: "Milano",
+        aeroportoPartenza: "TRN",
+        destinazione: "Roma Fiumicino",
+        aeroportoArrivo: "FCO",
+        data: "2026-12-14",
+        ora: "19:30",
+        terminal: "Terminal 1",
+        codice: "ABC123",
+        postoScelto: false,
+      },
+      {
+        compagnia: "Ryanair",
+        numeroVolo: "FR 100",
+        data: "2026-12-20",
+        ora: "09:00",
+      },
+    ],
+  });
+  assert.match(r.testo, /✈️ Domani: Wizz Air W4 6803 \(Milano TRN → Roma Fiumicino FCO\) — alle 19:30 · Terminal 1 · PNR ABC123 · check-in aperto\./);
+  assert.doesNotMatch(r.testo, /Ryanair/);
+  assert.equal(r.breve, "✈️ Domani Wizz Air W4 6803 alle 19:30");
+});

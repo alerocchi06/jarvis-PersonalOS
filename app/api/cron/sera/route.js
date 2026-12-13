@@ -7,6 +7,7 @@ import { isHabitDone } from "@/lib/habits";
 import { haFunzione } from "@/lib/app";
 import { eventiUniversita, senzaLezioniDoppie } from "@/lib/calendarioUni";
 import { riepilogoSera, domaniDi } from "@/lib/riepilogoSera";
+import { elencaVoliDaViaggi } from "@/lib/voli";
 import { notifica } from "@/lib/notifica";
 import { eseguiAutomazioni } from "@/lib/automazioniEsegui";
 
@@ -26,7 +27,7 @@ export async function GET(request) {
       readTasksForList(),
       readWeekReviewRaw(inizioGiorno(oggi)),
       readDailyLog(oggi),
-      readProfile({ light: true }),
+      readProfile(),
       getCalendarEvents().catch(() => ({ events: [] })),
       readAppointmentsLight().catch(() => []),
       haFunzione("universita") ? readUniversitaCalendario().catch(() => null) : null,
@@ -43,6 +44,7 @@ export async function GET(request) {
       abitudiniTotali: habits.length,
       eventi,
       esami: uni?.exams || [],
+      voli: elencaVoliDaViaggi(profile.trips || []),
     });
     if (prova) return NextResponse.json({ ok: true, prova: true, inviato: false, ...r });
     await notifica({ tipo: "sera", titolo: r.titolo, testo: r.testo, breve: r.breve });

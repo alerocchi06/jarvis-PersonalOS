@@ -5,10 +5,12 @@ import { deleteLink, readLinks } from "@/lib/store";
 // non ha senso "scollega tutto", va tolto uno per uno.
 export async function DELETE(request, { params }) {
   const { id } = await params;
-  // Indipendenti fra loro (deleteLink non ha bisogno di sapere cosa c'era
-  // prima) — lette in parallelo invece che una via l'altra.
-  const [links] = await Promise.all([readLinks(), deleteLink(id)]);
+  // Prima si legge il collegamento per avere peerUrl e outgoingSecret,
+  // poi lo si cancella: in parallelo deleteLink poteva finire prima di
+  // readLinks facendo saltare la notifica unlink-sync all'altro Jarvis.
+  const links = await readLinks();
   const link = links.find((l) => l.id === id);
+  await deleteLink(id);
   // Avvisa l'altro lato che il collegamento non c'è più, così non resta
   // "collegato" lì mentre qui è già sparito (vedi unlink-sync) — un
   // tentativo con after(), non deve mai far fallire né rallentare lo
