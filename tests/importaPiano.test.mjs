@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { leggiRisposta, unisciUniversita, appuntamentiDaEventi, isoDaRoma, ora, data, giorno, istruzioni } from "../lib/importaPiano.js";
+import { getHourOf } from "../lib/date.js";
 
 test("orari, date e giorni scritti in modi diversi", () => {
   assert.equal(ora("8.30"), "08:30");
@@ -85,4 +86,17 @@ test("eventi → appuntamenti: ora di Roma, durata, tutto il giorno, niente dopp
   assert.equal(a[1].end, "2027-01-20T23:00:00.000Z");
   assert.equal(a[0].source, "import-piano");
   assert.equal(appuntamentiDaEventi(eventi, a, opz).length, 0, "reimportare non li raddoppia");
+});
+
+test("regressione fuso e ora legale: isoDaRoma nei giorni di cambio ora e getHourOf con stringa ISO", () => {
+  // 29 marzo 2026 alle 01:30 di Roma è ancora CET (+01:00) → 00:30 UTC (prima del fix usciva 23:30 UTC del 28!)
+  assert.equal(isoDaRoma("2026-03-29", "01:30"), "2026-03-29T00:30:00.000Z");
+  // 29 marzo 2026 alle 03:30 di Roma è già CEST (+02:00) → 01:30 UTC
+  assert.equal(isoDaRoma("2026-03-29", "03:30"), "2026-03-29T01:30:00.000Z");
+  // 25 ottobre 2026 alle 01:30 di Roma è ancora CEST (+02:00) → 23:30 UTC del 24
+  assert.equal(isoDaRoma("2026-10-25", "01:30"), "2026-10-24T23:30:00.000Z");
+  // getHourOf accetta sia Date sia stringa ISO, e restituisce 0 a mezzanotte (mai 24)
+  assert.equal(getHourOf("2026-12-13T23:30:00.000Z"), 0);
+  assert.equal(getHourOf(new Date("2026-12-13T18:00:00.000Z")), 19);
+  assert.ok(Number.isNaN(getHourOf("non-una-data")));
 });
