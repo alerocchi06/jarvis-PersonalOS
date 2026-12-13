@@ -36,7 +36,7 @@ export async function POST(request) {
   const mio = soloCifre(process.env.WHATSAPP_MIO_NUMERO);
   if (!m || !mio || m.da !== mio || visti.has(m.id) || !twilioWhatsappConfigurato()) return VUOTA();
   visti.add(m.id);
-  if (visti.size > 500) visti.clear();
+  while (visti.size > 500) visti.delete(visti.values().next().value);
   const invia = (t) => inviaTestoTwilio(m.da, t);
   after(async () => {
     try {

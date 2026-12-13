@@ -34,7 +34,7 @@ export async function POST(request) {
   const adesso = Date.now();
   const da_fare = messaggiDi(corpo).filter((m) => mio && m.da === mio && !visti.has(m.id) && (!m.quando || adesso - m.quando < 10 * 60 * 1000));
   for (const m of da_fare) visti.add(m.id);
-  if (visti.size > 500) visti.clear();
+  while (visti.size > 500) visti.delete(visti.values().next().value);
   if (da_fare.length && whatsappConfigurato()) {
     after(async () => {
       for (const m of da_fare) {
