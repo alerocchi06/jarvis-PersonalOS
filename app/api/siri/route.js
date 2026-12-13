@@ -4,8 +4,8 @@ import { runCapture } from "@/lib/capture";
 import { streamAgentAnswer, pickAgent } from "@/lib/agent";
 import { readWeekReview, formatWeekReview } from "@/lib/weekReview";
 import { recordLoginFailure, countRecentLoginFailures } from "@/lib/store";
-import { sembraDomandaParlata, chiedeLaSettimana, perLaVoce, confermaParlata } from "@/lib/siri";
-import { leggiScreenshot } from "@/lib/siriScreenshot";
+import { sembraDomandaParlata, chiedeLaSettimana, perLaVoce, confermaParlata, eDomandaSuScreenshot } from "@/lib/siri";
+import { leggiScreenshot, rispondiSuScreenshot } from "@/lib/siriScreenshot";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -82,7 +82,13 @@ export async function POST(request) {
       const { file } = richiesta;
       if (!TIPI_IMMAGINE.includes(file.type)) return parla("Questa immagine non la so leggere: nel comando aggiungi «Converti immagine» in JPEG.", 415);
       if (file.size > IMMAGINE_MAX) return parla("L'immagine è troppo grande: nel comando aggiungi «Ridimensiona immagine».", 413);
-      const letto = await leggiScreenshot({ base64Image: Buffer.from(await file.arrayBuffer()).toString("base64"), mediaType: file.type });
+      const base64Image = Buffer.from(await file.arrayBuffer()).toString("base64");
+      if (eDomandaSuScreenshot(richiesta.modo, testo)) {
+        const risposta = await rispondiSuScreenshot({ base64Image, mediaType: file.type, domanda: testo });
+        if (!risposta) return parla("Non sono riuscito a leggere lo screenshot, riprova.", 502);
+        return parla(risposta);
+      }
+      const letto = await leggiScreenshot({ base64Image, mediaType: file.type, nota: testo });
       if (!letto) return parla("Non sono riuscito a leggere lo screenshot, riprova.", 502);
       if (letto.tipo === "scontrino") return parla("Sembra uno scontrino: le spese da foto le registri dall'app, in Soldi, con la fotocamera.");
       if (!letto.frasi.length) return parla("Non ho trovato niente da segnare in questa immagine.");

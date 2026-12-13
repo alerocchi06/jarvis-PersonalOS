@@ -4,7 +4,8 @@ Questa cartella contiene i micro-programmi gratuiti che girano sul tuo Mac in ba
 
 1. **Comandi Mac (`jarvis-mac.mjs`)**: esegue sul Mac le azioni che confermi da Jarvis (aprire un'app, musica, volume, notifica, Comando rapido, e opzionalmente statistiche senza testo dei Messaggi).
 2. **Bot AI locali (`jarvis-mausbot.mjs`)**: micro-ponte leggero e headless (0% batteria a riposo, zero finestra grafica) che collega i bot locali del Mac a Jarvis, alla Casa Pixel e a WhatsApp (`/agenti`).
-3. **Secondo Cervello (`jarvis-docs.mjs`)**: legge localmente i documenti che metti nella cartella sicura `~/Jarvis-Documenti` (PDF, Word, PowerPoint, testo/Markdown) con filtro privacy automatico, così i bot possono riassumere slide, controllare contratti e salvare flashcard direttamente in Jarvis.
+3. **Secondo Cervello (`jarvis-docs.mjs`)**: legge localmente i documenti che metti nella cartella sicura `~/Jarvis-Documenti` (PDF, Word, PowerPoint, testo/Markdown) e le cartelle opt-in delle Note di Apple con filtro privacy automatico, così i bot possono riassumere slide, controllare contratti e salvare flashcard direttamente in Jarvis.
+4. **Scorciatoia schermo (`jarvis-schermo.mjs`)**: si avvia solo quando premi la scorciatoia globale sul Mac (es. `⌘ + Shift + J`, **0% batteria a riposo**), cattura lo schermo o un'area, invia la domanda a Jarvis (`/api/siri`, solo Anthropic) e mostra/copia subito la risposta. Vedi [docs/installazione.md — Step 7.7](../docs/installazione.md#77-scorciatoia-globale-sul-mac-chiedi-a-jarvis-su-ciò-che-hai-sullo-schermo-jarvis-schermomjs).
 
 ---
 

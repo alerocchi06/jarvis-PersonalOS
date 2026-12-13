@@ -5,7 +5,7 @@ import { inFila } from "@/lib/scrittureInFila";
 import { cachedFetch } from "@/lib/fetchCache";
 import { notifyCapture } from "@/lib/useAutoRefresh";
 import { getTodayKey } from "@/lib/date";
-import { fraseUni, giorniA, orarioInCorso } from "@/lib/uniFrase";
+import { fraseUni, giorniA, orarioInCorso, settimaneDiFuoco } from "@/lib/uniFrase";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import Ico from "./Ico";
 import { useTelefono } from "@/lib/useTelefono";
@@ -516,7 +516,14 @@ export default function ScreenUniversita({ active }) {
           {upcomingExams.length === 0 ? (
             <span className="dim" style={{ fontSize: "12.5px" }}>Nessun esame in programma</span>
           ) : (
-            <div className="uni-esami">
+            <>
+              {settimaneDiFuoco(upcomingExams, todayKey).map((f) => (
+                <div className="uni-fuoco" key={f.dal} role="status">
+                  <b>🔥 Settimana di fuoco · {f.traGiorni === 0 ? "inizia oggi" : f.traGiorni === 1 ? "inizia domani" : `tra ${f.traGiorni} giorni`} ({fmtDate(f.dal)}{f.al !== f.dal ? ` – ${fmtDate(f.al)}` : ""})</b>
+                  <span>{f.etichetta} — conviene partire in anticipo.</span>
+                </div>
+              ))}
+              <div className="uni-esami">
               {upcomingExams.map((e) => {
                 const topics = e.topics || [];
                 const topicsDone = topics.filter((t) => t.done).length;
@@ -556,6 +563,7 @@ export default function ScreenUniversita({ active }) {
                 );
               })}
             </div>
+            </>
           )}
         </div>
 

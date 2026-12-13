@@ -11,12 +11,14 @@ All notable milestones of **Jarvis — Personal OS**.
   - **Two-stage enrichment with privacy firewall**: queues a local Mac bot using **public-only flight details** (never PNR, name, email, or local Second Brain docs), with an **automatic cloud web-search parachute** (free Groq `searchWithGroq` first, Anthropic `web_search` fallback) if the Mac hasn't come online within 24h of departure or 2h of check-in opening.
   - Sends a single **push + WhatsApp alert** as soon as check-in opens with airline, flight number, departure time, terminal, PNR, and direct check-in link.
 - **Trips Flight Card UI (`components/CardViaggi.js`, `app/look-viaggi.css`)**: displays airline, flight number, terminal, live check-in status & opening time, direct check-in link, and a ≥40px **"Posto scelto"** toggle that immediately recalculates check-in opening.
-- **Complete Installation Guide (`docs/installazione.md`)**: step-by-step setup covering local dev, Supabase schema/migrations, `pg_cron` schedulers (`cron_voli.sql`, `cron_offerte.sql`, `cron_ricerche.sql`), Vercel deploy, WhatsApp, and Mac Companion.
+- **Complete Installation Guide (`docs/installazione.md`)**: step-by-step setup covering local dev, Supabase schema/migrations, `pg_cron` schedulers (`cron_voli.sql`, `cron_offerte.sql`, `cron_ricerche.sql`), Vercel deploy, WhatsApp, Mac Companion, plus a **1-copy-paste AI-guided setup prompt** for non-coders.
+- **0%-Idle-Battery Mac Screen Assistant (`mac-companion/jarvis-schermo.mjs` + `/api/siri` question-on-screenshot mode)**: capture any screen area via global macOS shortcut (`⌘+Shift+J`) and ask Jarvis about slides, exercises, or errors (strictly Anthropic-only for privacy, no persistent Electron app).
+- **University Crunch-Week Detector (`settimaneDiFuoco` in `lib/uniFrase.js` + `ScreenUniversita.js`)**: zero-LLM alert highlighting 7-day clusters with 2+ upcoming exams.
 
 ### Improved
 - Expanded Gmail flight sender detection across major European airlines (`lib/gmail.js`).
 - Added lightweight single-column `readTrips()` / `updateTrips()` store helpers (`lib/storeParts/mirate.js`) so the 15-min flight cron uses minimal DB egress.
-- **904 unit tests passing** across pure flight rules, DST timezones, privacy shield, Mac/cloud lifecycle flows, AI policy, Safe MCP, Second Brain, automations, and WhatsApp.
+- **907 unit tests passing** across pure flight rules, DST timezones, privacy shield, Mac/cloud lifecycle flows, screen-assistant routing, crunch weeks, AI policy, Safe MCP, Second Brain, automations, and WhatsApp.
 
 ## [1.0.0] — 2026-12-12
 

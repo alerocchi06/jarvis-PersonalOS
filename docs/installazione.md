@@ -1,6 +1,13 @@
 # Guida completa all'installazione di Jarvis (da zero)
 
-Questa guida spiega passo per passo come replicare **ogni singolo pezzo** di Jarvis su una macchina nuova: app web, database Supabase, deploy su Vercel, sveglie automatiche (check-in voli ogni 15 minuti, offerte, ricerche), **ponte Mac per i bot AI locali**, **Secondo Cervello documentale + Note di Apple**, **WhatsApp**, **Gmail/Calendari**, voce, notifiche Push e scorciatoie iPhone.
+Questa guida spiega passo per passo come replicare **ogni singolo pezzo** di Jarvis su una macchina nuova: app web, database Supabase, deploy su Vercel, sveglie automatiche (check-in voli ogni 15 minuti, offerte, ricerche), **ponte Mac per i bot AI locali**, **scorciatoia Mac "chiedi su ciò che ho sullo schermo"**, **Secondo Cervello documentale + Note di Apple**, **WhatsApp**, **Gmail/Calendari**, voce, notifiche Push e scorciatoie iPhone.
+
+> **🤖 Non sai programmare? Fallo installare alla tua AI (1 copia-incolla)**
+> Apri questa cartella in **Claude Code**, **Antigravity**, **Cursor**, **OpenCode** o **Codex** e incolla questo messaggio:
+>
+> ```text
+> Leggi docs/installazione.md e .env.example. Guidami passo-passo a installare e configurare Jarvis da zero sul mio computer, una domanda alla volta, in italiano semplice. Chiedimi prima quali moduli opzionali voglio (solo base, WhatsApp, voli/check-in, ponte Mac, scorciatoia schermo), genera tu i segreti casuali, guidami dove cliccare su Supabase/Vercel e verifica che funzioni tutto con npm test. Non stampare mai le mie chiavi in chat.
+> ```
 
 > Tutte le integrazioni oltre il blocco **Obbligatorio** (Step 1–3) sono **opzionali**: puoi accenderle una alla volta quando ti servono.
 
@@ -235,6 +242,7 @@ Crea **`~/.jarvis-mac.json`** (permessi solo utente `chmod 600 ~/.jarvis-mac.jso
 {
   "url": "https://IL-TUO-JARVIS.vercel.app",
   "secret": "LO_STESSO_VALORE_DI_MAC_SECRET",
+  "siriToken": "LO_STESSO_VALORE_DI_SIRI_TOKEN",
   "musicApp": "Music",
   "docsDirs": ["~/Jarvis-Documenti"],
   "appleNotesFolders": ["Jarvis", "Università"]
@@ -268,6 +276,25 @@ Crea **`~/.jarvis-mac.json`** (permessi solo utente `chmod 600 ~/.jarvis-mac.jso
 6. Da Jarvis (Modalità Jarvis `⌘J`) o da WhatsApp scrivi **`/agenti`** per vedere i bot online e provarne uno (es. `Ivy: quali terminal ha l'aeroporto di Roma Fiumicino?`).
 
 > **Nota sui voli:** quando aggiungi un volo senza terminal, Jarvis accoda automaticamente **Ivy** con i soli dati pubblici (mai PNR né documenti locali). Se il Mac non si accende entro 24 ore dalla partenza, il cron `/api/cron/voli` usa da solo il paracadute web cloud senza aspettare il Mac.
+
+### 7.7 Scorciatoia globale sul Mac: "Chiedi a Jarvis su ciò che ho sullo schermo" (`jarvis-schermo.mjs`)
+Zero app Electron sempre aperte, **0% batteria a riposo**: lo script si esegue solo quando premi la tua scorciatoia da tastiera da qualsiasi finestra del Mac (mentre studi un PDF, guardi una slide o hai un errore a schermo).
+
+1. Assicurati di avere **`SIRI_TOKEN`** su Vercel (una stringa casuale da `openssl rand -hex 32`) e lo stesso valore in `~/.jarvis-mac.json` alla chiave `"siriToken"`.
+2. Prova subito dal Terminale:
+   ```bash
+   node mac-companion/jarvis-schermo.mjs             # selezioni un'area dello schermo e scrivi la domanda
+   node mac-companion/jarvis-schermo.mjs --tutto     # cattura tutto lo schermo
+   node mac-companion/jarvis-schermo.mjs --cattura   # salva lo screenshot in calendario/task
+   node mac-companion/jarvis-schermo.mjs --solo-testo # chiedi o cattura una frase senza screenshot
+   ```
+   La risposta appare subito in una finestra macOS, viene **copiata automaticamente negli appunti** e con `--voce` viene anche letta ad alta voce. *(Tutti gli screenshot passano solo su Anthropic per la privacy e il file temporaneo viene cancellato subito dopo l'invio.)*
+3. **Assegna una scorciatoia globale (es. `⌘ + Shift + J`):**
+   - Apri **Comandi Rapidi** (Shortcuts) sul Mac → **+** (nuovo comando) → aggiungi l'azione **Esegui script shell** con:
+     ```bash
+     /opt/homebrew/bin/node /PERCORSO/DEL/REPO/mac-companion/jarvis-schermo.mjs
+     ```
+   - Nei dettagli del comando (icona `ⓘ` in alto a destra) → **Aggiungi abbreviazione da tastiera** → premi **`⌘ + Shift + J`**. Da quel momento funziona da qualsiasi app!
 
 ---
 
@@ -349,11 +376,12 @@ npx web-push generate-vapid-keys
 ```
 Copia `Public Key` in `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `Private Key` in `VAPID_PRIVATE_KEY` e metti `VAPID_SUBJECT=mailto:tu@example.com`. Su iPhone aggiungi Jarvis alla schermata Home (Safari → Condividi → *Aggiungi alla schermata Home*) e attiva le notifiche in **Impostazioni → Avvisi**.
 
-### Scorciatoie iPhone (cattura rapida + Condividi screenshot → Calendario)
+### Scorciatoie iPhone (cattura rapida + Condividi screenshot → Calendario o Domanda)
 Usa **Comandi Rapidi (iOS Shortcuts)** per inviare una `POST` a:
 - `https://IL-TUO-JARVIS.vercel.app/api/siri`
-- Header: `x-api-secret: IL_TUO_API_SECRET` e `Content-Type: application/json`
-- Body per testo: `{"testo": "..."}` — Body per screenshot dal menu Condividi: `{"immagine": "<base64>", "mediaType": "image/jpeg"}`
+- Header: `Authorization: Bearer IL_TUO_SIRI_TOKEN`
+- Per testo (`Content-Type: application/json`): `{"testo": "..."}`
+- Per screenshot dal menu Condividi: invia l'immagine come **File** (oppure modulo multipart con campo `immagine`, più opzionalmente `modo=domanda` e `testo=...` per fare una domanda sullo screenshot!).
 
 ### Altri moduli opzionali (tutti attivabili solo mettendo le variabili in `.env.example`)
 - **Telegram:** `TELEGRAM_BOT_TOKEN`, `TELEGRAM_USER_ID`, `TELEGRAM_WEBHOOK_SECRET`

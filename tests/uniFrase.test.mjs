@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fraseUni, giorniA, quandoEsame } from "../lib/uniFrase.js";
+import { fraseUni, giorniA, quandoEsame, settimaneDiFuoco } from "../lib/uniFrase.js";
 
 const oggi = "2026-11-06";
 test("giorni e testo", () => {
@@ -35,4 +35,28 @@ test("la lezione che interessa adesso: in corso, prossima, finite, nessuna, senz
   assert.equal(lezioneDelGiorno({ schedule, giorno: 1, ora: "10:00" }).stato, "nessuna");
   assert.equal(lezioneDelGiorno({ schedule: [], giorno: 0, ora: "10:00" }), null);
   assert.equal(lezioneDelGiorno({}), null);
+});
+
+test("settimaneDiFuoco: rileva cluster di 2+ esami entro 7 giorni, ignora singoli/passati e gestisce cambio anno", () => {
+  assert.deepEqual(settimaneDiFuoco([], "2026-12-13"), []);
+  assert.deepEqual(settimaneDiFuoco([{ subject: "Analisi", date: "2026-12-20" }], "2026-12-13"), []);
+  // 2 esami a 10 giorni di distanza: nessuna settimana di fuoco
+  assert.deepEqual(
+    settimaneDiFuoco([{ subject: "Analisi", date: "2026-12-20" }, { subject: "Fisica", date: "2026-12-30" }], "2026-12-13"),
+    []
+  );
+  // 2 esami a cavallo d'anno (30 dic + 3 gen = 5 giorni) + esame passato ignorato + 2 esami a febbraio
+  const r = settimaneDiFuoco([
+    { subject: "Passato", date: "2026-12-01" },
+    { subject: "Analisi 1", date: "2026-12-30" },
+    { subject: "Fisica 1", date: "2027-01-03" },
+    { subject: "Chimica", date: "2027-02-10" },
+    { subject: "Informatica", date: "2027-02-10" },
+  ], "2026-12-13");
+  assert.equal(r.length, 2);
+  assert.equal(r[0].dal, "2026-12-30");
+  assert.equal(r[0].al, "2027-01-03");
+  assert.equal(r[0].giorniArco, 5);
+  assert.match(r[0].etichetta, /2 esami in 5 giorni: Analisi 1, Fisica 1/);
+  assert.match(r[1].etichetta, /2 esami lo stesso giorno: Chimica, Informatica/);
 });
