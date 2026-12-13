@@ -3,6 +3,8 @@ import { runCapture } from "@/lib/capture";
 import { DESTINATIONS } from "@/lib/classify";
 import { recordLoginFailure, countRecentLoginFailures } from "@/lib/store";
 
+export const maxDuration = 60;
+
 // Due freni (dic 2026, controllo di sicurezza). La chiave della Scorciatoia (x-api-secret, proxy.js) vive in un'app di terzi sul
 // telefono: se finisse in mani sbagliate, ogni cattura costa una classificazione su Anthropic. Con la chiave, al massimo
 // API_MAX catture ogni 15 minuti (nessuno ne detta 40 in un quarto d'ora); dall'app, nessun limite. E un testo enorme non si

@@ -1,15 +1,17 @@
 import { NextResponse } from "next/server";
 import { cronAutorizzato } from "@/lib/cronAuth";
-import { readState, readAppointments } from "@/lib/store";
+import { readProfile, readTasksForList, readAppointments, readExpensesSince } from "@/lib/store";
 import { getCalendarEvents } from "@/lib/calendar";
 import { sendPush } from "@/lib/push";
 import { getTodayKey, getDateKey } from "@/lib/date";
 import { readStreak } from "@/lib/streak";
 import { APP } from "@/lib/app";
-import { fasciaEffettiva } from "@/lib/rimanda";
 import { esamiDaAvvisare } from "@/lib/riepilogoSera";
 import { notifica } from "@/lib/notifica";
 import { eseguiAutomazioni } from "@/lib/automazioniEsegui";
+import { elencaVoliDaViaggi, calcolaCheckin, formattaTratta } from "@/lib/voli";
+
+export const maxDuration = 60;
 
 // Il riepilogo mattutino — Jarvis che avvisa lui, invece di aspettare che
 // tu gli scriva. Chiamata da Vercel Cron (vercel.json), una volta al
@@ -42,8 +44,10 @@ export async function GET(request) {
   // tutto il riepilogo: task e appuntamenti propri di Jarvis restano
   // comunque validi e vale la pena mandarli, un giorno senza gli eventi
   // esterni è meglio di un giorno senza niente.
-  const [state, icalResult] = await Promise.all([
-    readState(),
+  const [profile, tasks, ownRaw, icalResult] = await Promise.all([
+    readProfile(),
+    readTasksForList(),
+    readAppointments(),
     getCalendarEvents().catch((error) => {
       console.error("riepilogo mattutino: calendario esterno non raggiungibile, continuo senza:", error);
       return { events: [] };
@@ -52,26 +56,21 @@ export async function GET(request) {
 
   // Interruttore in Impostazioni → Notifiche: spento, il cron gira lo
   // stesso (Vercel lo chiama comunque ogni giorno) ma non manda niente.
-  if (state.profile.morningBriefingEnabled === false) {
+  if (profile.morningBriefingEnabled === false) {
     return NextResponse.json({ ok: true, skipped: "riepilogo mattutino disattivato" });
   }
 
-  // readAppointments(), non state.appointments: lo stato arriva senza i
-  // documenti (vedi readState in lib/store.js) e qui i biglietti servono
-  // davvero — sono la ragione del 🎫 e dell'invio più sotto.
-  const ownEvents = (await readAppointments()).map((a) => ({ title: a.title, start: a.start, calendar: `${APP.nome}`, documents: a.documents || [] }));
+  const ownEvents = ownRaw.map((a) => ({ title: a.title, start: a.start, calendar: `${APP.nome}`, documents: a.documents || [] }));
   const todayEvents = [...icalResult.events, ...ownEvents]
     .filter((e) => getDateKey(new Date(e.start)) === today)
     .sort((a, b) => a.start.localeCompare(b.start));
 
-  // la fascia vera: un task rimandato a oggi conta come di oggi (lib/rimanda.js)
-  const oggiKey = getTodayKey();
-  const conFascia = state.tasks.map((t) => ({ ...t, fascia: fasciaEffettiva(t, oggiKey) }));
-  const todayTasks = conFascia.filter((t) => !t.completedAt && t.fascia === "oggi");
-  const overdueTasks = conFascia.filter((t) => !t.completedAt && t.fascia === "in-ritardo");
-  const weekGoalTasks = state.tasks.filter((t) => !t.completedAt && t.periodo === "settimana").slice(0, 5);
+  // readTasksForList() applica già fasciaEffettiva(t, oggi)
+  const todayTasks = tasks.filter((t) => !t.completedAt && t.fascia === "oggi");
+  const overdueTasks = tasks.filter((t) => !t.completedAt && t.fascia === "in-ritardo");
+  const weekGoalTasks = tasks.filter((t) => !t.completedAt && t.periodo === "settimana").slice(0, 5);
 
-  const lines = [`☀️ Buongiorno, ${state.profile.name || ""}. Ecco la giornata:`];
+  const lines = [`☀️ Buongiorno, ${profile.name || ""}. Ecco la giornata:`];
 
   lines.push("");
   if (todayEvents.length === 0) {
@@ -88,6 +87,25 @@ export async function GET(request) {
           });
       const ticketMark = e.documents?.length ? " 🎫" : "";
       lines.push(`  ${time} — ${e.title}${ticketMark}`);
+    }
+  }
+
+  // Voli di oggi salvati in Viaggi: terminal, PNR e stato check-in subito a portata di mano
+  const voliOggi = elencaVoliDaViaggi(profile.trips || []).filter((x) => x.volo.data === today);
+  if (voliOggi.length > 0) {
+    lines.push("");
+    lines.push("✈️ Voli di oggi:");
+    for (const { volo: v } of voliOggi) {
+      const calc = calcolaCheckin(v);
+      const chi = [v.compagnia, v.numeroVolo].filter(Boolean).join(" ") || "Volo";
+      const tratta = formattaTratta(v);
+      const dettagli = [
+        v.ora || null,
+        v.terminal || null,
+        v.codice ? `PNR ${v.codice}` : null,
+        calc.stato === "aperto" ? "check-in aperto" : null,
+      ].filter(Boolean).join(" · ");
+      lines.push(`  • ${chi}${tratta ? ` (${tratta})` : ""}${dettagli ? ` — ${dettagli}` : ""}`);
     }
   }
 
@@ -117,7 +135,7 @@ export async function GET(request) {
   // giorno-chiave (non da new Date() diretto) per restare nel fuso giusto.
   const [y, m, d] = today.split("-").map(Number);
   const isSaturday = new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay() === 6;
-  const weightReminderOn = isSaturday && state.profile.weightReminderEnabled !== false;
+  const weightReminderOn = isSaturday && profile.weightReminderEnabled !== false;
   if (weightReminderOn) {
     lines.push("");
     lines.push("⚖️ È sabato — ricordati di mandare il peso al dottore.");
@@ -127,15 +145,18 @@ export async function GET(request) {
   // sabato sopra — un pezzo in più nello stesso messaggio del giorno
   // giusto, non un cron a parte né un secondo messaggio quasi insieme.
   const isMonday = new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay() === 1;
-  if (isMonday && state.profile.weeklySummaryEnabled !== false) {
+  if (isMonday && profile.weeklySummaryEnabled !== false) {
     const weekAgo = new Date(Date.UTC(y, m - 1, d, 12));
     weekAgo.setUTCDate(weekAgo.getUTCDate() - 7);
 
-    const tasksClosed = state.tasks.filter((t) => t.completedAt && new Date(t.completedAt) >= weekAgo);
-    const weekSpending = (state.expenses || [])
+    const tasksClosed = tasks.filter((t) => t.completedAt && new Date(t.completedAt) >= weekAgo);
+    const [weekExpenses, streak] = await Promise.all([
+      readExpensesSince(weekAgo.toISOString()).catch(() => []),
+      readStreak().catch(() => null),
+    ]);
+    const weekSpending = weekExpenses
       .filter((e) => e.amount != null && e.kind !== "entrata" && new Date(e.createdAt) >= weekAgo)
       .reduce((sum, e) => sum + e.amount, 0);
-    const streak = await readStreak().catch(() => null);
 
     lines.push("");
     lines.push("📊 La settimana appena passata:");
@@ -149,7 +170,7 @@ export async function GET(request) {
 
   const documentsToSend = todayEvents.reduce((n, e) => n + (e.documents || []).length, 0);
   // gli esami fra 7 giorni e quelli di domani (4 dic 2026): un avviso a parte, oltre al riepilogo
-  const esami = esamiDaAvvisare(state.profile.university?.exams || [], today);
+  const esami = esamiDaAvvisare(profile.university?.exams || [], today);
   if (prova) {
     return NextResponse.json({ ok: true, prova: true, inviato: false, testo: lines.join("\n"), events: todayEvents.length, tasks: todayTasks.length, overdue: overdueTasks.length, allegati: documentsToSend, esami: esami.map((e) => e.titolo) });
   }

@@ -4,6 +4,8 @@ import { readTicketWatchlist, writeTicketWatchlistState, readProfile } from "@/l
 import { checkWatchlistItem, normalizeWatchState } from "@/lib/ticketWatch";
 import { sendPush } from "@/lib/push";
 
+export const maxDuration = 60;
+
 // Il controllo di "Incarichi → tieni d'occhio" — su Jarvis vive dentro lo
 // stesso cron degli avvisi biglietti via Gmail (funzione non presente qui,
 // vedi CLAUDE.md), ma è indipendente da quello: gira una volta al giorno

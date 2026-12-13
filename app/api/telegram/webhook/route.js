@@ -35,6 +35,8 @@ import { getTodayKey, getDateKey } from "@/lib/date";
 import { fetchT } from "@/lib/fetchTimeout";
 import { APP } from "@/lib/app";
 
+export const maxDuration = 60;
+
 // Il webhook di Telegram (Parte 4, A12). Resta fuori dal cancello per
 // forza — Telegram non conosce la password — e si protegge da sola con due
 // controlli: il segreto che Telegram rimanda in un'intestazione a ogni

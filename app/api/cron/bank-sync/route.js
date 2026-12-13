@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { cronAutorizzato } from "@/lib/cronAuth";
 import { syncBank, bankConfigured } from "@/lib/bank";
 
+export const maxDuration = 60;
+
 // Una volta al giorno (le banche limitano gli accessi automatici): protetta
 // da CRON_SECRET come gli altri cron.
 export async function GET(request) {
