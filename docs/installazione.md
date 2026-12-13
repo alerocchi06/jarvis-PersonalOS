@@ -76,8 +76,13 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 USER_ID=me
 USER_TIMEZONE=Europe/Rome
 
-# Consigliato (gratuito): AI + ricerca web per compiti non sensibili e paracadute voli
+# Consigliato (gratuito): catena AI a costo zero con ripiego automatico
+# (ordine predefinito: Groq → Nemotron 3 su OpenRouter → Nemotron 3 su NVIDIA NIM → Gemini)
 GROQ_API_KEY=gsk_...
+OPENROUTER_API_KEY=sk-or-...    # opzionale: NVIDIA Nemotron 3 Ultra gratis (:free)
+NVIDIA_API_KEY=nvapi-...        # opzionale: NVIDIA Nemotron 3 Super su NVIDIA NIM
+GEMINI_API_KEY=AIza...          # opzionale: Google Gemini 2.5 Flash gratis
+# FREE_LLM_PROVIDER=openrouter  # opzionale: per mettere Nemotron 3 come primo della catena
 ```
 
 ---
