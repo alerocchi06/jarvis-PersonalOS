@@ -77,12 +77,12 @@ USER_ID=me
 USER_TIMEZONE=Europe/Rome
 
 # Consigliato (gratuito): catena AI a costo zero con ripiego automatico
-# (ordine predefinito: Groq → Nemotron 3 su OpenRouter → Nemotron 3 su NVIDIA NIM → Gemini)
-GROQ_API_KEY=gsk_...
+# (ordine predefinito: Nemotron 3 Ultra su NVIDIA NIM → Nemotron 3 Ultra su OpenRouter → Groq → Gemini)
+NVIDIA_API_KEY=nvapi-...        # consigliato: NVIDIA Nemotron 3 Ultra 550B su NVIDIA NIM
 OPENROUTER_API_KEY=sk-or-...    # opzionale: NVIDIA Nemotron 3 Ultra gratis (:free)
-NVIDIA_API_KEY=nvapi-...        # opzionale: NVIDIA Nemotron 3 Super su NVIDIA NIM
+GROQ_API_KEY=gsk_...            # consigliato: velocissimo + ricerca web integrata
 GEMINI_API_KEY=AIza...          # opzionale: Google Gemini 2.5 Flash gratis
-# FREE_LLM_PROVIDER=openrouter  # opzionale: per mettere Nemotron 3 come primo della catena
+# FREE_LLM_PROVIDER=groq        # opzionale: per cambiare il primo servizio della catena
 ```
 
 ---

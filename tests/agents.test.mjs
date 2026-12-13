@@ -118,7 +118,7 @@ test("sceglie il servizio dalla chiave presente, rispetta le preferenze e costru
   assert.equal(freeLlmConfig({ OPENROUTER_API_KEY: "k" }).provider, "openrouter");
   assert.equal(freeLlmConfig({ OPENROUTER_API_KEY: "k" }).model, "nvidia/nemotron-3-ultra-550b-a55b:free");
   assert.equal(freeLlmConfig({ NVIDIA_API_KEY: "k" }).provider, "nvidia");
-  assert.equal(freeLlmConfig({ NVIDIA_API_KEY: "k" }).model, "nvidia/nemotron-3-super-120b-a12b");
+  assert.equal(freeLlmConfig({ NVIDIA_API_KEY: "k" }).model, "nvidia/nemotron-3-ultra-550b-a55b");
   assert.equal(freeLlmConfig({ GROQ_API_KEY: "a", GEMINI_API_KEY: "b", FREE_LLM_PROVIDER: "gemini" }).provider, "gemini");
   assert.equal(freeLlmConfig({ GROQ_API_KEY: "a", FREE_LLM_MODEL: "x/y" }).model, "x/y");
   assert.equal(freeLlmConfig({ GROQ_API_KEY: "a", FREE_LLM_PROVIDER: "boh" }).provider, "groq");
@@ -131,9 +131,16 @@ test("sceglie il servizio dalla chiave presente, rispetta le preferenze e costru
     FREE_LLM_PROVIDER: "openrouter",
     OPENROUTER_MODEL: "nvidia/nemotron-3-nano-30b-a3b:free",
   });
-  assert.deepEqual(catena.map((c) => c.provider), ["openrouter", "groq", "nvidia", "gemini"]);
+  assert.deepEqual(catena.map((c) => c.provider), ["openrouter", "nvidia", "groq", "gemini"]);
   assert.equal(catena[0].model, "nvidia/nemotron-3-nano-30b-a3b:free");
-  assert.equal(catena[1].model, "openai/gpt-oss-120b");
+  assert.equal(catena[1].model, "nvidia/nemotron-3-ultra-550b-a55b");
+  assert.equal(catena[2].model, "openai/gpt-oss-120b");
+
+  // Senza FREE_LLM_PROVIDER, Nemotron 3 Ultra su NVIDIA NIM è il primo della catena quando configurato
+  assert.deepEqual(
+    freeLlmChain({ NVIDIA_API_KEY: "n", GROQ_API_KEY: "g", GEMINI_API_KEY: "m" }).map((c) => c.provider),
+    ["nvidia", "groq", "gemini"]
+  );
 });
 
 test("scatola nera e Go/No-Go vanno al Generale (Claude), senza rubare le domande normali (5 dic 2026)", () => {
