@@ -270,8 +270,9 @@ export default function Home() {
         if (parsed && typeof parsed === "object") setQuickAction(parsed);
       } catch {}
     }
-    const SCHERMATE_VALIDE = new Set(["home", "crm", "finanze", "corpo", "cibo", "universita", "ricerca", "incarichi", "review", "notifiche", "settings"]);
-    if (screen && SCHERMATE_VALIDE.has(screen)) {
+    const SCHERMATE_BASE = new Set(["home", "corpo", "cibo", "altro", "crm", "finanze", "review", "settings"]);
+    const SCHERMATE_FUNZIONE = new Set(["universita", "incarichi", "news", "notifiche", "agenti"]);
+    if (screen && (SCHERMATE_BASE.has(screen) || (SCHERMATE_FUNZIONE.has(screen) && haFunzione(screen)))) {
       const target = screen === "cibo" && !haFunzione("struttura2") ? "corpo" : screen;
       activateScreen(target);
       // La schermata d'apertura aspetta il saluto della Home, che qui non
