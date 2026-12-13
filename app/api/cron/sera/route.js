@@ -8,6 +8,8 @@ import { haFunzione } from "@/lib/app";
 import { eventiUniversita, senzaLezioniDoppie } from "@/lib/calendarioUni";
 import { riepilogoSera, domaniDi } from "@/lib/riepilogoSera";
 import { elencaVoliDaViaggi } from "@/lib/voli";
+import { periodForTime } from "@/lib/medicineSchedule";
+import { isMedicineActive } from "@/lib/dietPlan";
 import { notifica } from "@/lib/notifica";
 import { eseguiAutomazioni } from "@/lib/automazioniEsegui";
 
@@ -36,6 +38,12 @@ export async function GET(request) {
     const altri = [...(ical.events || []), ...propri.map((a) => ({ title: a.title, start: a.start, end: a.end }))];
     // le lezioni già presenti da un'altra parte non si contano due volte
     const eventi = [...altri, ...(uni ? senzaLezioniDoppie(eventiUniversita(uni, { da: domani, a: domani, oggi }), altri) : [])];
+    const taken = log.medicines || {};
+    const medicineMancanti = profile.medicineRemindersEnabled === false
+      ? []
+      : (profile.dietPlan?.medicines || [])
+          .filter((m) => isMedicineActive(m, oggi) && periodForTime(m.time) === "sera" && !taken[m.name])
+          .map((m) => (m.dose ? `${m.name} (${m.dose})` : m.name));
     const r = riepilogoSera({
       oggi,
       taskFatti: raw.completedAt.length,
@@ -45,6 +53,7 @@ export async function GET(request) {
       eventi,
       esami: uni?.exams || [],
       voli: elencaVoliDaViaggi(profile.trips || []),
+      medicineMancanti,
     });
     if (prova) return NextResponse.json({ ok: true, prova: true, inviato: false, ...r });
     await notifica({ tipo: "sera", titolo: r.titolo, testo: r.testo, breve: r.breve });

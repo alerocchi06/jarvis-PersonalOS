@@ -17,7 +17,7 @@ test("gli esami si avvisano 7 giorni prima e il giorno prima, non negli altri", 
   assert.equal(r[1].testo, "L'esame di Analisi1 è domani.");
 });
 
-test("il riepilogo della sera: oggi, domani, il prossimo esame", () => {
+test("il riepilogo della sera: oggi, elenco completo di domani, medicine e prossimo esame", () => {
   const r = riepilogoSera({
     oggi: "2026-12-04", taskFatti: 3, aperti: 1, abitudiniFatte: 2, abitudiniTotali: 4,
     eventi: [
@@ -27,13 +27,14 @@ test("il riepilogo della sera: oggi, domani, il prossimo esame", () => {
       { title: "Oggi", start: "2026-12-04T10:00:00.000Z" },
     ],
     esami: [{ subject: "Fisica1", date: "2026-12-11" }],
+    medicineMancanti: ["Magnesio (1 cps)"],
   });
   assert.equal(r.testo, [
-    "Oggi: 3 task chiusi, abitudini 2 su 4.",
-    "Resta 1 task aperto per oggi.",
-    "Domani: 2 impegni, il primo alle 08:30 (Analisi1).",
-    "Domani è anche: 🎂 Compleanno di Marco.",
-    "Esame di Fisica1 tra 7 giorni.",
+    "Oggi: 3 task chiusi · abitudini 2/4 · 1 task rimasto aperto.",
+    "💊 Da segnare stasera: Magnesio (1 cps).",
+    "*📅 Domani*\n• 08:30 — Analisi1\n• 20:00 — Cena",
+    "📌 Tutto il giorno: 🎂 Compleanno di Marco.",
+    "🎓 Esame di Fisica1 tra 7 giorni.",
   ].join("\n"));
   assert.equal(r.breve, "Domani si parte alle 08:30 — Analisi1");
 });
@@ -44,10 +45,14 @@ test("una giornata vuota", () => {
   assert.equal(domaniDi("2026-12-31"), "2027-01-01");
 });
 
-test("il riepilogo della sera include i voli di domani con terminal, PNR e stato check-in", () => {
+test("il riepilogo della sera include i voli di domani e non li conta due volte tra gli impegni", () => {
   const r = riepilogoSera({
     oggi: "2026-12-13",
     adesso: new Date("2026-12-13T20:00:00+01:00"),
+    eventi: [
+      { title: "Analisi1", start: "2026-12-14T13:30:00.000Z" },
+      { title: "Volo W4 6803 Milano - Roma", start: "2026-12-14T18:30:00.000Z" },
+    ],
     voli: [
       {
         compagnia: "Wizz Air",
@@ -70,6 +75,8 @@ test("il riepilogo della sera include i voli di domani con terminal, PNR e stato
       },
     ],
   });
+  assert.match(r.testo, /\*📅 Domani\*\n• 14:30 — Analisi1/);
+  assert.doesNotMatch(r.testo, /• 19:30 — Volo W4 6803/);
   assert.match(r.testo, /✈️ Domani: Wizz Air W4 6803 \(Milano TRN → Roma Fiumicino FCO\) — alle 19:30 · Terminal 1 · PNR ABC123 · check-in aperto\./);
   assert.doesNotMatch(r.testo, /Ryanair/);
   assert.equal(r.breve, "✈️ Domani Wizz Air W4 6803 alle 19:30");

@@ -1,15 +1,17 @@
 import { NextResponse } from "next/server";
 import { cronAutorizzato } from "@/lib/cronAuth";
-import { readProfile, readTasksForList, readAppointments, readExpensesSince } from "@/lib/store";
+import { readProfile, readTasksForList, readAppointments, readExpensesSince, readExpensesForSubscriptions } from "@/lib/store";
 import { getCalendarEvents } from "@/lib/calendar";
 import { sendPush } from "@/lib/push";
 import { getTodayKey, getDateKey } from "@/lib/date";
 import { readStreak } from "@/lib/streak";
-import { APP } from "@/lib/app";
+import { APP, haFunzione } from "@/lib/app";
 import { esamiDaAvvisare } from "@/lib/riepilogoSera";
 import { notifica } from "@/lib/notifica";
 import { eseguiAutomazioni } from "@/lib/automazioniEsegui";
 import { elencaVoliDaViaggi, calcolaCheckin, formattaTratta } from "@/lib/voli";
+import { abbonamentiInScadenza } from "@/lib/abbonamentiScadenza";
+import { settimaneDiFuoco } from "@/lib/uniFrase";
 
 export const maxDuration = 60;
 
@@ -44,7 +46,7 @@ export async function GET(request) {
   // tutto il riepilogo: task e appuntamenti propri di Jarvis restano
   // comunque validi e vale la pena mandarli, un giorno senza gli eventi
   // esterni è meglio di un giorno senza niente.
-  const [profile, tasks, ownRaw, icalResult] = await Promise.all([
+  const [profile, tasks, ownRaw, icalResult, subExpenses] = await Promise.all([
     readProfile(),
     readTasksForList(),
     readAppointments(),
@@ -52,6 +54,7 @@ export async function GET(request) {
       console.error("riepilogo mattutino: calendario esterno non raggiungibile, continuo senza:", error);
       return { events: [] };
     }),
+    readExpensesForSubscriptions().catch(() => []),
   ]);
 
   // Interruttore in Impostazioni → Notifiche: spento, il cron gira lo
@@ -81,7 +84,7 @@ export async function GET(request) {
     if (todayEvents.length === 0) {
       lines.push("📅 Nessun impegno in calendario oggi.");
     } else {
-      lines.push("📅 In calendario:");
+      lines.push("*📅 In calendario*");
       for (const e of todayEvents) {
         const time = e.allDay
           ? "tutto il giorno"
@@ -91,7 +94,7 @@ export async function GET(request) {
               minute: "2-digit",
             });
         const ticketMark = e.documents?.length ? " 🎫" : "";
-        lines.push(`  ${time} — ${e.title}${ticketMark}`);
+        lines.push(`• ${time} — ${e.title}${ticketMark}`);
       }
     }
   }
@@ -100,7 +103,7 @@ export async function GET(request) {
   const voliOggi = elencaVoliDaViaggi(profile.trips || []).filter((x) => x.volo.data === today);
   if (voliOggi.length > 0) {
     lines.push("");
-    lines.push("✈️ Voli di oggi:");
+    lines.push("*✈️ Voli di oggi*");
     for (const { volo: v } of voliOggi) {
       const calc = calcolaCheckin(v);
       const chi = [v.compagnia, v.numeroVolo].filter(Boolean).join(" ") || "Volo";
@@ -111,39 +114,53 @@ export async function GET(request) {
         v.codice ? `PNR ${v.codice}` : null,
         calc.stato === "aperto" ? "check-in aperto" : null,
       ].filter(Boolean).join(" · ");
-      lines.push(`  • ${chi}${tratta ? ` (${tratta})` : ""}${dettagli ? ` — ${dettagli}` : ""}`);
+      lines.push(`• ${chi}${tratta ? ` (${tratta})` : ""}${dettagli ? ` — ${dettagli}` : ""}`);
     }
   }
 
   if (!giornoVuoto) {
     if (overdueTasks.length > 0) {
       lines.push("");
-      lines.push("⚠️ In ritardo:");
-      for (const t of overdueTasks.slice(0, 8)) lines.push(`  • ${t.title}`);
+      lines.push("*⚠️ In ritardo*");
+      for (const t of overdueTasks.slice(0, 8)) lines.push(`• ${t.title}`);
     }
 
     lines.push("");
     if (todayTasks.length === 0) {
       lines.push("✅ Nessun task per oggi.");
     } else {
-      lines.push("✅ Da fare oggi:");
-      for (const t of todayTasks.slice(0, 8)) lines.push(`  • ${t.title}`);
+      lines.push("*✅ Da fare oggi*");
+      for (const t of todayTasks.slice(0, 8)) lines.push(`• ${t.title}`);
     }
   }
 
-  // Esami tra 7 giorni o domani: accorpati direttamente dentro il buongiorno
-  // invece di mandare 1–3 notifiche separate nello stesso istante.
-  const esami = esamiDaAvvisare(profile.university?.exams || [], today);
-  if (esami.length > 0) {
+  // Esami tra 7 giorni o domani + eventuale settimana di fuoco entro 10 giorni:
+  // tutto accorpato nel buongiorno invece di mandare notifiche separate.
+  const tuttiEsami = profile.university?.exams || [];
+  const esami = esamiDaAvvisare(tuttiEsami, today);
+  const fuoco = haFunzione("universita") ? settimaneDiFuoco(tuttiEsami, today, { orizzonteGiorni: 10 })[0] : null;
+  if (esami.length > 0 || fuoco) {
     lines.push("");
-    lines.push("🎓 Esami in arrivo:");
-    for (const e of esami) lines.push(`  • ${e.titolo} — ${e.testo}`);
+    lines.push("*🎓 Università*");
+    for (const e of esami) lines.push(`• ${e.titolo} — ${e.testo}`);
+    if (fuoco) lines.push(`• 🔥 Settimana di fuoco tra ${fuoco.traGiorni === 0 ? "oggi" : `${fuoco.traGiorni}g`}: ${fuoco.etichetta}`);
+  }
+
+  // Addebiti abbonamenti in arrivo nei prossimi 2 giorni: visibili nel buongiorno senza notifiche extra
+  const abbonamentiDomani = abbonamentiInScadenza(subExpenses, 2, today);
+  if (abbonamentiDomani.length > 0) {
+    lines.push("");
+    lines.push("*💳 Addebiti in arrivo*");
+    for (const a of abbonamentiDomani.slice(0, 4)) {
+      const eur = Number.isFinite(Number(a.importo)) ? `€ ${Number(a.importo).toFixed(2).replace(".", ",")}` : "";
+      lines.push(`• ${a.descrizione}${eur ? ` (${eur})` : ""} — ${a.when}`);
+    }
   }
 
   if (weekGoalTasks.length > 0) {
     lines.push("");
-    lines.push("🎯 Obiettivi della settimana:");
-    for (const t of weekGoalTasks) lines.push(`  • ${t.title}`);
+    lines.push("*🎯 Obiettivi della settimana*");
+    for (const t of weekGoalTasks) lines.push(`• ${t.title}`);
   }
 
   // Il promemoria del sabato per il peso al medico vive dentro questo

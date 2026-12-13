@@ -29,13 +29,14 @@ const CHECKPOINTS = [
   { untilHour: 24, mealSlot: "cena", medicinePeriod: "sera" },
 ];
 
-const MEAL_LABELS = {
-  colazione: "la colazione",
-  spuntinoMattina: "lo spuntino di metà mattina",
-  pranzo: "il pranzo",
-  spuntinoPomeriggio: "lo spuntino del pomeriggio",
-  cena: "la cena",
+const MEAL_TITLES = {
+  colazione: "Colazione",
+  spuntinoMattina: "Spuntino mattina",
+  pranzo: "Pranzo",
+  spuntinoPomeriggio: "Spuntino pomeriggio",
+  cena: "Cena",
 };
+const E_SPUNTINO = new Set(["spuntinoMattina", "spuntinoPomeriggio"]);
 
 // Cosa dice la dieta per questo pasto, oggi — la scelta salata/dolce e
 // leggero/sostanzioso è fixedMealsForGymTime, la stessa di CardSalute.js.
@@ -112,21 +113,25 @@ export async function GET(request) {
     const lines = [];
     const actions = [];
     const pushData = {};
+    let haMedicine = false;
+    let haPasto = false;
 
     if (profile.medicineRemindersEnabled !== false && checkpoint.medicinePeriod) {
       const medicines = profile.dietPlan?.medicines || [];
       const taken = log.medicines || {};
-      const due = medicines.filter((m) => isMedicineActive(m, getTodayKey()) && periodForTime(m.time) === checkpoint.medicinePeriod && !taken[m.name]);
+      const due = medicines.filter((m) => isMedicineActive(m, today) && periodForTime(m.time) === checkpoint.medicinePeriod && !taken[m.name]);
       if (due.length > 0) {
-        lines.push(`💊 Non hai ancora segnato come prese, per ${checkpoint.medicinePeriod}:`, "");
-        for (const m of due) lines.push(`• ${m.name}${m.dose ? ` — ${m.dose}` : ""}`);
-        lines.push("");
+        haMedicine = true;
+        const elenco = due.map((m) => (m.dose ? `${m.name} (${m.dose})` : m.name)).join(" · ");
+        lines.push(`💊 Medicine (${checkpoint.medicinePeriod}): ${elenco}`);
         actions.push({ action: "medicine-taken", title: "💊 Presa" });
         pushData.medicines = due.map((m) => m.name);
       }
     }
 
-    if (profile.mealRemindersEnabled !== false) {
+    // In modalità vacanza non ricordiamo i pasti della dieta (le medicine sì, sopra).
+    const inVacanza = profile.vacationMode === true && (!profile.vacationUntil || profile.vacationUntil >= today);
+    if (profile.mealRemindersEnabled !== false && !inVacanza) {
       const dietPlan = profile.dietPlan;
       if (dietPlan) {
         const weekdayKey = weekdayKeyFromDateKey(today);
@@ -137,9 +142,10 @@ export async function GET(request) {
           return h >= windowStart && h < checkpoint.untilHour;
         });
         if (description && !loggedInWindow) {
+          haPasto = true;
           actions.push({ action: "meal-log", title: "🍽️ Registra" });
           pushData.meal = { key: checkpoint.mealSlot, description, totalKcal: dietPlan.target?.kcal };
-          lines.push(`🍽️ Non risulta ancora registrat${checkpoint.mealSlot === "cena" || checkpoint.mealSlot === "colazione" ? "a" : "o"} ${MEAL_LABELS[checkpoint.mealSlot]} di oggi: ${description}`);
+          lines.push(`🍽️ ${MEAL_TITLES[checkpoint.mealSlot] || "Pasto"}: ${description}`);
         }
       }
     }
@@ -150,12 +156,29 @@ export async function GET(request) {
       return NextResponse.json({ ok: true, mealSlot: checkpoint.mealSlot, skipped: "niente da ricordare in questa fascia" });
     }
 
+    const titoloPasto = MEAL_TITLES[checkpoint.mealSlot] || APP.nome;
+    const title = haMedicine && haPasto
+      ? `🍽️ ${titoloPasto} & 💊 Medicine`
+      : haMedicine
+        ? `💊 Medicine (${checkpoint.medicinePeriod})`
+        : `🍽️ ${titoloPasto}`;
+    // Gli spuntini senza medicine restano una notifica leggera sul telefono (con tasto Registra) senza intasare WhatsApp.
+    const mandaWhatsApp = haMedicine || !E_SPUNTINO.has(checkpoint.mealSlot);
+
     if (prova) {
-      return NextResponse.json({ ok: true, prova: true, mealSlot: checkpoint.mealSlot, inviato: false, testo });
+      return NextResponse.json({ ok: true, prova: true, mealSlot: checkpoint.mealSlot, inviato: false, whatsapp: mandaWhatsApp, title, testo });
     }
 
-    await sendPush({ title: `${APP.nome}`, body: testo, url: `${process.env.NEXT_PUBLIC_APP_URL}/?screen=home${actions.length > 0 ? `&quick=${encodeURIComponent(JSON.stringify(pushData))}` : ""}`, tag: "reminder", actions, data: pushData });
-    return NextResponse.json({ ok: true, mealSlot: checkpoint.mealSlot, inviato: true });
+    await sendPush({
+      title,
+      body: testo,
+      url: `${process.env.NEXT_PUBLIC_APP_URL}/?screen=home${actions.length > 0 ? `&quick=${encodeURIComponent(JSON.stringify(pushData))}` : ""}`,
+      tag: "reminder",
+      actions,
+      data: pushData,
+      whatsapp: mandaWhatsApp,
+    });
+    return NextResponse.json({ ok: true, mealSlot: checkpoint.mealSlot, inviato: true, whatsapp: mandaWhatsApp });
 
   } catch (error) {
     console.error("GET /api/cron/reminders fallita:", error);
