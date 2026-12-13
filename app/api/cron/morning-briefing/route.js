@@ -63,10 +63,28 @@ export async function GET(request) {
     return NextResponse.json({ ok: true, skipped: "riepilogo mattutino disattivato" });
   }
 
+  const voliOggi = elencaVoliDaViaggi(profile.trips || []).filter((x) => x.volo.data === today);
+  const oraLocaleDi = (iso) => new Date(iso).toLocaleTimeString("it-IT", {
+    timeZone: process.env.USER_TIMEZONE || "Europe/Rome",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const eVoloGiaInSezione = (ev) => {
+    if (!voliOggi.length) return false;
+    const titolo = String(ev?.title || "").toLowerCase();
+    const oraEv = ev?.start && !ev.allDay ? oraLocaleDi(ev.start) : "";
+    return voliOggi.some(({ volo: v }) => {
+      const num = String(v.numeroVolo || "").replace(/\s+/g, "").toLowerCase();
+      if (num && titolo.replace(/\s+/g, "").includes(num)) return true;
+      return /\b(volo|flight)\b/i.test(titolo) && v.ora && oraEv === v.ora;
+    });
+  };
+
   const ownEvents = ownRaw.map((a) => ({ title: a.title, start: a.start, calendar: `${APP.nome}`, documentsCount: a.documentsCount || 0 }));
   const todayEvents = [...icalResult.events, ...ownEvents]
     .filter((e) => getDateKey(new Date(e.start)) === today)
     .sort((a, b) => a.start.localeCompare(b.start));
+  const eventiCalendario = todayEvents.filter((e) => !eVoloGiaInSezione(e));
 
   // readTasksForList() applica già fasciaEffettiva(t, oggi)
   const todayTasks = tasks.filter((t) => !t.completedAt && t.fascia === "oggi");
@@ -75,32 +93,21 @@ export async function GET(request) {
 
   const lines = [`☀️ Buongiorno, ${profile.name || ""}. Ecco la giornata:`];
 
-  const giornoVuoto = todayEvents.length === 0 && todayTasks.length === 0 && overdueTasks.length === 0;
+  const giornoVuoto = eventiCalendario.length === 0 && voliOggi.length === 0 && todayTasks.length === 0 && overdueTasks.length === 0;
   if (giornoVuoto) {
     lines.push("");
     lines.push("📅 Nessun impegno e nessun task segnato per oggi.");
-  } else {
+  } else if (eventiCalendario.length > 0) {
     lines.push("");
-    if (todayEvents.length === 0) {
-      lines.push("📅 Nessun impegno in calendario oggi.");
-    } else {
-      lines.push("*📅 In calendario*");
-      for (const e of todayEvents) {
-        const time = e.allDay
-          ? "tutto il giorno"
-          : new Date(e.start).toLocaleTimeString("it-IT", {
-              timeZone: process.env.USER_TIMEZONE || "Europe/Rome",
-              hour: "2-digit",
-              minute: "2-digit",
-            });
-        const ticketMark = (e.documentsCount || e.documents?.length) ? " 🎫" : "";
-        lines.push(`• ${time} — ${e.title}${ticketMark}`);
-      }
+    lines.push("*📅 In calendario*");
+    for (const e of eventiCalendario) {
+      const time = e.allDay ? "tutto il giorno" : oraLocaleDi(e.start);
+      const ticketMark = (e.documentsCount || e.documents?.length) ? " 🎫" : "";
+      lines.push(`• ${time} — ${e.title}${ticketMark}`);
     }
   }
 
   // Voli di oggi salvati in Viaggi: terminal, PNR e stato check-in subito a portata di mano
-  const voliOggi = elencaVoliDaViaggi(profile.trips || []).filter((x) => x.volo.data === today);
   if (voliOggi.length > 0) {
     lines.push("");
     lines.push("*✈️ Voli di oggi*");
@@ -193,10 +200,10 @@ export async function GET(request) {
       .reduce((sum, e) => sum + e.amount, 0);
 
     lines.push("");
-    lines.push("📊 La settimana appena passata:");
-    lines.push(`  • ${tasksClosed.length} task chius${tasksClosed.length === 1 ? "o" : "i"}`);
-    lines.push(`  • € ${weekSpending.toLocaleString("it-IT", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} di spese`);
-    if (streak != null) lines.push(`  • striscia abitudini: ${streak} giorn${streak === 1 ? "o" : "i"}`);
+    lines.push("*📊 La settimana scorsa*");
+    lines.push(`• ${tasksClosed.length} task chius${tasksClosed.length === 1 ? "o" : "i"}`);
+    lines.push(`• € ${weekSpending.toLocaleString("it-IT", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} di spese`);
+    if (streak != null) lines.push(`• striscia abitudini: ${streak} giorn${streak === 1 ? "o" : "i"}`);
   }
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL;
