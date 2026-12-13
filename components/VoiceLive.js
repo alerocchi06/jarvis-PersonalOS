@@ -97,6 +97,17 @@ export default function VoiceLive() {
       dc.onmessage = (e) => {
         try { handleEvent(JSON.parse(e.data)); } catch {}
       };
+      // Registrato PRIMA di createOffer/setRemoteDescription: evita la race se il canale apre subito
+      dc.onopen = () => {
+        if (state.ended || live.current !== state) return;
+        state.startedAt = Date.now();
+        setPhase("listening");
+        emitOrb("listening");
+        // Il saluto parte da lui: dice una frase breve e poi ascolta.
+        if (dc.readyState === "open") {
+          dc.send(JSON.stringify({ type: "response.create", response: { instructions: "Saluta in una frase brevissima e chiedi come puoi aiutare." } }));
+        }
+      };
 
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
@@ -110,13 +121,6 @@ export default function VoiceLive() {
       if (!answer.ok) throw new Error("Non riesco a collegarmi alla voce. Riprova tra poco.");
       await pc.setRemoteDescription({ type: "answer", sdp: await answer.text() });
 
-      dc.onopen = () => {
-        state.startedAt = Date.now();
-        setPhase("listening");
-        emitOrb("listening");
-        // Il saluto parte da lui: dice una frase breve e poi ascolta.
-        dc.send(JSON.stringify({ type: "response.create", response: { instructions: "Saluta in una frase brevissima e chiedi come puoi aiutare." } }));
-      };
       state.timers.push(
         setInterval(() => {
           if (!state.startedAt) return;
@@ -179,9 +183,9 @@ export default function VoiceLive() {
         let args = {};
         try { args = JSON.parse(ev.arguments || "{}"); } catch {}
         runTool(ev.name, args).then((output) => {
-          if (!live.current || live.current.ended) return;
-          live.current.dc.send(JSON.stringify({ type: "conversation.item.create", item: { type: "function_call_output", call_id: ev.call_id, output } }));
-          live.current.dc.send(JSON.stringify({ type: "response.create" }));
+          if (live.current !== state || state.ended || state.dc?.readyState !== "open") return;
+          state.dc.send(JSON.stringify({ type: "conversation.item.create", item: { type: "function_call_output", call_id: ev.call_id, output } }));
+          state.dc.send(JSON.stringify({ type: "response.create" }));
         });
         break;
       }

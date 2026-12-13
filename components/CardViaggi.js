@@ -456,9 +456,16 @@ export default function CardViaggi({ active }) {
     }, 5000);
     setPendingRemove({ trip, timer });
   }
-  function flushRemove({ trip, timer }) {
+  async function flushRemove({ trip, timer }) {
     clearTimeout(timer);
-    persist(tripsRef.current.filter((t) => t.id !== trip.id));
+    try {
+      // Rimozione diretta sul campo riletto dal server (evita che un `previous` già filtrato resusciti il viaggio)
+      setTrips(await salvaCampoProfilo("trips", (freschi) => (Array.isArray(freschi) ? freschi : []).filter((t) => t.id !== trip.id)));
+      notifyCapture();
+    } catch {
+      setTrips((prev) => (prev.some((t) => t.id === trip.id) ? prev : [...prev, trip]));
+      avvisaNonSalvato("il viaggio");
+    }
   }
   function undoRemove() {
     if (!pendingRemove) return;
@@ -480,7 +487,10 @@ export default function CardViaggi({ active }) {
       setPendingRemove(null);
     }
     document.addEventListener("visibilitychange", onHide);
-    return () => document.removeEventListener("visibilitychange", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      clearTimeout(pendingRemove.timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingRemove]);
 

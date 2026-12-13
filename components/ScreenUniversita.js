@@ -332,7 +332,13 @@ export default function ScreenUniversita({ active }) {
       // Nello stesso campo del profilo vivono anche l'arredo della casa e le missioni, scritti da altre
       // parti: si rileggono adesso e si conservano, per non cancellarli con una copia vecchia.
       let latest = null;
-      try { latest = (await (await fetch("/api/profile", { cache: "no-store" })).json())?.profile?.university || null; } catch {}
+      try {
+        const pr = await fetch("/api/profile", { cache: "no-store" });
+        if (pr.ok) {
+          const body = await pr.json();
+          if (body?.profile) latest = body.profile.university || {};
+        }
+      } catch {}
       if (aggiorna && !latest) throw new Error("piano non riletto");
       // si scrivono solo le parti cambiate, sopra la copia appena riletta (lib/universitaSalva.js): salvare un esame dal computer
       // non cancella più le spunte date intanto dal telefono, né l'arredo della casa o le missioni scritti da altre parti
@@ -360,32 +366,32 @@ export default function ScreenUniversita({ active }) {
     }
   }
 
-  function saveClass({ color, ...cls }) {
+  async function saveClass({ color, ...cls }) {
     // Il colore è per materia, non per singola lezione — due orari della
     // stessa materia in giorni diversi restano dello stesso colore.
-    persist((u) => ({
+    const ok = await persist((u) => ({
       ...u,
       schedule: (u.schedule || []).some((c) => c.id === cls.id) ? u.schedule.map((c) => (c.id === cls.id ? cls : c)) : [...(u.schedule || []), cls],
       subjectColors: color ? { ...u.subjectColors, [cls.subject]: color } : u.subjectColors,
     }));
-    setEditingClass(null);
+    if (ok) setEditingClass(null);
   }
-  function deleteClass(id) {
-    persist((u) => ({ ...u, schedule: (u.schedule || []).filter((c) => c.id !== id) }));
-    setEditingClass(null);
+  async function deleteClass(id) {
+    const ok = await persist((u) => ({ ...u, schedule: (u.schedule || []).filter((c) => c.id !== id) }));
+    if (ok) setEditingClass(null);
   }
-  function saveExam(exam) {
-    persist((u) => {
+  async function saveExam(exam) {
+    const ok = await persist((u) => {
       // gli argomenti non si cambiano in questo riquadro: restano quelli appena riletti (aggiunti o spuntati intanto altrove)
       const lista = u.exams || [];
       const exams = lista.some((e) => e.id === exam.id) ? lista.map((e) => (e.id === exam.id ? { ...e, ...exam, topics: e.topics || [] } : e)) : [...lista, exam];
       return { ...u, exams: [...exams].sort((a, b) => a.date.localeCompare(b.date)) };
     });
-    setEditingExam(null);
+    if (ok) setEditingExam(null);
   }
-  function deleteExam(id) {
-    persist((u) => ({ ...u, exams: (u.exams || []).filter((e) => e.id !== id) }));
-    setEditingExam(null);
+  async function deleteExam(id) {
+    const ok = await persist((u) => ({ ...u, exams: (u.exams || []).filter((e) => e.id !== id) }));
+    if (ok) setEditingExam(null);
   }
   function addExamTopic(examId, text) {
     const topic = { id: crypto.randomUUID(), text, done: false };
@@ -436,8 +442,8 @@ export default function ScreenUniversita({ active }) {
   const todayDay = (new Date(`${todayKey}T12:00:00`).getDay() + 6) % 7; // JS: 0=dom..6=sab → 0=lun..6=dom
   const frase = fraseUni({ esami: university.exams, oggi: todayKey, lezioniOggi: orarioInCorso(university, todayKey).filter((c) => c.day === todayDay), ora: new Date().toTimeString().slice(0, 5), haOrario: university.schedule.length > 0 });
 
-  const starts = university.schedule.map((c) => timeToMinutes(c.start));
-  const ends = university.schedule.map((c) => timeToMinutes(c.end));
+  const starts = university.schedule.map((c) => timeToMinutes(c.start)).filter(Number.isFinite);
+  const ends = university.schedule.map((c) => timeToMinutes(c.end)).filter(Number.isFinite);
   const gridStart = Math.floor((Math.min(480, ...starts) - GRID_MARGIN_MIN) / 60) * 60;
   const gridEnd = Math.ceil((Math.max(1080, ...ends) + GRID_MARGIN_MIN) / 60) * 60;
   const gridHours = (gridEnd - gridStart) / 60;

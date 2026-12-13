@@ -182,9 +182,16 @@ export default function CardLetture({ active }) {
     }, 5000);
     setPendingRemove({ book, timer });
   }
-  function flushRemove({ book, timer }) {
+  async function flushRemove({ book, timer }) {
     clearTimeout(timer);
-    persist(booksRef.current.filter((b) => b.id !== book.id));
+    try {
+      // Rimozione diretta sul campo riletto dal server (evita che un `previous` già filtrato resusciti il libro)
+      setBooks(await salvaCampoProfilo("reading", (freschi) => (Array.isArray(freschi) ? freschi : []).filter((b) => b.id !== book.id)));
+      notifyCapture();
+    } catch {
+      setBooks((prev) => (prev.some((b) => b.id === book.id) ? prev : [...prev, book]));
+      avvisaNonSalvato("il libro");
+    }
   }
   function undoRemove() {
     if (!pendingRemove) return;
@@ -211,7 +218,10 @@ export default function CardLetture({ active }) {
       setPendingRemove(null);
     }
     document.addEventListener("visibilitychange", onHide);
-    return () => document.removeEventListener("visibilitychange", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      clearTimeout(pendingRemove.timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingRemove]);
 

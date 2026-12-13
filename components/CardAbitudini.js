@@ -250,14 +250,20 @@ export default function CardAbitudini({ active }) {
       } catch {
         // La scrittura è fallita: rileggiamo lo stato vero invece di
         // lasciare a schermo una spunta mai salvata, e lo diciamo.
+        // Il try/catch qui impedisce che un errore offline rompa per sempre queueRef.
         avvisaNonSalvato("l'abitudine");
-        const fresh = await fetch("/api/habits").then((r) => r.json());
-        applyValues(fresh.habits || {});
-        if (habit.id === "acqua") notifyWaterChange(fresh.habits?.acqua || 0);
+        try {
+          const r = await fetch("/api/habits");
+          if (r.ok) {
+            const fresh = await r.json();
+            applyValues(fresh.habits || {});
+            if (habit.id === "acqua") notifyWaterChange(fresh.habits?.acqua || 0);
+          }
+        } catch {}
       } finally {
         pendingRef.current -= 1;
       }
-    });
+    }).catch(() => {});
   }
 
   // Lo stesso tocco può arrivare anche dal tasto acqua di Home
