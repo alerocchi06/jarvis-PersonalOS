@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { scanReceipt } from "@/lib/receipt";
 import { validateImagePayload } from "@/lib/imageUpload";
 
+export const maxDuration = 60;
+
 // Legge una foto di scontrino, non registra niente — l'utente rivede le
 // righe estratte e decide cosa tenere prima che diventino spese vere
 // (POST /api/expenses, già collegato al Polso finanziario).

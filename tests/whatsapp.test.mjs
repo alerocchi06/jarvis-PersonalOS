@@ -48,6 +48,9 @@ test("i comandi a parole", () => {
   assert.deepEqual(comandoDi("/bot"), { tipo: "agenti" });
   assert.deepEqual(comandoDi("/doc"), { tipo: "docs" });
   assert.deepEqual(comandoDi("documenti"), { tipo: "docs" });
+  assert.deepEqual(comandoDi("/voli"), { tipo: "voli" });
+  assert.deepEqual(comandoDi("voli"), { tipo: "voli" });
+  assert.deepEqual(comandoDi("check-in"), { tipo: "voli" });
   assert.deepEqual(comandoDi("spesa latte, uova e pane"), { tipo: "spesa", cose: ["latte", "uova", "pane"] });
   assert.deepEqual(comandoDi("spesa"), { tipo: "spesa", cose: [] });
   assert.deepEqual(comandoDi("peso 82,4"), { tipo: "peso", kg: 82.4 });

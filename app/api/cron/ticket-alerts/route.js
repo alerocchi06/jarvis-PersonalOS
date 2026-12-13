@@ -26,6 +26,8 @@ import { getTodayKey } from "@/lib/date";
 import { isoDaRoma } from "@/lib/importaPiano";
 import { salvaVoliEAccodaRicerca } from "@/lib/voliRicerca";
 
+export const maxDuration = 60;
+
 // Normalizza per il confronto — stesso principio di lib/pantry.js
 // (normalizeItemName), qui per titoli invece che alimenti.
 function normalizeTitle(s) {

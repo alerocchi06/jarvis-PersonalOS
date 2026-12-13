@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { extractEventFromInvite } from "@/lib/inviteScan";
 import { validateImagePayload } from "@/lib/imageUpload";
 
+export const maxDuration = 60;
+
 const MAX_IMAGES = 3;
 
 // Legge una foto di un invito e restituisce una bozza — non scrive

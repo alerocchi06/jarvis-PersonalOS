@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { cronAutorizzato } from "@/lib/cronAuth";
 import { runMailDigest } from "@/lib/mailDigestJob";
 
+export const maxDuration = 60;
+
 // Il riepilogo quotidiano della posta (richiesto dall'utente, 6 nov 2026): ogni mattina
 // Jarvis legge le email delle ultime 24 ore e manda una notifica con quelle importanti.
 // Sola lettura sulla casella. Protetta da CRON_SECRET come le altre; con ?prova=1 calcola

@@ -4,6 +4,8 @@ import { updateState, readProfile, salvaDietaSpesa } from "@/lib/store";
 import { extractDietPlan } from "@/lib/dietScan";
 import { validateImagePayload } from "@/lib/imageUpload";
 
+export const maxDuration = 60;
+
 const MAX_TESTO = 80_000; // circa 20 pagine di scheda
 const MAX_IMAGES = 6; // una scheda dieta è raramente più di qualche pagina
 
