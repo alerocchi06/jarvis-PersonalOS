@@ -19,10 +19,18 @@ Funziona tramite **OpenCode CLI** in modalità headless (`opencode run --standal
 - **Ricerche automatiche sui voli (Ivy):** quando a un volo manca il terminal o la regola del check-in, Jarvis passa a Ivy **solo i dati pubblici** (compagnia, numero volo, tratta e data — mai PNR, nome o documenti locali del Secondo Cervello). Se il Mac non si accende entro 24 ore dalla partenza, Jarvis usa automaticamente la ricerca web cloud.
 
 ### Avvio automatico al login (LaunchAgent)
-1. Configura `~/.jarvis-mac.json` con `url` (il tuo Jarvis su Vercel) e `secret` (lo stesso valore di `MAC_SECRET` su Vercel).
+> Per la procedura completa copia-incolla (installazione OpenCode CLI, chiave gratuita NVIDIA, `opencode.json` con MCP sicuro, creazione `bots.json` + `SOUL.md` e `~/.jarvis-mac.json`), vedi **[docs/installazione.md — Step 7](../docs/installazione.md#7-ponte-mac-per-i-bot-ai-locali-jarvis-mausbotmjs--mcp-sicuro)**.
+
+1. Configura `~/.jarvis-mac.json` con `url` (il tuo Jarvis su Vercel), `secret` (lo stesso valore di `MAC_SECRET`), `docsDirs` e `appleNotesFolders`.
 2. Configura `~/.config/opencode/opencode.json` con il server MCP sicuro `jarvis` (`https://IL-TUO-JARVIS.vercel.app/api/mcp?sicuro=1`, Bearer `MCP_TOKEN`).
-3. Avvia il servizio in background (LaunchAgent `com.jarvis.mausbot` in `~/Library/LaunchAgents/com.jarvis.mausbot.plist`):
+3. Crea il plist partendo dal template `com.jarvis.mausbot.plist.template` e avvia il servizio in background:
    ```bash
+   REPO_DIR="$(pwd)"
+   NODE_BIN="$(which node)"
+   sed -e "s|/opt/homebrew/bin/node|$NODE_BIN|g" \
+       -e "s|PERCORSO_REPO|$REPO_DIR|g" \
+       mac-companion/com.jarvis.mausbot.plist.template \
+       > ~/Library/LaunchAgents/com.jarvis.mausbot.plist
    launchctl load ~/Library/LaunchAgents/com.jarvis.mausbot.plist
    # per riavviarlo dopo aggiornamenti:
    launchctl kickstart -k gui/$(id -u)/com.jarvis.mausbot

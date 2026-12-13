@@ -11,6 +11,7 @@ La strada **Twilio** resta pronta più sotto come alternativa di riserva.
 - **Domande:** «che lezioni ho domani?», «quanto ho speso questo mese?» → risponde con i tuoi dati.
 - **Comandi rapidi:**
   - `oggi` → riepilogo della giornata (impegni e task)
+  - `/podcast` → mini-podcast vocale del mattino inviato come vera nota vocale audio WhatsApp
   - `spesa` / `spesa latte, uova` → legge o aggiunge alla lista della spesa
   - `peso 82,4` → registra il peso di oggi
   - `/agenti` → mostra la lista live dei bot AI attivi sul Mac e come chiamarli (es. `Archimede: …`, `Clover: …`)
