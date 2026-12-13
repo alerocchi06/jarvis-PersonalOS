@@ -13,6 +13,18 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 const args = process.argv.slice(2);
+if (args.includes("--help") || args.includes("-h")) {
+  console.log([
+    "Jarvis — Scorciatoia rapida macOS (0% batteria a riposo)",
+    "Uso:",
+    "  node mac-companion/jarvis-schermo.mjs                 Seleziona un'area dello schermo e chiedi a Jarvis",
+    "  node mac-companion/jarvis-schermo.mjs --tutto         Cattura tutto lo schermo e chiedi a Jarvis",
+    "  node mac-companion/jarvis-schermo.mjs --cattura       Salva uno screenshot in calendario/task",
+    "  node mac-companion/jarvis-schermo.mjs --solo-testo    Chiedi o segna una frase senza screenshot",
+    "  node mac-companion/jarvis-schermo.mjs --voce          Legge anche la risposta ad alta voce",
+  ].join("\n"));
+  process.exit(0);
+}
 const flagTutto = args.includes("--tutto");
 const flagCattura = args.includes("--cattura");
 const flagSoloTesto = args.includes("--solo-testo");
@@ -78,6 +90,12 @@ async function main() {
     await mostraRisposta(msg).catch(() => {});
     process.exit(1);
   }
+  if (!/^https:\/\//.test(cfg.url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(cfg.url)) {
+    const msg = "L'indirizzo di Jarvis in ~/.jarvis-mac.json deve usare https:// (o localhost per prove).";
+    console.error(msg);
+    await mostraRisposta(msg).catch(() => {});
+    process.exit(1);
+  }
 
   let imgPath = null;
   try {
@@ -125,7 +143,10 @@ async function main() {
       });
     }
 
-    const risposta = (await res.text()).trim() || "Nessuna risposta da Jarvis.";
+    const rispostaRaw = (await res.text()).trim();
+    const risposta = res.status === 401
+      ? 'Chiave siriToken non accettata da Jarvis: controlla "siriToken" in ~/.jarvis-mac.json rispetto a SIRI_TOKEN su Vercel.'
+      : (rispostaRaw || "Nessuna risposta da Jarvis.");
     console.log(risposta);
     if (flagVoce) run("/usr/bin/say", ["-v", "Alice", risposta.slice(0, 500)]).catch(() => {});
     await mostraRisposta(risposta);

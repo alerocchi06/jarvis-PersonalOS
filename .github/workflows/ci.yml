@@ -16,5 +16,7 @@ jobs:
           node-version: "22"
           cache: "npm"
       - run: npm ci
-      - name: Run unit tests (889+ tests)
+      - name: Syntax check server, API & Mac companion JS
+        run: find lib app/api mac-companion scripts -type f \( -name "*.js" -o -name "*.mjs" \) ! -path "lib/icone/*" -print0 | xargs -0 -n 1 node --check
+      - name: Run unit tests
         run: npm test

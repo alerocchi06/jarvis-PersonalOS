@@ -283,4 +283,14 @@ test("regressione produzione: Ivy che risponde checkinOrePrima=2 (banco aeroport
     { title: "Volo in parapendio", start: "2026-12-21T10:00:00Z" },
   ], Date.parse("2026-12-13T18:00:00Z"));
   assert.equal(falsi.length, 0);
+
+  // Orari a una cifra ("9:15", "9.15") vengono normalizzati invece di cadere su 09:00 stimato
+  const ora1 = normalizzaVolo({ compagnia: "Wizz Air", data: "2026-12-20", ora: "9:15" });
+  assert.equal(ora1.ora, "09:15");
+  assert.equal(ora1.oraStimata, false);
+  const ora2 = normalizzaVolo({ compagnia: "Wizz Air", data: "2026-12-20", ora: "9.45" });
+  assert.equal(ora2.ora, "09:45");
+  const oraBad = normalizzaVolo({ compagnia: "Wizz Air", data: "2026-12-20", ora: "25:00" });
+  assert.equal(oraBad.ora, null);
+  assert.equal(oraBad.oraStimata, true);
 });
