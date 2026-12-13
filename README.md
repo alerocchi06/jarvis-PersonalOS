@@ -7,7 +7,7 @@
 **One place to capture your life by text, voice, photo, or WhatsApp — with 9 specialized agents, a live pixel-art house, headless Mac AI bots, a privacy-filtered PDF Second Brain, and AI automations.**
 
 [![CI](https://github.com/alerocchi06/jarvis-PersonalOS/actions/workflows/ci.yml/badge.svg)](https://github.com/alerocchi06/jarvis-PersonalOS/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-904%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-905%20passing-brightgreen)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ecf8e?logo=supabase)
 ![MCP](https://img.shields.io/badge/Safe%20MCP-%3Fsicuro%3D1-f2a93b)
@@ -57,7 +57,7 @@ Most open-source AI assistants are fragile chat wrappers that leak private data 
 | **3. Safe MCP (`?sicuro=1`) & Local Firewall** | External Mac bots connect through a locked-down MCP endpoint exposing only non-sensitive tools (calendar, tasks, study, notes, FSRS flashcards). Sensitive PDFs (IDs, bank statements, medical reports) are blocked before leaving your Mac, with automatic IBAN/card/tax-ID redaction. |
 | **4. Prompt-Injection & Anti-Loop Shields** | External PDFs and emails pass through a prompt-injection & credential scrubber (`lib/scudoTesto.js`). Agent loops run a ping-pong & duplicate-call guard (`lib/loopGuard.js`) so agents never burn credits in circles. |
 | **5. Confirm Before Acting** | Agents propose actions (creating/moving calendar events, sending emails, running Mac commands) — **nothing executes without your explicit two-tap confirmation**. |
-| **6. 904 Unit Tests, 1 Codebase → N Apps** | Pure business logic is tested with zero servers needed (`npm test`, ~3s). Feature-flagged profiles (`lib/app.js`) let you deploy multiple tailored instances from a single repo. |
+| **6. 905 Unit Tests, 1 Codebase → N Apps** | Pure business logic is tested with zero servers needed (`npm test`, ~3s). Feature-flagged profiles (`lib/app.js`) let you deploy multiple tailored instances from a single repo. |
 
 ---
 
@@ -144,7 +144,7 @@ cp .env.example .env.local   # fill in the "Required" block
 ## 🧪 Testing Without Touching Real Data
 
 ```bash
-npm test               # 904 pure unit tests (~3s, zero server or DB required)
+npm test               # 905 pure unit tests (~3s, zero server or DB required)
 npm run prova:dati     # seeds an isolated fake user "prova" (refuses any other user)
 npm run dev:prova      # dev server on :3005 with USER_ID=prova
 npm run e2e:prova      # live e2e checks (API routes + 390px mobile browser)
@@ -168,6 +168,6 @@ Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Not affiliat
 <details>
 <summary><b>🇮🇹 In breve (italiano)</b></summary>
 
-Jarvis è un **Personal OS self-hosted** (Next.js 16 + Supabase) dove scrivi, parli o mandi screenshot (da web, iPhone, WhatsApp o Telegram) e tutto finisce nel posto giusto: task, calendario, soldi, cibo, salute, studio, persone, viaggi e memoria. Include **9 agenti AI interni**, una **Casa Pixel viva**, **bot AI locali sul Mac** (0% batteria a riposo) con **Secondo Cervello documentale** (ricerca dentro PDF, Office e Note Apple + flashcard FSRS automatiche), **riconoscimento voli e avvisi check-in intelligenti** (da Gmail, catture e calendario Apple/Google iCal, con paracadute cloud se il Mac è spento), **briefing vocale `/podcast` su WhatsApp**, **motore di automazioni AI in italiano** e **904 test automatici** con rigida separazione privacy. Vedi la [guida completa all'installazione](docs/installazione.md).
+Jarvis è un **Personal OS self-hosted** (Next.js 16 + Supabase) dove scrivi, parli o mandi screenshot (da web, iPhone, WhatsApp o Telegram) e tutto finisce nel posto giusto: task, calendario, soldi, cibo, salute, studio, persone, viaggi e memoria. Include **9 agenti AI interni**, una **Casa Pixel viva**, **bot AI locali sul Mac** (0% batteria a riposo) con **Secondo Cervello documentale** (ricerca dentro PDF, Office e Note Apple + flashcard FSRS automatiche), **riconoscimento voli e avvisi check-in intelligenti** (da Gmail, catture e calendario Apple/Google iCal, con paracadute cloud se il Mac è spento), **briefing vocale `/podcast` su WhatsApp**, **motore di automazioni AI in italiano** e **905 test automatici** con rigida separazione privacy. Vedi la [guida completa all'installazione](docs/installazione.md).
 
 </details>

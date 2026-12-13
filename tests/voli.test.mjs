@@ -254,3 +254,33 @@ test("voliDaEventiCalendario: riconosce un volo reale dal calendario Apple/Googl
   assert.equal(trovati[0].ora, "18:00");
   assert.equal(deveAvvisareCheckin(trovati[0], Date.parse("2026-12-13T18:20:00Z")), true);
 });
+
+test("regressione produzione: Ivy che risponde checkinOrePrima=2 (banco aeroporto) non sovrascrive la regola 24h di Wizz Air; note non troncate a metà parola; falsi positivi calendario ignorati", () => {
+  // Caso reale visto sul volo W4 6802: Ivy ha restituito checkinOrePrima: 2 (banco aeroporto)
+  assert.equal(leggiEsitoRicercaVolo('{"terminal":"Terminal 1","checkinOrePrima":2}').checkinOrePrima, undefined);
+  const wizz = normalizzaVolo({ compagnia: "Wizz Air", numeroVolo: "W4 6802", aeroportoPartenza: "FCO", aeroportoArrivo: "TRN", data: "2027-01-10", ora: "08:15", checkinOrePrima: 2 });
+  assert.equal(wizz.checkinOrePrima, null); // auto-guarito!
+  assert.equal(calcolaCheckin(wizz, Date.parse("2027-01-09T07:15:00Z")).orePrima, 24);
+
+  // Anche un valore valido (es. 72h) da una ricerca web NON sovrascrive una compagnia già nota (Wizz Air senza posto = 24h)
+  const unito = applicaEsitoRicercaVolo(wizz, { terminal: "Terminal 1", checkinOrePrima: 72 }, { fonte: "mac-ivy", adesso: "2026-12-13T18:30:00Z" });
+  assert.equal(unito.checkinOrePrima, null);
+  assert.equal(calcolaCheckin(unito, Date.parse("2027-01-09T07:15:00Z")).orePrima, 24);
+
+  // Ma per una compagnia SCONOSCIUTA la ricerca web aggiorna davvero checkinOrePrima (>= 12)
+  const sconosciuta = normalizzaVolo({ compagnia: "SkyAlps", numeroVolo: "BQ 1951", aeroportoPartenza: "BZO", data: "2027-01-10", ora: "08:15" });
+  const unitoScon = applicaEsitoRicercaVolo(sconosciuta, { terminal: "Terminal 1", checkinOrePrima: 48 }, { fonte: "cloud", adesso: "2026-12-13T18:30:00Z" });
+  assert.equal(unitoScon.checkinOrePrima, 48);
+
+  // Troncamento pulito su parola intera (mai "assegnat")
+  const notaLunga = "Volo operato da Wizz Air Malta. Check-in online gratuito da 24 ore a 3 ore prima della partenza; in aeroporto apre 2 ore prima e chiude 40 minuti prima. Senza posto a pagamento il posto viene assegnato casualmente.";
+  const n = normalizzaVolo({ compagnia: "Wizz Air", data: "2027-01-10", note: notaLunga });
+  assert.ok(n.note.endsWith("…") && !n.note.endsWith("assegnat…"), `troncamento non pulito: ${n.note}`);
+
+  // Falsi positivi calendario ("Pallavolo", "Volo in parapendio") vengono ignorati
+  const falsi = voliDaEventiCalendario([
+    { title: "Partita di pallavolo", start: "2026-12-20T18:00:00Z" },
+    { title: "Volo in parapendio", start: "2026-12-21T10:00:00Z" },
+  ], Date.parse("2026-12-13T18:00:00Z"));
+  assert.equal(falsi.length, 0);
+});

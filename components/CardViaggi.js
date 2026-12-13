@@ -175,6 +175,7 @@ function Prenotazioni({ trip, salva }) {
               {v.terminal ? <span>🚪 {v.terminal}{v.gate ? ` · Gate ${v.gate}` : ""}</span> : statoRicerca && <span>🚪 {statoRicerca}</span>}
               {v.posto && <span>💺 Posto {v.posto}</span>}
               {v.bagaglio && <span>🎒 {v.bagaglio}</span>}
+              {v.note && <span>📝 {v.note}</span>}
             </div>
             {calc.stato !== "incompleto" && (
               <div className={`vg-volo-checkin vg-volo-${calc.stato}`}>
