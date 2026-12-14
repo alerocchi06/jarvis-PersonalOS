@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formattaNotificaWhatsApp, puoInviareWhatsAppNotifica, componiTitoloNotifica } from "../lib/whatsappNotifica.js";
+import { formattaNotificaWhatsApp, puoInviareWhatsAppNotifica, componiTitoloNotifica, eErroreMetaTemporaneo } from "../lib/whatsappNotifica.js";
 
 test("puoInviareWhatsAppNotifica è vero solo quando token, phone id e numero personale ci sono", () => {
   assert.equal(puoInviareWhatsAppNotifica({}), false);
@@ -36,4 +36,12 @@ test("componiTitoloNotifica evita titoli ripetuti e doppi emoji", () => {
   assert.equal(componiTitoloNotifica("⚡ Automazione", "⚡ Promemoria acqua"), "⚡ Automazione · Promemoria acqua");
   assert.equal(componiTitoloNotifica("🎫 Biglietti", "Check-in aperto · Wizz Air W4 6803"), "🎫 Biglietti · Check-in aperto · Wizz Air W4 6803");
   assert.equal(componiTitoloNotifica("📬 Posta", ""), "📬 Posta");
+});
+
+test("eErroreMetaTemporaneo riconosce gli errori transitori di Meta (es. code 2) e non ritenta su errori permanenti", () => {
+  assert.equal(eErroreMetaTemporaneo(400, '{"error":{"message":"(#2) Service temporarily unavailable","is_transient":true,"code":2}}'), true);
+  assert.equal(eErroreMetaTemporaneo(503, "Bad Gateway"), true);
+  assert.equal(eErroreMetaTemporaneo(429, "Too Many Requests"), true);
+  assert.equal(eErroreMetaTemporaneo(401, '{"error":{"message":"Invalid OAuth access token","code":190}}'), false);
+  assert.equal(eErroreMetaTemporaneo(400, '{"error":{"message":"Re-engagement message","code":131047}}'), false);
 });
