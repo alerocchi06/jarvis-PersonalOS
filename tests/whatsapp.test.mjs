@@ -51,6 +51,9 @@ test("i comandi a parole", () => {
   assert.deepEqual(comandoDi("/voli"), { tipo: "voli" });
   assert.deepEqual(comandoDi("voli"), { tipo: "voli" });
   assert.deepEqual(comandoDi("check-in"), { tipo: "voli" });
+  assert.deepEqual(comandoDi("/mail"), { tipo: "mail" });
+  assert.deepEqual(comandoDi("/posta"), { tipo: "mail" });
+  assert.equal(comandoDi("mail"), null, "senza barra passa dal chiarimento intelligente");
   assert.deepEqual(comandoDi("spesa latte, uova e pane"), { tipo: "spesa", cose: ["latte", "uova", "pane"] });
   assert.deepEqual(comandoDi("spesa"), { tipo: "spesa", cose: [] });
   assert.deepEqual(comandoDi("peso 82,4"), { tipo: "peso", kg: 82.4 });
