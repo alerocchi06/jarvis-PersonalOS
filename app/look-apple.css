@@ -1011,9 +1011,10 @@
   :root[data-app="jarvis"][data-look="nuovo"] *::-webkit-scrollbar { width: 10px; height: 10px; }
   :root[data-app="jarvis"][data-look="nuovo"] *::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
   :root[data-app="jarvis"][data-look="nuovo"] *::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.26); background-clip: padding-box; border: 3px solid transparent; }
-  /* ogni pagina entra con un lieve sollevamento */
-  :root[data-app="jarvis"][data-look="nuovo"] #grid-container > .screen.active { animation: pc-pagina .32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  @keyframes pc-pagina { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  /* ogni pagina entra con una dissolvenza lieve (niente transform/both: su Safari/WebKit un'animazione
+     con transform+forwards intrappola i figli position:fixed come il pannello Modifica dei task dentro .screen) */
+  :root[data-app="jarvis"][data-look="nuovo"] #grid-container > .screen.active { animation: pc-pagina .22s ease; }
+  @keyframes pc-pagina { from { opacity: 0; } to { opacity: 1; } }
   /* la barra laterale: scorciatoie che compaiono al passaggio, voce attiva con un filo di luce */
   :root[data-app="jarvis"][data-look="nuovo"] #topbar #screen-nav button { position: relative; }
   :root[data-app="jarvis"][data-look="nuovo"] #topbar #screen-nav .nav-kbd { margin-left: auto; padding: 1px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.06); border: 0.5px solid rgba(255, 255, 255, 0.1); font: 600 11px var(--font-sans); color: var(--text-faint); opacity: 0; transition: opacity .16s ease; }
