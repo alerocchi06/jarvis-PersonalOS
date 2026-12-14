@@ -183,6 +183,26 @@ test("cerca in OGNI area di Jarvis (spese, debiti, obiettivi, persone, memoria, 
   assert.equal(cercaInJarvis("Vecchio", dati).length, 0);
 });
 
+test("anteprime ricche nel chiarimento: data/ora calendario, data esame, fascia task e importo formattato", () => {
+  const dati = {
+    timeZone: "Europe/Rome",
+    tasks: [{ id: "t9", title: "Chiamare Dentista", fascia: "oggi", completedAt: null }],
+    events: [{ title: "Dentista", start: "2026-12-15T14:00:00Z" }],
+    expenses: [{ description: "Dentista visita", amount: 85.5 }],
+    profile: { university: { exams: [{ subject: "Fisica 1", date: "2027-01-20" }] } },
+  };
+
+  const dent = analizzaAmbiguita("Dentista", dati);
+  assert.ok(dent);
+  assert.match(dent.messaggio, /Task: Chiamare Dentista \[oggi\]/);
+  assert.match(dent.messaggio, /Calendario: Dentista \(.*15:00\)/);
+  assert.match(dent.messaggio, /Spese: Dentista visita \(85,5 €\)/);
+  assert.match(dent.messaggio, /3️⃣ Segnare come fatto «Chiamare Dentista»/);
+
+  const fis = analizzaAmbiguita("Fisica", dati);
+  assert.match(fis.messaggio, /Università: Fisica 1 \(20 gen\)/);
+});
+
 test("anche una parola singola sconosciuta (es. 'amazon', 'passaporto') chiede chiarimento invece di creare un task alla cieca", () => {
   const amazon = analizzaAmbiguita("amazon", {});
   assert.ok(amazon);
