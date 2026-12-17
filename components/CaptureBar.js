@@ -12,7 +12,8 @@ import { APP, haFunzione } from "@/lib/app";
 import FacciaJarvis from "./FacciaJarvis";
 import { avvisaNonSalvato } from "@/lib/avviso";
 import { normalizza, aggiungiPronta } from "@/lib/catturePronte";
-import { comandoSveglia } from "@/lib/sveglia";
+import { avviaAscolto, riconoscitoreMac } from "@/lib/ascoltoAmbientale";
+import { sembraDomandaParlata, perLaVoce, confermaParlata } from "@/lib/siri";
 
 import { DESTINATION_LABELS, SPOKEN_DESTINATION_LABELS, quickChipsFor, sembraPiuCose } from "@/lib/captureTesti";
 import CaptureProposte from "@/components/CaptureProposte";
@@ -20,7 +21,7 @@ import CaptureProposte from "@/components/CaptureProposte";
 
 // I quattro stati della barra di cattura — Parte 4: riposo, ascolto,
 // elaborazione, fatto. La voce usa il riconoscimento vocale del browser,
-// zero servizi esterni, funziona in Chrome.
+// che può elaborare la voce anche sui server del fornitore.
 export default function CaptureBar() {
   const telefono = useTelefono();
   const [text, setText] = useState("");
@@ -114,7 +115,8 @@ export default function CaptureBar() {
   // leggere sempre il valore più recente senza doverlo ricreare a ogni
   // cambio di stato — ricrearlo ogni volta vorrebbe dire fermare e
   // riavviare il microfono ambientale in continuazione.
-  const [handsFree, setHandsFree] = useState(false);
+  const [handsFree, setHandsFree] = useState(APP.id === "jarvis");
+  const mac = typeof window !== "undefined" && APP.id === "jarvis" ? window.webkit?.messageHandlers?.jarvisMac : null;
 
   // I suggerimenti dopo una cattura (prenota, voli, biglietto, sposta) non
   // devono restare lì all'infinito: dopo 20 secondi spariscono da soli, a
@@ -138,7 +140,13 @@ export default function CaptureBar() {
   const statusRef = useRef(status);
   statusRef.current = status;
   const speakingRef = useRef(false);
-  const wakeMaybeStartRef = useRef(() => {});
+  const [avvisoVoce, setAvvisoVoce] = useState("");
+  const [seguito, setSeguito] = useState(null);
+  const [parlando, setParlando] = useState(false);
+  const seguitoRef = useRef(null);
+  seguitoRef.current = seguito;
+  const [inPausa, setInPausa] = useState(false);
+  const [dialogo, setDialogo] = useState(false);
   const wakeStopRef = useRef(() => {});
   const inputRef = useRef(null);
   const pulseTimerRef = useRef(null);
@@ -288,128 +296,117 @@ export default function CaptureBar() {
   // Legge la preferenza al montaggio e resta sincronizzato se viene
   // cambiata da ScreenSettings (schede diverse, stesso browser).
   useEffect(() => {
+    if (APP.id === "jarvis") return;
     function sync() {
       try { setHandsFree(localStorage.getItem("jarvis:hands-free") === "1"); } catch {}
     }
     sync();
     window.addEventListener("jarvis:hands-free-change", sync);
-    return () => window.removeEventListener("jarvis:hands-free-change", sync);
-  }, []);
-
-  // "sta parlando" (da lib/speech.js) — l'ascolto ambientale deve tacere
-  // mentre Jarvis parla, altrimenti sentirebbe la sua stessa voce dallo
-  // speaker del telefono e potrebbe scambiarla per un comando.
-  useEffect(() => {
-    function onSpeaking(e) {
-      speakingRef.current = Boolean(e.detail);
-      if (!e.detail) wakeMaybeStartRef.current();
-    }
-    window.addEventListener("jarvis:orb-speaking", onSpeaking);
-    return () => window.removeEventListener("jarvis:orb-speaking", onSpeaking);
-  }, []);
-
-  // Accende/spegne l'ascolto ambientale quando la preferenza cambia, o
-  // quando torna "idle" dopo una cattura/domanda (durante non deve
-  // competere per il microfono con quella vera).
-  useEffect(() => {
-    if (!handsFree || status !== "idle") wakeStopRef.current();
-    else wakeMaybeStartRef.current();
-  }, [handsFree, status]);
-
-  // Il motore dell'ascolto ambientale — impostato una volta sola: un
-  // riconoscimento "continuous" separato da quello del tocco/push-to-talk
-  // (che resta a frasi singole), pensato per restare acceso a lungo
-  // aspettando "Ehi Jarvis" in mezzo al silenzio. Si ferma da solo quando
-  // la scheda non è in primo piano (schermo bloccato, altra app) — mai
-  // ad ascoltare quando non puoi vederlo fare.
-  useEffect(() => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) return undefined;
-
-    const wake = new SpeechRecognition();
-    wake.lang = "it-IT";
-    wake.continuous = true;
-    wake.interimResults = true;
-
-    let silenceTimer = null;
-    let restartTimer = null;
-    let tornDown = false;
-
-    function clearTimers() {
-      if (silenceTimer) clearTimeout(silenceTimer);
-      silenceTimer = null;
-    }
-
-    function finalize(command) {
-      clearTimers();
-      try { wake.stop(); } catch {}
-      if (command) {
-        setText(command);
-        // il comando va passato a mano: alla prossima microattività React non ha ancora ridisegnato, e handleSend
-        // leggeva la barra vuota di prima (la frase compariva e non partiva mai).
-        queueMicrotask(() => handleSendRef.current(command));
-      }
-    }
-
-    wake.onresult = (event) => {
-      const transcript = Array.from(event.results).map((r) => r[0].transcript).join(" ");
-      const command = comandoSveglia(transcript, APP.nome);
-      if (command === null) return;
-      clearTimers();
-      // "Continuous" non si ferma da solo a una pausa (a differenza del
-      // riconoscimento a frase singola) — un po' di silenzio dopo l'ultima
-      // parola sentita, dopo "Ehi Jarvis", e il comando si considera
-      // finito. Più margine se non ha ancora detto nulla dopo la parola
-      // d'attivazione: potrebbe solo aver fatto una pausa per pensare.
-      silenceTimer = setTimeout(() => finalize(command), command ? 1500 : 4000);
-    };
-
-    // "not-allowed"/"service-not-allowed" (permesso negato) non si risolve
-    // mai da solo riprovando — senza questa guardia, onend riprovava ogni
-    // 400ms all'infinito finché la modalità restava accesa: batteria
-    // sprecata per un ascolto che non potrà mai partire, scoperto in
-    // questo giro di controllo.
-    let permissionDenied = false;
-
-    wake.onend = () => {
-      clearTimers();
-      if (!tornDown && !permissionDenied) restartTimer = setTimeout(maybeStart, 400);
-    };
-    // Silenzioso per il resto di proposito: "nessun microfono" o un giro
-    // senza parlato non devono interrompere niente — onend segue comunque
-    // e decide lui se ha senso riprovare.
-    wake.onerror = (e) => {
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") permissionDenied = true;
-    };
-
-    function maybeStart() {
-      if (tornDown || permissionDenied) return;
-      if (!handsFreeRef.current || statusRef.current !== "idle" || speakingRef.current || document.hidden) return;
-      try { wake.start(); } catch {}
-    }
-
-    function stop() {
-      clearTimers();
-      try { wake.stop(); } catch {}
-    }
-
-    wakeMaybeStartRef.current = maybeStart;
-    wakeStopRef.current = stop;
-
-    function onVisibilityChange() {
-      if (document.hidden) stop();
-      else maybeStart();
-    }
-    document.addEventListener("visibilitychange", onVisibilityChange);
-
+    window.addEventListener("storage", sync);
     return () => {
-      tornDown = true;
-      clearTimers();
-      if (restartTimer) clearTimeout(restartTimer);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      try { wake.stop(); } catch {}
+      window.removeEventListener("jarvis:hands-free-change", sync);
+      window.removeEventListener("storage", sync);
     };
   }, []);
+
+  // L’ascolto ambientale lascia subito il microfono alla voce, alla dettatura
+  // manuale e alle conversazioni aperte in una finestra dedicata.
+  useEffect(() => {
+    function voce(e) {
+      speakingRef.current = Boolean(e.detail);
+      if (e.detail) wakeStopRef.current();
+      setParlando(Boolean(e.detail));
+    }
+    window.addEventListener("jarvis:orb-speaking", voce);
+    return () => window.removeEventListener("jarvis:orb-speaking", voce);
+  }, []);
+
+  useEffect(() => {
+    if (!handsFree) { setSeguito(null); setInPausa(false); return; }
+    function controlla() {
+      const sospeso = (!mac && document.hidden) || Boolean(document.querySelector(".live-overlay, .jm[role=dialog]"));
+      if (sospeso) { wakeStopRef.current(); setSeguito(null); }
+      setDialogo(sospeso);
+    }
+    controlla();
+    const observer = new MutationObserver(controlla);
+    observer.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener("visibilitychange", controlla);
+    return () => { observer.disconnect(); document.removeEventListener("visibilitychange", controlla); };
+  }, [handsFree]);
+
+  useEffect(() => {
+    if (!seguito) return;
+    mac?.postMessage({ azione: "seguito", id: "barra" });
+    const timer = setTimeout(() => setSeguito(null), Math.max(0, seguito.fino - Date.now()));
+    return () => clearTimeout(timer);
+  }, [seguito]);
+
+  // Conferma locale e breve: nessun modello, nessuna voce che rientri nel microfono.
+  const suonoRef = useRef(null);
+  useEffect(() => {
+    if (!handsFree || inPausa) return;
+    function prepara() {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return;
+      try {
+        suonoRef.current ||= new Audio();
+        if (suonoRef.current.state === "suspended") suonoRef.current.resume().catch(() => {});
+      } catch {} // il segnale visivo resta disponibile
+    }
+    if (navigator.userActivation?.hasBeenActive) prepara();
+    window.addEventListener("pointerup", prepara);
+    window.addEventListener("keydown", prepara);
+    return () => {
+      window.removeEventListener("pointerup", prepara);
+      window.removeEventListener("keydown", prepara);
+      suonoRef.current?.close().catch(() => {});
+      suonoRef.current = null;
+    };
+  }, [handsFree, inPausa]);
+
+  const prontoAscolto = handsFree && !inPausa && status === "idle" && !text && !parlando && !dialogo;
+  useEffect(() => {
+    setAvvisoVoce("");
+    if (!prontoAscolto) return;
+    const SR = mac ? riconoscitoreMac(window, mac) : window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { setAvvisoVoce("Ascolto non supportato dal browser"); return; }
+    const stop = avviaAscolto({
+      SR, nome: APP.nome, stato: setAvvisoVoce,
+      richiamo: () => {
+        const audio = suonoRef.current;
+        if (audio?.state !== "running") return;
+        const t = audio.currentTime;
+        const nota = audio.createOscillator(), volume = audio.createGain();
+        nota.frequency.setValueAtTime(660, t);
+        nota.frequency.exponentialRampToValueAtTime(880, t + 0.12);
+        volume.gain.setValueAtTime(0, t);
+        volume.gain.linearRampToValueAtTime(0.055, t + 0.015);
+        volume.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+        nota.connect(volume).connect(audio.destination);
+        nota.start(t);
+        nota.stop(t + 0.18);
+      },
+      consentito: () => handsFreeRef.current && statusRef.current === "idle" && !textRef.current &&
+        (mac || !document.hidden) && !speakingRef.current && !document.querySelector(".live-overlay, .jm[role=dialog]"),
+      precedente: () => seguitoRef.current?.fino > Date.now() ? seguitoRef.current.domanda : null,
+      invia: (frase, continua) => {
+        setSeguito(null);
+        setText(frase);
+        handleSendRef.current(frase, true, continua);
+      },
+      sospendi: () => { setSeguito(null); setInPausa(true); },
+      rivedi: frase => {
+        setSeguito(null);
+        setText(frase);
+        setResultLabel("Correzione incerta. Controlla il testo prima di inviare.");
+        clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = setTimeout(() => setResultLabel(null), 5000);
+      },
+    });
+    wakeStopRef.current = stop;
+    return stop;
+  }, [prontoAscolto]);
 
   // Push-to-talk da tastiera (desktop): Spazio tenuto premuto attiva il
   // microfono, il rilascio lo ferma e invia — solo quando non c'è niente
@@ -489,16 +486,18 @@ export default function CaptureBar() {
   }
 
   function toggleMic() {
+    if (inPausa) { setInPausa(false); return; }
     if (status === "listening") stopListening();
     else startListening();
   }
 
-  async function handleSend(detto) {
+  async function handleSend(detto, ambientale = false, continua = false) {
     const value = (typeof detto === "string" ? detto : text).trim();
     if (!value || status === "processing") return;
     // Jarvis reagisce nell'istante in cui premi invio, non quando torna
     // la risposta del server — quel giro (classificazione o domanda) può
     // metterci mezzo secondo buono, un ritardo che si sente.
+    setSeguito(null);
     notifyActivity();
 
     // "Compra latte, uova" / "Lista: pane" → dritto nella lista della
@@ -521,11 +520,13 @@ export default function CaptureBar() {
         setStatus("done");
         setText("");
         notifyCapture();
-        speakSmart(`Added to the shopping list: ${names.join(", ")}.`, { lingua: "en" });
+        if (ambientale) speakSmart("Aggiunto alla lista della spesa. " + names.join(", "));
+        else speakSmart(`Added to the shopping list: ${names.join(", ")}.`, { lingua: "en" });
       } catch {
         setResultLabel("Non sono riuscito ad aggiungere alla lista — riprova");
         setStatus("error");
-        speakSmart("I couldn't add that to the list, try again.", { lingua: "en" });
+        if (ambientale) speakSmart("Non sono riuscito ad aggiornare la lista.");
+        else speakSmart("I couldn't add that to the list, try again.", { lingua: "en" });
       }
       clearTimeout(resetTimerRef.current);
       resetTimerRef.current = setTimeout(() => {
@@ -535,7 +536,7 @@ export default function CaptureBar() {
       return;
     }
 
-    if (isQuestion(value)) {
+    if (continua || (ambientale ? sembraDomandaParlata(value) : isQuestion(value))) {
       askAbortRef.current?.abort();
       const ac = new AbortController();
       askAbortRef.current = ac;
@@ -562,7 +563,7 @@ export default function CaptureBar() {
           // finita: da lì in poi l'attesa si vede sullo schermo e tenere
           // l'input bloccato non protegge più da niente.
           setText("");
-          setStatus("idle");
+          if (!ambientale) setStatus("idle");
           setAnswer(acc);
         }
         if (ac.signal.aborted) return;
@@ -571,6 +572,16 @@ export default function CaptureBar() {
         setAnswer(finalAnswer);
         setText("");
         setStatus("idle");
+        if (ambientale) {
+          // Una sola domanda temporale, solo in lettura. Nessuna risposta personale nella memoria.
+          speakSmart(perLaVoce(finalAnswer), { onEnd: () => {
+            if (!continua && !ac.signal.aborted && handsFreeRef.current && (mac || !document.hidden) &&
+                !document.querySelector(".live-overlay, .jm[role=dialog]") && !textRef.current) {
+              setSeguito({ domanda: value, fino: Date.now() + 8000 });
+            }
+          } });
+          return;
+        }
         // Solo a risposta finita, mai sui pezzi che arrivano via via —
         // leggerla a spezzoni sarebbe incomprensibile. Tradotta in inglese
         // solo per la voce (schermo invariato, in italiano) — costo
@@ -624,10 +635,10 @@ export default function CaptureBar() {
       }
     }
 
-    await runSingleCapture(value);
+    await runSingleCapture(value, ambientale);
   }
 
-  async function runSingleCapture(value) {
+  async function runSingleCapture(value, ambientale = false) {
     setStatus("processing");
     clearTimeout(undoTimerRef.current);
     setUndoState(null);
@@ -695,7 +706,10 @@ export default function CaptureBar() {
       setStatus("done");
       setText("");
       if (data.destinazione !== "email") notifyCapture();
-      if (spokenText) speakSmart(spokenText, { lingua: "en" });
+      if (ambientale) speakSmart(data.destinazione === "email"
+        ? (data.trovato ? "Bozza pronta. Controllala prima di inviare." : "Non ho potuto preparare la bozza.")
+        : confermaParlata(data));
+      else if (spokenText) speakSmart(spokenText, { lingua: "en" });
       // L'evento è di un tipo che di solito ha un biglietto (concerto,
       // volo...) — lo chiediamo subito, mentre l'evento è ancora fresco
       // in mente, non più tardi da qualche altra parte dell'app.
@@ -777,7 +791,8 @@ export default function CaptureBar() {
     } catch {
       setResultLabel("Non sono riuscito a salvarla — riprova");
       setStatus("error");
-      speakSmart("I couldn't save that, try again.", { lingua: "en" });
+      if (ambientale) speakSmart("Non sono riuscito a salvare.");
+      else speakSmart("I couldn't save that, try again.", { lingua: "en" });
     }
 
     clearTimeout(resetTimerRef.current);
@@ -1036,11 +1051,11 @@ export default function CaptureBar() {
         id="capture-input"
         type="text"
         aria-label="Cattura — scrivi o parla"
-        placeholder={haFunzione("struttura2") ? `Scrivi o parla a ${APP.nome}…` : telefono ? "Scrivi o parla…" : "Scrivi o parla — es. «ho pagato 340 euro di commercialista»"}
+        placeholder={inPausa ? "In pausa · tocca il microfono" : prontoAscolto ? avvisoVoce || (seguito ? "Puoi chiedere «E domani?»" : `Di’ «Ehi ${APP.nome}»…`) : haFunzione("struttura2") ? `Scrivi o parla a ${APP.nome}…` : telefono ? "Scrivi o parla…" : "Scrivi o parla — es. «ho pagato 340 euro di commercialista»"}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={handleKeyDown}
-        onFocus={() => setFocused(true)}
+        onFocus={() => { setSeguito(null); setFocused(true); }}
         onBlur={() => setFocused(false)}
         disabled={status === "processing"}
       />
@@ -1080,11 +1095,12 @@ export default function CaptureBar() {
           ))}
         </div>
       )}
+      {prontoAscolto && avvisoVoce.startsWith("Eccomi") && <div className="sr-only" role="status">{avvisoVoce}</div>}
       <VoiceLive />
       <button
-        className={`mic-btn${status === "listening" ? " listening" : ""}${handsFree ? " hands-free" : ""}`}
-        aria-label={status === "listening" ? "Ferma la registrazione" : "Registra"}
-        title={handsFree ? `Registra — modalità mani libere attiva, di' "Ehi ${APP.nome}"` : "Registra"}
+        className={`mic-btn${status === "listening" || (prontoAscolto && avvisoVoce.includes("ascolto…")) ? " listening" : ""}${prontoAscolto && (!avvisoVoce || avvisoVoce.includes("ascolto…")) ? " hands-free" : ""}`}
+        aria-label={inPausa ? "Riprendi ascolto" : status === "listening" ? "Ferma la registrazione" : "Registra"}
+        title={inPausa ? "Riprendi ascolto" : prontoAscolto ? `Di’ «${APP.nome}» per iniziare` : "Registra"}
         onClick={toggleMic}
         type="button"
       >

@@ -13,11 +13,18 @@
 ![MCP](https://img.shields.io/badge/Safe%20MCP-%3Fsicuro%3D1-f2a93b)
 ![License](https://img.shields.io/badge/license-Apache%202.0-blue)
 
-[**Quick Start**](#-quick-start) · [**Installation Guide (IT)**](docs/installazione.md) · [**Architecture**](#%EF%B8%8F-architecture--privacy-firewall) · [**WhatsApp Guide**](docs/whatsapp.md) · [**Mac Bots & Second Brain**](mac-companion/README.md) · [**Changelog**](CHANGELOG.md)
+[**Installa su Mac**](desktop-mac/README.md) · [**Quick Start**](#-quick-start) · [**Installation Guide (IT)**](docs/installazione.md) · [**Architecture**](#%EF%B8%8F-architecture--privacy-firewall) · [**WhatsApp Guide**](docs/whatsapp.md) · [**Mac Bots & Second Brain**](mac-companion/README.md) · [**Changelog**](CHANGELOG.md)
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Falerocchi06%2Fjarvis-PersonalOS)
 
 </div>
+
+## App per Mac
+
+[Scarica l’installatore per Mac](https://github.com/alerocchi06/jarvis-PersonalOS/releases/download/mac-v1.2.0/Installa-Mac.zip) · [Guida e compilazione dai sorgenti](desktop-mac/README.md)
+
+Dopo aver configurato il tuo sito HTTPS, apri lo ZIP ed esegui `Installa.command`. Scegli il nome dell’app e il tuo indirizzo. Se scegli Luna, per esempio, puoi dire «Luna, che ho oggi?» anche mentre usi un’altra app. Il richiamo viene riconosciuto sul Mac. Richiede Apple Silicon e macOS 14 o successivo. La firma è locale e macOS potrebbe bloccare l’apertura.
+
 
 ---
 

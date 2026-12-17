@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Jarvis</string>
+<key>CFBundleExecutable</key><string>Assistente</string>
+<key>CFBundleIdentifier</key><string>org.personalos.assistente</string>
+<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+<key>CFBundleShortVersionString</key><string>1.2</string>
+<key>CFBundleVersion</key><string>3</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleIconFile</key><string>Jarvis.icns</string>
+<key>CFBundleDevelopmentRegion</key><string>it</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSMicrophoneUsageDescription</key><string>L’app ascolta il tuo richiamo anche mentre usi altre app. Puoi sospenderlo dalla barra dei menu.</string>
+<key>NSSpeechRecognitionUsageDescription</key><string>Il Mac riconosce in locale il nome scelto. Dopo il richiamo, invia il comando al tuo assistente online.</string>
+</dict></plist>

@@ -103,6 +103,14 @@ export default function SettingsProfilo({ cat, chooseOrbMode, form, handleSubmit
             <button className={orbMode === "off" ? "active" : ""} onClick={() => chooseOrbMode("off")} type="button" title="Più leggero e veloce, soprattutto su computer meno potenti">Spento</button>
           </div>
           <span className="card-sub">Voce</span>
+          {APP.id === "jarvis" ? (
+            <div style={{ display: "grid", gap: 10, lineHeight: 1.5 }}>
+              <p>Sul sito di’ «Jarvis». Sul Mac usa il nome scelto durante l’installazione. Con il microfono autorizzato, il richiamo è automatico. Puoi dire «Jarvis, smetti di ascoltare» e toccare il microfono per riprendere.</p>
+              <p className="dim">Sul sito funziona in primo piano e il browser può elaborare la voce sui suoi server. Su Mac il richiamo è locale e resta attivo nelle altre finestre. I comandi passano a Jarvis online. Chiunque nelle vicinanze può chiamarlo.</p>
+              <a className="uni-add-btn" style={{ minHeight: 44, display: "inline-flex", alignItems: "center", justifyContent: "center" }} href="https://github.com/alerocchi06/jarvis-PersonalOS/releases/download/mac-v1.2.0/Installa-Mac.zip" download>Scarica l’installatore per Mac</a>
+              <p className="dim">Mac con chip Apple e macOS 14 o successivo. Apri lo ZIP e segui le istruzioni incluse. Versione di prova senza certificazione Apple. macOS potrebbe bloccarne l’apertura.</p>
+            </div>
+          ) : (
           <div className="settings-toggle-list">
             <label className="settings-toggle">
               <div>
@@ -110,13 +118,14 @@ export default function SettingsProfilo({ cat, chooseOrbMode, form, handleSubmit
                   Modalità mani libere ("Ehi {APP.nome}")
                   <InfoButton
                     label="Modalità mani libere"
-                    text={`Il microfono resta acceso ad aspettare "Ehi ${APP.nome}", solo mentre questa scheda è aperta in primo piano e lo schermo è acceso — si ferma da solo appena la chiudi, cambi app o blocchi lo schermo. Consuma più batteria di quanto normalmente farebbe, tienila accesa solo quando ti serve davvero (es. mani impegnate in cucina).`}
+                    text={`Con la scheda in primo piano di’ «${APP.nome}» o «Svegliati ${APP.nome}». Quando appare «Eccomi», hai 8 secondi per parlare. Puoi anche dire subito «${APP.nome}, che ho oggi?». Per annullare prima dell’invio di’ «lascia stare». Dopo la risposta hai 8 secondi per chiedere «E domani?». «Ehi ${APP.nome}, smetti di ascoltare» mette in pausa fino alla riapertura della pagina o alla riattivazione qui. Il browser può elaborare l’audio sui propri server. Il microfono consuma batteria e non distingue chi parla.`}
                   />
                 </span>
               </div>
               <input type="checkbox" checked={handsFree} onChange={(e) => setHandsFree(e.target.checked)} />
             </label>
           </div>
+          )}
         </div>
 
         <div className="card c6" id="card-settings-app">
