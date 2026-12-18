@@ -93,10 +93,14 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
   // (vedi TASKS_DUE_EVENT in lib/useAutoRefresh.js).
   const [tasksDue, setTasksDue] = useState(0);
   useEffect(() => {
-    function onDue(e) { setTasksDue(e.detail?.count || 0); }
+    function onDue(e) {
+      // Una risposta lenta della Home non deve sovrascrivere la bacheca aperta.
+      if (activeScreen === "crm" && e.detail?.origine !== "crm") return;
+      setTasksDue(e.detail?.count || 0);
+    }
     window.addEventListener(TASKS_DUE_EVENT, onDue);
     return () => window.removeEventListener(TASKS_DUE_EVENT, onDue);
-  }, []);
+  }, [activeScreen]);
   const [results, setResults] = useState([]);
   const [open, setOpen] = useState(false);
   // "Cerca per significato" (lib/semantica.js): parte solo se premi il pulsante — calcola dei vettori con un modello,

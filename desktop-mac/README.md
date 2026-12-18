@@ -21,3 +21,13 @@ Il pulsante rosso nasconde la finestra. L’icona nella barra dei menu permette 
 ## Aggiornamenti
 
 Esci dall’app e sposta la versione precedente in una cartella di riserva. Ripeti l’installazione con lo stesso indirizzo. L’installatore si ferma se trova già un’app con il nome scelto. Per disinstallare, esci dall’app e spostala nel Cestino. I dati online rimangono nel tuo account.
+
+## Mark VIII · Freefall
+Apri Freefall · Assistente schermo dal menu e seleziona una finestra. La registrazione schermo serve per acquisire una singola immagine, comprese le parti coperte della finestra. La voce resta indipendente.
+
+- Leggi e copia testo usa Vision sul Mac. Copiare trasferisce il testo agli appunti di sistema.
+- Chiedi all’IA sul Mac richiede macOS 27 e un modello Apple pronto e compatibile con le immagini.
+- Chiedi a Jarvis online richiede una sessione attiva. Solo dopo conferma invia l’immagine e la domanda ad Anthropic tramite Jarvis, a consumo.
+- Per agire abilita Accessibilità e scegli un controllo supportato. Controlla app, titolo, azione e testo. La conferma scade dopo 30 secondi. Nessun comando automatico dalle risposte. Alcune app non espongono i controlli necessari.
+
+Il filtro di Freefall (FreefallCore.swift, MIT) verifica il processo e la visibilità. ScreenCaptureKit acquisisce senza audio. Il lettore Vision termina dopo la richiesta, con limite di 10 secondi. Per le prove sintetiche eseguire il binario del pacchetto con --test-schermo.

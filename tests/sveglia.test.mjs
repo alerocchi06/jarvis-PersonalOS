@@ -145,6 +145,26 @@ test("dopo un richiamo scaduto la conversazione resta esclusa", t => {
 });
 
 import { riconoscitoreMac } from "../lib/ascoltoAmbientale.js";
+import { sembraDomandaParlata } from "../lib/siri.js";
+import { ordinaCatenaPerVoce } from "../lib/agents.js";
+
+test("approfondisci e seguiti naturali funzionano sia col nome sia subito dopo una risposta", () => {
+  for (const frase of ["Jarvis, approfondisci", "Jarvis parlami della mia giornata", "Jarvis spiegami meglio", "Jarvis riassumi"]) {
+    assert.ok(comandoSveglia(frase), frase);
+  }
+  for (const seguito of ["approfondisci", "spiegami meglio", "dimmi di più", "perché?", "in che senso?", "continua"]) {
+    assert.deepEqual(interpretaAscolto(seguito, "Che ho oggi?"), { tipo: "domanda", testo: seguito.replace(/[?]+$/, "") });
+    assert.equal(interpretaAscolto(seguito, null).tipo, "invia");
+    assert.equal(sembraDomandaParlata(seguito), true, seguito);
+  }
+  assert.equal(sembraDomandaParlata("parlami della mia giornata"), true);
+});
+
+test("ordinaCatenaPerVoce mette i motori rapidi (Groq, Gemini) davanti a quelli lenti", () => {
+  const catena = [{ provider: "nvidia" }, { provider: "openrouter" }, { provider: "gemini" }, { provider: "groq" }];
+  assert.deepEqual(ordinaCatenaPerVoce(catena).map((c) => c.provider), ["groq", "gemini", "nvidia", "openrouter"]);
+});
+
 test("il Mac ascolta solo gli eventi della sessione corrente", () => {
   const eventi = new EventTarget(), log = [], testi = [];
   const SR = riconoscitoreMac(eventi, { postMessage: m => log.push(m) });

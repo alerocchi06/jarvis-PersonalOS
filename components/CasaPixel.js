@@ -38,6 +38,8 @@ export default function CasaPixel({ agentState = {}, bubbles = {}, selected = nu
   pausedRef.current = paused;
   const stateRef = useRef(agentState);
   stateRef.current = agentState;
+  const risveglia = useRef(null);
+  const statoScena = JSON.stringify([paused, agentState, arredo, vita]);
   const firedRef = useRef({});
   const prevRef = useRef({});
 
@@ -53,6 +55,7 @@ export default function CasaPixel({ agentState = {}, bubbles = {}, selected = nu
   useEffect(() => {
     const view = canvasRef.current;
     if (!view) return undefined;
+    const mac = APP.id === "jarvis" && !!window.webkit?.messageHandlers?.jarvisMac;
     const vctx = view.getContext("2d");
     // dove si disegna davvero: la tela piccola; `view` la mostra ingrandita
     const buf = document.createElement("canvas");
@@ -75,12 +78,14 @@ export default function CasaPixel({ agentState = {}, bubbles = {}, selected = nu
     let kind = "clear";
     const readKind = () => { try { kind = weatherKind(JSON.parse(localStorage.getItem("jarvis:weather"))?.data?.label); } catch { kind = "clear"; } };
     readKind();
+    const cambiaMeteo = () => { readKind(); risveglia.current?.(); };
+    window.addEventListener("jarvis:meteo", cambiaMeteo);
     const kindTimer = setInterval(readKind, 60000);
 
     // ingrandimento a numero intero: quanti pixel dello schermo per ogni pixel della casa
     let k = 0;
     const misura = () => {
-      const nk = Math.min(8, Math.max(1, Math.round(((view.clientWidth || W) * (window.devicePixelRatio || 1)) / W)));
+      const nk = Math.min(mac ? 2 : 8, Math.max(1, Math.round(((view.clientWidth || W) * (window.devicePixelRatio || 1)) / W)));
       if (nk !== k) { k = nk; view.width = W * k; view.height = H * k; }
     };
     const mostra = () => { vctx.imageSmoothingEnabled = false; vctx.drawImage(buf, 0, 0, W * k, H * k); };
@@ -89,7 +94,7 @@ export default function CasaPixel({ agentState = {}, bubbles = {}, selected = nu
     ro?.observe(view);
 
     let visibile = true;
-    const io = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(([e]) => { visibile = e.isIntersecting; }, { rootMargin: "80px" }) : null;
+    const io = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(([e]) => { visibile = e.isIntersecting; if (visibile) risveglia.current?.(); }, { rootMargin: "80px" }) : null;
     io?.observe(view);
 
     const oraDecimale = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
@@ -106,12 +111,20 @@ export default function CasaPixel({ agentState = {}, bubbles = {}, selected = nu
     const t0 = last;
 
     function frame(now) {
-      raf = requestAnimationFrame(frame);
+      if (!mac) raf = requestAnimationFrame(frame);
+      else {
+        const attiva = !document.hidden && document.hasFocus() && visibile && !pausedRef.current;
+        if (!attiva) return;
+        const lavora = Object.values(stateRef.current).some(s => s === "work" || s === "meet");
+        // Movimento tranquillo a riposo, più fluido durante le interazioni.
+        const intervallo = lavora || now < fino ? 90 : 240;
+        timer = setTimeout(ridisegna, reduce ? 60000 : intervallo);
+      }
       if (document.hidden || pausedRef.current || !visibile) { last = now; return; }   // non si vede: niente disegno
-      const dt = Math.min(0.1, (now - last) / 1000);
+      const dt = Math.min(mac ? 0.26 : 0.1, (now - last) / 1000);
       last = now;
-      acc += dt * 1000;
-      if (acc < passoMs - 2) return;
+      acc = mac ? dt * 1000 : acc + dt * 1000;
+      if (!mac && acc < passoMs - 2) return;
       const step = acc / 1000;
       acc = 0;
       const st = stateRef.current;
@@ -134,9 +147,38 @@ export default function CasaPixel({ agentState = {}, bubbles = {}, selected = nu
       drawVita(ctx, vitaRef.current, (now - t0) / 1000);
       mostra();
     }
-    raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); clearInterval(kindTimer); ro?.disconnect(); io?.disconnect(); };
+    // Sul Mac un solo timer, senza richiedere fotogrammi tra due aggiornamenti.
+    let timer, fino = 0;
+    function ridisegna() {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+      raf = requestAnimationFrame(frame);
+    }
+    function riprendi() {
+      fino = performance.now() + 1800;
+      ridisegna();
+    }
+    if (mac) {
+      risveglia.current = riprendi;
+      window.addEventListener("focus", riprendi);
+      document.addEventListener("visibilitychange", ridisegna);
+      view.addEventListener("pointerdown", riprendi);
+      view.addEventListener("pointerenter", riprendi);
+      riprendi();
+    } else raf = requestAnimationFrame(frame);
+    return () => {
+      risveglia.current = null;
+      window.removeEventListener("focus", riprendi);
+      document.removeEventListener("visibilitychange", ridisegna);
+      view.removeEventListener("pointerdown", riprendi);
+      view.removeEventListener("pointerenter", riprendi);
+      clearTimeout(timer);
+      window.removeEventListener("jarvis:meteo", cambiaMeteo);
+      cancelAnimationFrame(raf); clearInterval(kindTimer); ro?.disconnect(); io?.disconnect();
+    };
   }, []);
+
+  useEffect(() => { risveglia.current?.(); }, [statoScena]);
 
   // L'arredo è cambiato (messo o tolto un oggetto): si ridisegna lo sfondo fermo.
   useEffect(() => {

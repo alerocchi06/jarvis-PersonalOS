@@ -133,6 +133,22 @@ if (!existsSync(CHROME)) {
     if (await p.locator(".oggi2-riga").count()) ok(/(tra \d+ giorni|domani|oggi)$/.test((await p.locator(".oggi2-riga").innerText()).trim()), "la riga del traguardo non dice quando");
     else ok(/Fisica 1/.test(await p.locator(".rq-conti").innerText()), "manca l'esame nel conto alla rovescia");
   });
+  await prova("Task sul Mac aggiorna il contatore dopo completa e annulla", async () => {
+    await p.setViewportSize({ width: 1440, height: 900 });
+    await p.goto(`${BASE}/?screen=crm`, { waitUntil: "domcontentloaded" });
+    const carte = p.locator('.kanban-cards[data-fascia="oggi"] .crm-card');
+    await carte.first().waitFor({ state: "visible" });
+    const n = await carte.count();
+    const verifica = (numero) => p.waitForFunction((v) => {
+      const badge = document.querySelector("button.active .nav-badge");
+      return (badge?.textContent || "0") === (v > 9 ? "9+" : String(v));
+    }, numero, { timeout: 3000 });
+    await verifica(n);
+    await carte.first().locator(".crm-card-done").click();
+    await verifica(n - 1);
+    await p.locator(".crm-undo button").click();
+    await verifica(n);
+  });
   await prova("nessun errore nelle pagine", async () => ok(errori.length === 0, errori.slice(0, 3).join(" | ")));
   await browser.close();
 }

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { pianoDaUniversita, studioDelGiorno, frasiPerTask, fattiDopoToggle, esamiPerMateria } from "@/lib/pianoStudio";
-import { applicaOperazioni, descriviOperazione } from "@/lib/pianoStudioModifica";
+import { proteggiPiano, applicaOperazioni, descriviOperazione } from "@/lib/pianoStudioModifica";
 import { useTrascina } from "@/lib/useTrascina";
 import { useBozzaPiano } from "@/lib/useBozzaPiano";
 import { DAY_SHORT, DAY_NAMES, wd, shortDate, giornoPiu, giornoCorto } from "./pianoStudio/date";
@@ -28,8 +28,25 @@ const todayKey = () => getTodayKey();
 
 const EMPTY = { da: "", a: "", giorniRipasso: 10, materie: [] };
 
-export default function PianoStudioCard({ university, persist, subjects, colorOf }) {
+export default function PianoStudioCard({ university, persist: scrivi, subjects, colorOf }) {
   const saved = university.studyPlan || null;
+  const storico = university.storicoPiano || [];
+  const [recupero, setRecupero] = useState(false);
+  function persist(next, aggiorna, modificaPuntuale = false) {
+    return scrivi(next, (u) => proteggiPiano(u, aggiorna(u), modificaPuntuale ? u.studyPlan : saved, Date.now()));
+  }
+  async function ripristina(copia) {
+    if (recupero || !dueTocchi.chiedi(copia.istante)) return;
+    setRecupero(true);
+    const cambia = (u) => ({ ...u, studyPlan: copia.piano });
+    if (await persist(cambia(university), cambia)) {
+      setUltimo(null);
+      setFiltro("");
+      setSoloDaFare(false);
+      setMsg("Piano ripristinato.");
+    }
+    setRecupero(false);
+  }
   const lastExam = (university.exams || []).map((e) => e.date).filter(Boolean).sort().at(-1) || "";
   const tel = useTelefono();
   const [editing, setEditing] = useState(false);
@@ -155,17 +172,25 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
   // (la modifica si rifà sul piano riletto dal server: una spunta data intanto da un altro dispositivo non si perde)
   async function toggleLibero(k) {
     const base = planVisto;
+    if (ops.some(op => op.daIncolla)) {
+      setErroreBozza("Prima salva o scarta le voci incollate.");
+      return;
+    }
     if (!(await primaLaBozza())) return;
     const metti = !(base.liberi || []).includes(k);
     const conLibero = (p) => { const l = (p.liberi || []).filter((x) => x !== k); return { ...p, liberi: metti ? [...l, k].sort() : l }; };
-    persist({ ...university, studyPlan: conLibero(base) }, (u) => { if (!u.studyPlan) throw new Error("piano sparito"); return { ...u, studyPlan: conLibero(u.studyPlan) }; });
+    persist({ ...university, studyPlan: conLibero(base) }, (u) => { if (!u.studyPlan) throw new Error("piano sparito"); return { ...u, studyPlan: conLibero(u.studyPlan) }; }, true);
   }
 
   // un tocco su un passo lo segna fatto (o lo toglie): le unità fatte si salvano come intervalli
   async function toggleVoce(k, v) {
     const base = planVisto;
+    if (ops.some(op => op.daIncolla)) {
+      setErroreBozza("Prima salva o scarta le voci incollate.");
+      return;
+    }
     if (!(await primaLaBozza())) return;
-    persist({ ...university, studyPlan: { ...base, fatti: fattiDopoToggle(base.fatti, k, v) } }, (u) => { if (!u.studyPlan) throw new Error("piano sparito"); return { ...u, studyPlan: { ...u.studyPlan, fatti: fattiDopoToggle(u.studyPlan.fatti, k, v) } }; });
+    persist({ ...university, studyPlan: { ...base, fatti: fattiDopoToggle(base.fatti, k, v) } }, (u) => { if (!u.studyPlan) throw new Error("piano sparito"); return { ...u, studyPlan: { ...u.studyPlan, fatti: fattiDopoToggle(u.studyPlan.fatti, k, v) } }; }, true);
   }
 
   const dueTocchi = useDueTocchi();   // "Elimina il piano" e "Torna al calcolo automatico" cancellano le voci scritte: due tocchi
@@ -191,7 +216,7 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
     persist({ ...university, studyPlan: conImpostazioni(saved) }, (u) => ({ ...u, studyPlan: conImpostazioni(u.studyPlan) }));
     setEditing(false);
   }
-  function remove() { if (!dueTocchi.chiedi("elimina")) return; persist({ ...university, studyPlan: null }); setEditing(false); }
+  function remove() { if (!dueTocchi.chiedi("elimina")) return; persist({ ...university, studyPlan: null }, (u) => ({ ...u, studyPlan: null })); setEditing(false); }
   function tornaAlCalcolo() {
     if (!dueTocchi.chiedi("calcolo")) return;
     persist({ ...university, studyPlan: { ...saved, manuali: null } }, (u) => ({ ...u, studyPlan: u.studyPlan ? { ...u.studyPlan, manuali: null } : u.studyPlan }));
@@ -240,9 +265,27 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
     <div className="card c12 pianostudio">
       <div className="card-head">
         <h3 className="card-title">Piano di studio</h3>
-        {modificabile && !editing && <button type="button" className="uni-add-btn ps-incolla-btn" onClick={() => setIncolla(true)} title="Incolla un piano scritto (una data per riga)">incolla</button>}
-        <button type="button" className="uni-add-btn" onClick={startEdit}>{plan ? "modifica" : "+ crea il piano"}</button>
+        {!editing && <button type="button" className="uni-add-btn ps-incolla-btn" disabled={salvando || recupero} onClick={() => setIncolla(true)}>Incolla</button>}
+        <button type="button" className="uni-add-btn" disabled={Boolean(ops.length || salvando || recupero)} onClick={startEdit}>{plan ? "modifica" : "+ crea il piano"}</button>
       </div>
+      {incolla && <IncollaPiano plan={plan} ops={ops} ctx={ctx} aggiungiTutte={aggiungiTutte} onChiudi={() => setIncolla(false)} onCrea={() => { setIncolla(false); startEdit(); }} />}
+      {!editing && storico.length > 0 && (
+        <details className="ps-legenda">
+          <summary style={{ minHeight: 40, fontSize: 14, color: "var(--text)", cursor: "pointer" }}>Versioni precedenti ({storico.length})</summary>
+          <p>Ultime cinque copie prima delle modifiche. Ripristinare sostituisce solo il piano di studio, spunte comprese.</p>
+          {ops.length > 0 && <p>Prima salva o annulla la bozza.</p>}
+          {storico.map(({ istante, piano: p }) => (
+            <div key={istante} style={{ borderTop: "1px solid var(--border)", paddingBlock: 8 }}>
+              <b>{new Date(istante).toLocaleString("it-IT", { dateStyle: "medium", timeStyle: "medium", timeZone: "Europe/Rome" })}</b>
+              <div>{p.materie.map(m => m.nome).join(", ")} · {shortDate(p.da)} – {shortDate(p.a)}</div>
+              <div>{Object.keys(p.manuali || {}).length ? Object.values(p.manuali).flat().length === 1 ? "Una voce scritta" : Object.values(p.manuali).flat().length + " voci scritte" : "Piano automatico"}</div>
+              <button type="button" className="ps-ghost" style={{ minHeight: 40 }} disabled={Boolean(ops.length || salvando || recupero)} onClick={() => ripristina({ istante, piano: p })}>
+                {dueTocchi.armato === istante ? "Confermi il ripristino?" : "Ripristina"}
+              </button>
+            </div>
+          ))}
+        </details>
+      )}
 
       {!plan && !editing && <span className="dim" style={{ fontSize: "12.5px" }}>Dimmi quanto c'è da studiare per ogni materia (file, pagine, settimane) e fino a quando: ti preparo il calendario giorno per giorno, con ripassi, simulazioni e il tema d'esame completo alla fine.</span>}
 
@@ -292,7 +335,7 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
             <button type="button" className="uni-add-btn" onClick={() => setDraft({ ...draft, materie: [...draft.materie, { id: crypto.randomUUID(), nome: "", unita: 10, etichetta: "Lezione", giorni: [0, 1, 2, 3, 4], nota: "" }] })}>+ materia</button>
             <span style={{ flex: 1 }} />
             {saved?.manuali && <button type="button" className="ps-ghost" onClick={tornaAlCalcolo}>{dueTocchi.armato === "calcolo" ? "Sicuro? Perdi le voci scritte" : "Torna al calcolo automatico"}</button>}
-            {saved && <button type="button" className="ps-ghost" onClick={remove}>{dueTocchi.armato === "elimina" ? "Sicuro? Elimina tutto" : "Elimina il piano"}</button>}
+            {saved && <button type="button" className="ps-ghost" onClick={remove}>{dueTocchi.armato === "elimina" ? "Confermi? Resta nello storico" : "Elimina il piano"}</button>}
             <button type="button" className="ps-ghost" onClick={() => setEditing(false)}>Annulla</button>
             <button type="button" className="uni-add-btn" onClick={save}>Genera il piano</button>
           </div>
@@ -410,9 +453,9 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
               <div className="dz-bozza-azioni">
                 {ops.length > 0 ? (
                   <>
-                    <button type="button" onClick={() => { setOps([]); setErroreBozza(""); setRipresa(false); }} disabled={salvando}>Annulla tutto</button>
+                    <button type="button" onClick={() => { setOps([]); setErroreBozza(""); setRipresa(false); }} disabled={salvando}>Scarta bozza</button>
                     {ops.length > 1 && <button type="button" onClick={() => setOps((o) => o.slice(0, -1))} disabled={salvando}>Annulla l&apos;ultima</button>}
-                    <button type="button" className="primario" onClick={salvaBozza} disabled={salvando}>{salvando ? "Salvo…" : "Salva"}</button>
+                    <button type="button" className="primario" onClick={() => { setErroreBozza(""); salvaBozza(); }} disabled={salvando}>{salvando ? "Salvo…" : "Salva"}</button>
                   </>
                 ) : <button type="button" onClick={() => setErroreBozza("")}>ok</button>}
               </div>
@@ -431,7 +474,6 @@ export default function PianoStudioCard({ university, persist, subjects, colorOf
             </div>, document.body)}
           {nuovaIn && <NuovaVoce giorno={nuovaIn} materie={plan.materie.map((m) => m.nome)} aggiungi={aggiungi} onChiudi={() => setNuovaIn(null)} />}
           {spostaDa && <SpostaGiorno giorno={spostaDa} voci={(piano.giorni[spostaDa] || []).filter((v) => v.tipo === "manuale" && v.stato === "da fare")} ctx={ctx} aggiungi={aggiungi} onChiudi={() => setSpostaDa(null)} />}
-          {incolla && <IncollaPiano plan={plan} ops={ops} ctx={ctx} aggiungiTutte={aggiungiTutte} onChiudi={() => setIncolla(false)} />}
           {aperta && <SchedaVoce key={`${aperta.k}|${aperta.v.materia}|${aperta.v.testo}`} voce={aperta.v} giorno={aperta.k} ctx={ctx} aggiungi={aggiungi} onChiudi={() => setAperta(null)} />}
           {/* la legenda: una riga, il resto si apre a tocco (prima era un paragrafo di quattro righe sempre aperto) */}
           {tel && <Avanzamento piano={piano} esami={esami} oggi={oggi} colorOf={colorOf} filtro={filtroValido} onFiltro={setFiltro} ritardi={Object.fromEntries(piano.indietro.map((x) => [x.materia, x.unita]))} />}

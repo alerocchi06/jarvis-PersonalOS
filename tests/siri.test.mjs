@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sembraDomandaParlata, chiedeLaSettimana, perLaVoce, confermaParlata, frasiDalloScreenshot, eDomandaSuScreenshot } from "../lib/siri.js";
+import { sembraDomandaParlata, sembraCatturaParlata, chiedeLaSettimana, perLaVoce, confermaParlata, frasiDalloScreenshot, eDomandaSuScreenshot } from "../lib/siri.js";
 
 test("le domande dettate senza punto di domanda si riconoscono, le cose da segnare no", () => {
   for (const f of ["a che ora ho lezione domani", "cosa ho oggi pomeriggio", "dimmi i task di oggi", "quanto ho speso questa settimana", "Jarvis, che impegni ho stasera", "ci sono esami a gennaio", "sono libero venerdì sera", "com è andata la settimana", "com'è il meteo domani", "c'è lezione domani"]) {
@@ -39,6 +39,16 @@ test("lo screenshot: al massimo 3 frasi vere, gli scontrini restano all'app", ()
   assert.deepEqual(frasiDalloScreenshot({ tipo: "cattura", frasi: ["esame di Fisica il 12 gennaio alle 9", 3, "  ", "a", "b1", "c2 ok", "d3 ok"] }).frasi, ["esame di Fisica il 12 gennaio alle 9", "c2 ok", "d3 ok"]);
   assert.deepEqual(frasiDalloScreenshot(null), { tipo: "niente", frasi: [] });
   assert.deepEqual(frasiDalloScreenshot({ frasi: [] }), { tipo: "niente", frasi: [] });
+});
+
+test("sembraCatturaParlata: in mani libere si salva solo su comandi chiari, mai frasi di dialogo trascritte male", () => {
+  for (const f of ["parla mi della mia giornata", "approfondisci", "nei video", "non ho capito", "spiega mi meglio", "a che ora ho lezione alle 15", "secondo te conviene"]) {
+    assert.equal(sembraCatturaParlata(f), false, f);
+  }
+  for (const f of ["ho speso 8 euro di kebab", "domani alle 15 dentista", "ricordami di chiamare Marco", "devo comprare il latte", "Marco mi deve 10 euro", "segna visita oculistica", "ho mangiato pasta al pesto", "peso 78 chili"]) {
+    assert.equal(sembraCatturaParlata(f), true, f);
+  }
+  assert.equal(sembraDomandaParlata("parla mi della mia giornata"), true);
 });
 
 test("eDomandaSuScreenshot: distingue 'chiedi sullo schermo' da 'cattura in calendario'", () => {

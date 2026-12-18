@@ -23,6 +23,7 @@ import { avvisaNonSalvato } from "@/lib/avviso";
 import { bloccaTocchi } from "@/lib/toccoFantasma";
 import { quandoBreve } from "@/lib/contiAllaRovescia";
 import FacciaJarvis from "./FacciaJarvis";
+import HomeIniziativa from "./HomeIniziativa";
 import { rigaTraguardo, oreSonno, sonnoRecente, tappeDelGiorno } from "@/lib/oggiTesti";
 import { cachedFetch } from "@/lib/fetchCache";
 
@@ -190,7 +191,16 @@ export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata, sot
         {/* il conto alla rovescia (idea 36, lib/contiAllaRovescia.js): esami, viaggi, eventi con biglietto */}
         {ok && traguardi?.length > 0 && (
           <span className="rq-nota rq-conti" aria-label="Conto alla rovescia">
-            {traguardi.map((t, i) => <span key={i} className="rq-conto">⏳ {t.tipo === "esame" ? "Esame " : ""}{titoloBreve(t.titolo)} <b>{quandoBreve(t.giorni)}</b></span>)}
+            {traguardi.map((t, i) => {
+              const label = `${t.tipo === "esame" ? "Esame " : ""}${titoloBreve(t.titolo)}`;
+              const quando = quandoBreve(t.giorni);
+              return (
+                <span key={i} className="rq-conto" title={`${label} · ${quando}`}>
+                  <span className="rq-conto-t">⏳ {label}</span>
+                  <b>{quando}</b>
+                </span>
+              );
+            })}
           </span>
         )}
       </div>
@@ -300,6 +310,35 @@ export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata, sot
     ),
   };
 
+  const apriAgenda = () => {
+    if (onApriGiornata) { onApriGiornata(); return; }
+    document.getElementById("card-calendario")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const iniziativa = (
+    <HomeIniziativa
+      ok={ok}
+      oggi={oggi}
+      fase={f}
+      privato={privato}
+      meteo={meteo}
+      eventiOggi={eventiOggi}
+      lezione={lez}
+      daFare={daFare}
+      ritardo={ritardo}
+      esame={esame}
+      giorniAdEsame={giorniAdEsame}
+      carte={carte}
+      vociStudio={vociStudio}
+      pasto={pasto}
+      acqua={acqua}
+      sum={sum}
+      onChangeScreen={onChangeScreen}
+      onApriGiornata={apriAgenda}
+      onApriCibo={apriCibo}
+      onAggiungiAcqua={aggiungiAcqua}
+    />
+  );
+
   // nuova struttura (5 dic 2026): Oggi uguale al prototipo approvato dall'utente. Il fumetto di Jarvis, la riga del prossimo traguardo,
   // il riquadro vermiglio del prossimo impegno (la sera: il primo di domani), "Da fare oggi" con i cerchi da spuntare, "La tua giornata"
   // (gli orari su una linea; un tocco apre la giornata intera e il calendario) e i tre numeri del corpo. Data e meteo in fondo, sottili.
@@ -323,6 +362,7 @@ export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata, sot
             <button type="button" className="giro-ok" onClick={chiudiGiro}>Ho visto</button>
           </section>
         )}
+        {iniziativa}
         </>)}
         {parte !== "fumetto" && (<>
         <div className="oggi2">
@@ -431,6 +471,7 @@ export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata, sot
           <button type="button" className="giro-ok" onClick={chiudiGiro}>Ho visto</button>
         </section>
       )}
+      {iniziativa}
 
       <div className="rq-griglia" data-fase={f}>
         {ordine.map((id, i) => tessere[id]?.(POSTO[i]))}

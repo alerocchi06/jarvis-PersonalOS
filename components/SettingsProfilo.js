@@ -1,5 +1,6 @@
 "use client";
 
+import { usePosizioneMeteo, impostaPosizione } from "@/lib/posizioneMeteo";
 import InfoButton from "./InfoButton";
 import EsciOvunque from "./EsciOvunque";
 import CardDizionario from "./CardDizionario";
@@ -10,6 +11,7 @@ import { clearPersisted } from "@/lib/fetchCache";
 // La sezione «Profilo e aspetto» delle Impostazioni. Solo la parte che si vede: stato e azioni restano in components/ScreenSettings.js
 // e arrivano qui come props (spostata il 4 dic 2026, step "spezzare le Impostazioni": il file era di 1.530 righe).
 export default function SettingsProfilo({ cat, chooseOrbMode, form, handleSubmit, handsFree, hiddenCards, orbMode, saveError, savedAt, saving, searching, setForm, setHandsFree, setTheme, theme, toggleCardHidden, usageStats }) {
+  const posizione = usePosizioneMeteo();
   return (
     <div className="settings-cat" hidden={!searching && cat !== "profilo"}>
       <div className="grid">
@@ -43,6 +45,17 @@ export default function SettingsProfilo({ cat, chooseOrbMode, form, handleSubmit
                   placeholder="es. Milano"
                 />
               </label>
+              {APP.id === "jarvis" && (
+                <div style={{ gridColumn: "1 / -1" }}>
+                  <label className="settings-toggle">
+                    <span>Posizione automatica per meteo e Casa Pixel</span>
+                    <input type="checkbox" checked={posizione.auto} onChange={e => impostaPosizione(e.target.checked)} />
+                  </label>
+                  <p className="dim">Solo su questo dispositivo. Ogni 30 minuti, con Jarvis visibile, Open-Meteo riceve la zona approssimativa (circa 10 km). Jarvis non salva le coordinate.</p>
+                  <p role="status">{posizione.stato === "ricerca" ? "Cerco la posizione…" : posizione.stato === "locale" ? "Posizione rilevata · Meteo della zona" : posizione.errore === "negata" ? "Accesso negato. Abilita la localizzazione per Jarvis nelle impostazioni di privacy del dispositivo o nelle autorizzazioni del sito, poi riprova." : posizione.auto ? "Posizione non disponibile. Controlla che la localizzazione sia attiva. Uso la città del profilo se presente." : "Meteo dalla città del profilo."}</p>
+                  {posizione.stato === "ripiego" && <button type="button" className="uni-add-btn" onClick={() => impostaPosizione(true)}>Riprova posizione</button>}
+                </div>
+              )}
               <label className="settings-field">
                 <span>Focus di oggi</span>
                 <input
@@ -107,6 +120,19 @@ export default function SettingsProfilo({ cat, chooseOrbMode, form, handleSubmit
             <div style={{ display: "grid", gap: 10, lineHeight: 1.5 }}>
               <p>Sul sito di’ «Jarvis». Sul Mac usa il nome scelto durante l’installazione. Con il microfono autorizzato, il richiamo è automatico. Puoi dire «Jarvis, smetti di ascoltare» e toccare il microfono per riprendere.</p>
               <p className="dim">Sul sito funziona in primo piano e il browser può elaborare la voce sui suoi server. Su Mac il richiamo è locale e resta attivo nelle altre finestre. I comandi passano a Jarvis online. Chiunque nelle vicinanze può chiamarlo.</p>
+              <details>
+                <summary style={{cursor:"pointer"}}>Jarvis · Mark IX · Mac v1.7.0 — Storia</summary>
+                <p><b>Mark IX</b> · Memoria locale. Scrivi «Ricordati che…» o «Cosa ricordi di…». Premi Memoria per sfogliare le note.</p>
+                <p><b>Mark VIII</b> · Freefall. Leggi una finestra e conferma ogni azione sul Mac.</p>
+                <p><b>Mark VII</b> · Conversazione sul Mac. Dopo il primo richiamo puoi interrompere la risposta e continuare per 20 secondi dopo ogni turno. Le frasi riconosciute in questa finestra vengono inviate a Jarvis. Di’ «stop» per chiudere o «smetti di ascoltare» per sospendere il microfono.</p>
+                <p><b>Mark VI</b> · Dicembre 2026 · Casa Pixel a basso consumo e meteo locale.</p>
+                <p><b>Mark V</b> · 17 dicembre 2026 · Arriva l’app Mac con ascolto locale e nome personalizzabile.</p>
+                <p><b>Mark IV</b> · 6 novembre 2026 · Modalità Jarvis e Casa Pixel.</p>
+                <p><b>Mark III</b> · 5 novembre 2026 · I primi agenti specializzati.</p>
+                <p><b>Mark II</b> · 21 settembre 2026 · Università, orari ed esami.</p>
+                <p><b>Mark I</b> · 28 agosto 2026 · Prima dashboard, calendario, finanze e cattura vocale.</p>
+                <p className="dim">I Mark raccontano le tappe del progetto. La versione Mac identifica il pacchetto da installare.</p>
+              </details>
               <a className="uni-add-btn" style={{ minHeight: 44, display: "inline-flex", alignItems: "center", justifyContent: "center" }} href="https://github.com/alerocchi06/jarvis-PersonalOS/releases/download/mac-v1.2.0/Installa-Mac.zip" download>Scarica l’installatore per Mac</a>
               <p className="dim">Mac con chip Apple e macOS 14 o successivo. Apri lo ZIP e segui le istruzioni incluse. Versione di prova senza certificazione Apple. macOS potrebbe bloccarne l’apertura.</p>
             </div>

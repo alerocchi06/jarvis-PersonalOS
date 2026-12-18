@@ -1,4 +1,5 @@
 import AppKit
+import CoreLocation
 import Speech
 import AVFoundation
 import WebKit
@@ -58,7 +59,170 @@ struct Richiamo {
         return String(frase[saluto]) + "Jarvis" + String(frase[comando])
     }
 }
+// Il filtro lavora solo sul Mac. Scarta l'audio già letto e conserva la correzione.
+func turnoUtente(_ testo: String, eco: String) -> String? {
+    let parole = testo.split(whereSeparator: { $0.isWhitespace })
+    func norm(_ t:String) -> [String] {
+        t.folding(options:[.diacriticInsensitive,.caseInsensitive],locale:Locale(identifier:"it_IT"))
+            .split(whereSeparator:{ !$0.isLetter && !$0.isNumber }).map(String.init)
+    }
+    let voce = norm(eco)
+    if voce.isEmpty { return testo.isEmpty ? nil : testo }
+    let dette = Set(voce)
+    let segnali:Set<String> = ["aspetta","fermo","fermati","basta","stop","annulla","scusa","interrompi","zitto"]
+    var nuove = 0, inizio = 0
+    for (i,p) in parole.enumerated() {
+        guard let w = norm(String(p)).first else { continue }
+        if segnali.contains(w) && !dette.contains(w) { return parole.dropFirst(i).joined(separator:" ") }
+        if dette.contains(w) { continue }
+        if nuove == 0 { inizio = i }
+        nuove += 1
+        if nuove >= 2 { return parole.dropFirst(inizio < 3 ? 0 : inizio).joined(separator:" ") }
+    }
+    return nil
+}
+
 let richiamo = Richiamo(nome)
+
+// Una sola lettura per richiesta. La pagina riceve solo la zona approssimativa.
+final class MeteoMac: NSObject, WKScriptMessageHandlerWithReply, CLLocationManagerDelegate {
+    private var sensore: CLLocationManager?
+    private var risposta: ((Any?, String?) -> Void)?
+    private var limite: Timer?
+    private var avviato = false
+
+    func userContentController(_ handler: WKUserContentController, didReceive msg: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
+        guard msg.frameInfo.isMainFrame, interno(msg.frameInfo.request.url),
+              interno(msg.webView?.url), msg.webView?.url?.path == "/",
+              msg.body as? String == "zona" else { replyHandler(nil,"origine"); return }
+        termina("annullata")
+        risposta = replyHandler
+        let m = CLLocationManager()
+        sensore = m
+        m.desiredAccuracy = kCLLocationAccuracyKilometer
+        m.delegate = self
+        limite = Timer.scheduledTimer(withTimeInterval: 30, repeats: false) { [weak self] _ in self?.termina("tempo") }
+        if m.authorizationStatus == .notDetermined { m.requestWhenInUseAuthorization() }
+        else { locationManagerDidChangeAuthorization(m) }
+    }
+    func locationManagerDidChangeAuthorization(_ m: CLLocationManager) {
+        guard m === sensore else { return }
+        switch m.authorizationStatus {
+        case .notDetermined: return
+        case .denied, .restricted: termina("negata")
+        default:
+            if !avviato { avviato = true; m.requestLocation() }
+        }
+    }
+    func locationManager(_ m: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard m === sensore else { return }
+        guard let l = locations.last, l.horizontalAccuracy >= 0,
+              abs(l.timestamp.timeIntervalSinceNow) < 600 else { termina("assente"); return }
+        termina(nil, ["latitude": (l.coordinate.latitude * 10).rounded()/10,
+                      "longitude": (l.coordinate.longitude * 10).rounded()/10])
+    }
+    func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {
+        if m === sensore { termina((error as? CLError)?.code == .denied ? "negata" : "assente") }
+    }
+    private func termina(_ errore: String?, _ punto: [String:Double]? = nil) {
+        limite?.invalidate()
+        sensore?.delegate = nil
+        sensore?.stopUpdatingLocation()
+        sensore = nil
+        avviato = false
+        let fine = risposta
+        risposta = nil
+        fine?(punto, errore)
+    }
+}
+
+
+// Un solo processo per tutta la conversazione. Nessuna porta di rete.
+final class VoceMac: NSObject, WKScriptMessageHandlerWithReply {
+    private let cartella = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Application Support/Jarvis/Voce")
+    var disponibile: Bool {
+        ["env/bin/python","voce_locale.py","kokoro-v1.0.onnx","voices-v1.0.bin"].allSatisfy {
+            FileManager.default.isReadableFile(atPath:cartella.appendingPathComponent($0).path)
+        }
+    }
+    private let coda = DispatchQueue(label:"jarvis.voce", qos:.userInitiated)
+    private var processo: Process?
+    private var ingresso: FileHandle?
+    private var uscita: FileHandle?
+    private var giro = 0
+    private var richieste = 0
+    private func chiudi() {
+        try? ingresso?.close()
+        if let p = processo, p.isRunning { p.terminate() }
+        processo = nil
+        ingresso = nil
+        uscita = nil
+    }
+    private func avviaProcesso() throws {
+        if processo?.isRunning == true { return }
+        chiudi()
+        let p = Process(), i = Pipe(), o = Pipe()
+        p.executableURL = cartella.appendingPathComponent("env/bin/python")
+        p.currentDirectoryURL = cartella
+        p.arguments = ["-I", "voce_locale.py"]
+        p.standardInput = i
+        p.standardOutput = o
+        p.standardError = FileHandle.nullDevice
+        try p.run()
+        processo = p
+        ingresso = i.fileHandleForWriting
+        uscita = o.fileHandleForReading
+    }
+    func prepara() {
+        guard disponibile else { return }
+        coda.async {
+            try? self.avviaProcesso()
+            self.giro += 1
+            let n = self.giro
+            self.coda.asyncAfter(deadline:.now()+90) { if self.giro == n { self.chiudi() } }
+        }
+    }
+    private func genera(_ testo:String) throws -> Data {
+        try avviaProcesso()
+        guard let p = processo, let ingresso, let uscita else { throw CocoaError(.fileReadUnknown) }
+        let limite = DispatchWorkItem { if p.isRunning { p.terminate() } }
+        DispatchQueue.global().asyncAfter(deadline:.now()+35,execute:limite)
+        defer { limite.cancel() }
+        var dati = try JSONEncoder().encode(testo)
+        dati.append(10)
+        try ingresso.write(contentsOf:dati)
+        func leggi(_ n:Int) throws -> Data {
+            var risposta = Data()
+            while risposta.count < n {
+                guard let parte = try uscita.read(upToCount:n-risposta.count), !parte.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+                risposta.append(parte)
+            }
+            return risposta
+        }
+        let n = try leggi(4).reduce(0) { $0 * 256 + Int($1) }
+        guard (45...8000000).contains(n) else { throw CocoaError(.fileReadCorruptFile) }
+        return try leggi(n)
+    }
+    func userContentController(_ handler:WKUserContentController, didReceive msg:WKScriptMessage, replyHandler:@escaping(Any?,String?)->Void) {
+        guard msg.frameInfo.isMainFrame, interno(msg.frameInfo.request.url), interno(msg.webView?.url),
+              msg.webView?.url?.path == "/", let testo = msg.body as? String,
+              !testo.isEmpty, testo.utf8.count <= 2400, richieste < 3 else { replyHandler(nil,"richiesta non valida"); return }
+        richieste += 1
+        coda.async {
+            let dati = try? self.genera(testo).base64EncodedString()
+            if dati == nil { self.chiudi() }
+            self.giro += 1
+            let n = self.giro
+            self.coda.asyncAfter(deadline:.now()+90) { if self.giro == n { self.chiudi() } }
+            DispatchQueue.main.async {
+                self.richieste -= 1
+                replyHandler(dati,dati == nil ? "voce non disponibile" : nil)
+            }
+        }
+    }
+}
 
 final class Jarvis: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, NSWindowDelegate {
     var finestra: NSWindow!
@@ -83,11 +247,68 @@ final class Jarvis: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
     let italiano = SFSpeechRecognizer(locale: Locale(identifier: "it-IT"))
     var silenzio: Timer?, rinnovo: Timer?
     var ultimo = "", inviato = ""
+    var scadenzaTurno = Date.distantPast
+    var turno: String?
+    var ecoTurno = ""
+    var interrotto = false
     var seguito = Date.distantPast
+    let voceLocale = VoceMac()
     func applicationDidFinishLaunching(_ notification: Notification) {
         let config = WKWebViewConfiguration()
+        config.userContentController.addUserScript(WKUserScript(source:"window.jarvisDialogoMac = 1", injectionTime:.atDocumentStart, forMainFrameOnly:true))
         config.mediaTypesRequiringUserActionForPlayback = []
         config.preferences.inactiveSchedulingPolicy = .throttle
+        // Solo animazioni CSS cicliche. Lascia terminare transizioni e messaggi.
+        let risparmio = """
+        (() => {
+          // Evita ridisegni continui degli aloni e dei bordi, anche sugli pseudo-elementi.
+          const stile = document.createElement('style');
+          stile.textContent = `
+            [data-look="nuovo"] body:has(.rq-largo)::before,
+            [data-look="nuovo"] .rq-largo::after,
+            [data-look="nuovo"] .rq-ora::after,
+            .home-orbit .card::after, .home-scroll-hint,
+            .jarvis-orb-halo, .jarvis-orb-scan,
+            .casa-room.ha-badge::after, .jv-faccia, .jv-faccia i,
+            #capture-bar .mic-btn.hands-free { animation: none !important; }
+            .casa-room.ha-badge::after { opacity: .65; }
+          `;
+          document.head.append(stile);
+          const ferme = new WeakSet();
+          function pausa(a) {
+            if (a instanceof CSSAnimation && a.playState === 'running' &&
+                a.effect?.getTiming().iterations === Infinity) {
+              a.pause();
+              ferme.add(a);
+            }
+          }
+          function nuova(e) {
+            for (const a of e.target.getAnimations()) pausa(a);
+          }
+          function aggiorna() {
+            if (document.hidden || !document.hasFocus()) {
+              document.addEventListener('animationstart', nuova, true);
+              document.getAnimations().forEach(pausa);
+            } else {
+              document.removeEventListener('animationstart', nuova, true);
+              for (const a of document.getAnimations()) {
+                if (!ferme.delete(a)) continue;
+                if (a.playState === 'paused' && a.effect?.target?.isConnected) a.play();
+              }
+            }
+          }
+          window.addEventListener('blur', aggiorna);
+          window.addEventListener('focus', aggiorna);
+          document.addEventListener('visibilitychange', aggiorna);
+          aggiorna();
+        })();
+        """
+        config.userContentController.addUserScript(WKUserScript(source:risparmio, injectionTime:.atDocumentEnd, forMainFrameOnly:true))
+        config.userContentController.addScriptMessageHandler(MemoriaMac(),contentWorld:.page,name:"memoriaMac")
+        config.userContentController.addScriptMessageHandler(MeteoMac(), contentWorld: .page, name: "meteoMac")
+        if voceLocale.disponibile {
+            config.userContentController.addScriptMessageHandler(voceLocale, contentWorld:.page, name:"voceMac")
+        }
         config.userContentController.add(self, name: "jarvisMac")
         web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
@@ -116,7 +337,16 @@ final class Jarvis: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         }
         barra = NSStatusBar.system.statusItem(withLength:NSStatusItem.variableLength)
         let menu = NSMenu()
+        let versione = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "1"
+        let mark = Bundle.main.object(forInfoDictionaryKey:"JarvisMark") as? String ?? "I"
+        menu.addItem(withTitle:"\(nome) · Mark \(mark) · v\(versione)",action:nil,keyEquivalent:"")
         menu.addItem(stato)
+        for m in [menu, principale] {
+            m.addItem(withTitle:"Freefall · Assistente schermo…",action:#selector(leggiFinestra),keyEquivalent:"").target = self
+        }
+        if voceLocale.disponibile {
+            menu.addItem(withTitle:"Prova voce locale",action:#selector(provaVoceLocale),keyEquivalent:"").target = self
+        }
         menu.addItem(.separator())
         menu.addItem(withTitle:"Apri \(nome)",action:#selector(mostra),keyEquivalent:"").target = self
         pausa.target = self
@@ -125,6 +355,7 @@ final class Jarvis: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         principale.items.last?.keyEquivalentModifierMask = [.command,.shift]
         menu.addItem(pausa)
         menu.addItem(withTitle:"Riprova microfono",action:#selector(riprova),keyEquivalent:"").target = self
+        menu.addItem(withTitle:"Permessi…",action:#selector(apriPermessi),keyEquivalent:"").target = self
         menu.addItem(withTitle:"Esci da \(nome)",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"")
         barra.menu = menu
         indica("Accedi a \(nome)")
@@ -140,7 +371,10 @@ final class Jarvis: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         if CommandLine.arguments.contains("--verifica-finestra") {
             web.load(URLRequest(url: home.appendingPathComponent("login")))
             DispatchQueue.main.asyncAfter(deadline:.now()+20){ exit(2) }
-        } else { ricarica() }
+        } else {
+            ricarica()
+            DispatchQueue.main.asyncAfter(deadline:.now()+1.2) { Permessi.chiediAlPrimoAvvio(nome) }
+        }
     }
     func indica(_ testo:String, acceso:Bool = false) {
         stato.title = testo
@@ -149,6 +383,23 @@ final class Jarvis: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         barra.button?.title = barra.button?.image == nil ? nome : ""
         barra.button?.toolTip = testo
         finestra.title = "\(nome) · " + testo
+    }
+    @objc func provaVoceLocale() {
+        guard interno(web.url), web.url?.path == "/" else { return }
+        web.evaluateJavaScript("window.dispatchEvent(new Event('jarvis:prova-voce-locale'))")
+    }
+    @objc func apriPermessi() {
+        mostra()
+        Permessi.mostra(nome, primoAvvio: false)
+    }
+    private var letturaAttiva = false
+    @objc func leggiFinestra() {
+        guard !letturaAttiva else { return }
+        letturaAttiva = true
+        Task { @MainActor in
+            defer { letturaAttiva = false }
+            await Schermo.apri(web)
+        }
     }
     @objc func mostra() { finestra.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps:true) }
     @objc func ricarica() { web.load(URLRequest(url: home)) }
@@ -205,11 +456,30 @@ final class Jarvis: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         guard !CommandLine.arguments.contains("--verifica-finestra"), msg.frameInfo.isMainFrame, interno(msg.frameInfo.request.url), interno(web.url), web.url?.path == "/",
               let dati = msg.body as? [String:String], let id = dati["id"] else { return }
         switch dati["azione"] {
+        case "dialogo":
+            guard !sospeso && blocchi.isEmpty else { return }
+            sessione = id
+            riprova()
+            guard motore != nil else { return }
+            turno = id
+            scadenzaTurno = Date().addingTimeInterval(75)
+            indica("Conversazione aperta", acceso:true)
+        case "lettura" where turno == id:
+            scadenzaTurno = Date().addingTimeInterval(45)
+            ecoTurno = String((ecoTurno + " " + (dati["testo"] ?? "")).suffix(1400))
+        case "ascolta" where turno == id:
+            scadenzaTurno = Date().addingTimeInterval(20)
+            terminaFrase()
+            coda.removeAll()
+            secondi = 0
+            ecoTurno = ""
+            interrotto = false
+            indica("Ti ascolto…", acceso:true)
         case "inizia":
             guard sessione != id else { return }
             sessione = id
             if sospeso || !blocchi.isEmpty { indica("In pausa") } else { riprova() }
-        case "seguito": seguito = Date().addingTimeInterval(8)
+        case "seguito": seguito = Date().addingTimeInterval(12)
         case "fine" where id == sessione:
             sessione = nil; ferma(); indica("Ascolto sospeso")
         default: break
@@ -259,6 +529,13 @@ final class Jarvis: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         }
     }
     func elabora(_ buffer: AVAudioPCMBuffer) {
+        // Anche quando WebKit rallenta i timer in background, il Mac chiude il turno.
+        if turno != nil && Date() >= scadenzaTurno {
+            sessione = nil
+            ferma()
+            indica("Conversazione conclusa")
+            return
+        }
         if attesa != .distantPast && attesa <= Date() {
             attesa = .distantPast
             indica("In ascolto sul Mac",acceso:true)
@@ -319,6 +596,20 @@ final class Jarvis: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
             if t.segments[i].timestamp - p.timestamp - p.duration > 1.3 { indice = i }
         }
         let testo = t.segments.dropFirst(indice).map{$0.substring}.joined(separator:" ")
+        if let id = turno {
+            guard let parlato = turnoUtente(testo, eco:ecoTurno) else { return }
+            if !interrotto {
+                interrotto = true
+                scadenzaTurno = Date().addingTimeInterval(20)
+                web.callAsyncJavaScript("window.dispatchEvent(new CustomEvent('jarvis:turno-inizio',{detail:{id}}))",arguments:["id":id],in:nil,in:.page,completionHandler:nil)
+            }
+            guard ultimo != parlato else { return }
+            ultimo = parlato
+            silenzio?.invalidate()
+            let sospesa = parlato.range(of:#"(?i)\b(?:che|per|con|se|di|vorrei|stavo|una|un|e|ma|perché|come|quindi|secondo|mi|il|la)$"#,options:.regularExpression) != nil
+            silenzio = Timer.scheduledTimer(withTimeInterval:sospesa ? 1.65 : 0.85,repeats:false){ _ in self.consegna() }
+            return
+        }
         var trovato = richiamo(testo)
         if trovato == nil && !ultimo.isEmpty {
             trovato = richiamo(t.formattedString)
@@ -327,7 +618,7 @@ final class Jarvis: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
                 if let prima = richiamo(inizio) { trovato = prima + " " + testo }
             }
         }
-        if trovato == nil && seguito > Date() && testo.range(of: #"(?i)^(e|invece|e invece) (oggi|domani|dopodomani|ieri|stasera|stamattina|questa settimana|la prossima settimana|lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica)[?.!]*$"#, options:.regularExpression) != nil { trovato = testo }
+        if trovato == nil && seguito > Date() && testo.range(of: #"(?i)^(?:(?:e|invece|e invece) (?:oggi|domani|dopodomani|ieri|stasera|stamattina|questa settimana|la prossima settimana|lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica)|approfondisci|spiegami(?: meglio)?|spiega(?: meglio)?|dimmi di pi[uù]|continua|riassumi|ripeti|perch[eé]|in che senso|cio[eè]|fai un esempio|altro|e poi|e quindi|e invece)[?.!]*$"#, options:.regularExpression) != nil { trovato = testo }
         // Il riconoscitore può aver chiuso il primo segmento dopo il solo nome.
         if trovato == nil && (continuazione || (attesa > Date() && ultimo.isEmpty)) && !testo.isEmpty {
             continuazione = true
@@ -350,8 +641,14 @@ final class Jarvis: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
     func consegna() {
         guard consentito, let id = sessione, !ultimo.isEmpty, ultimo != inviato else { return }
         inviato = ultimo
+        if turno == id {
+            web.callAsyncJavaScript("window.dispatchEvent(new CustomEvent('jarvis:turno-frase',{detail:{id,frase}}))",arguments:["id":id,"frase":ultimo],in:nil,in:.page,completionHandler:nil)
+            terminaFrase()
+            return
+        }
         let soloNome = ultimo.range(of:#"(?i)^(?:(?:ehi|ei|hey|ok|ciao|svegliati|sveglia|ascolta)[, ]+)?jarvis[,.!?…: ]*$"#,options:.regularExpression) != nil
         attesa = soloNome ? Date().addingTimeInterval(8) : .distantPast
+        if !soloNome { voceLocale.prepara() }
         indica(soloNome ? "Ti ascolto…" : "In ascolto sul Mac",acceso:true)
         web.callAsyncJavaScript("window.dispatchEvent(new CustomEvent('jarvis:mac-frase',{detail:{id,frase}}))",arguments:["id":id,"frase":ultimo],in:nil,in:.page,completionHandler:nil)
     }
@@ -377,6 +674,12 @@ final class Jarvis: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         silenzio = nil; rinnovo = nil; ultimo = ""; inviato = ""
     }
     func ferma() {
+        if let id = turno {
+            turno = nil
+            ecoTurno = ""
+            interrotto = false
+            web.callAsyncJavaScript("window.dispatchEvent(new CustomEvent('jarvis:turno-fine',{detail:{id}}))",arguments:["id":id],in:nil,in:.page,completionHandler:nil)
+        }
         if let cambioAudio { NotificationCenter.default.removeObserver(cambioAudio) }
         cambioAudio = nil
         attesa = .distantPast
@@ -390,7 +693,7 @@ final class Jarvis: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
     }
 }
 
-if CommandLine.arguments.contains("--verifica") {
+if CommandLine.arguments.contains("--ocr-locale") { do { try Schermo.worker() } catch { exit(2) } } else if CommandLine.arguments.contains("--test-schermo") { Schermo.prova() } else if CommandLine.arguments.contains("--verifica") {
     let richiamo = Richiamo("Jarvis")
     precondition(richiamo("Ehi Jarvis che ho oggi") != nil)
     precondition(Richiamo("Luna")("Ehi Luna, chiama Luna") == "Ehi Jarvis, chiama Luna")
@@ -401,6 +704,11 @@ if CommandLine.arguments.contains("--verifica") {
     precondition(richiamo("Jarvis") != nil)
     precondition(richiamo("Non chiamare Jarvis") == nil)
     precondition(interno(home) && !interno(URL(string:"http://example.com/")) && !interno(URL(string:"https://x." + home.host!)))
+    precondition(turnoUtente("domani alle nove",eco:"Ci vediamo domani alle nove.") == nil)
+    precondition(turnoUtente("domani alle nove aspetta cambiamo argomento",eco:"Domani alle nove") == "aspetta cambiamo argomento")
+    precondition(turnoUtente("stop",eco:"Puoi scegliere") == "stop")
+    precondition(turnoUtente("E il Milan?",eco:"") == "E il Milan?")
+    precondition(turnoUtente("parliamo di cinema",eco:"Ti racconto una storia") != nil)
     var f = FiltroAudio()
     for _ in 0..<1200 { precondition(!f.rileva(0.0003,durata:0.05)) }
     precondition(f.rileva(0.008,durata:0.05) && f.quiete == 0)

@@ -18,6 +18,7 @@ export async function POST(request) {
     lingua,
     maxChars: MAX_CARATTERI,
     stream: true,
+    anteprima: body?.anteprima === true,
   });
   if (!esito) return NextResponse.json({ error: "voce non disponibile" }, { status: 502 });
   return new NextResponse(esito.stream || esito.buffer, {

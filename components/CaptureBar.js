@@ -3,9 +3,11 @@
 import { useTelefono } from "@/lib/useTelefono";
 import { useEffect, useRef, useState } from "react";
 import { notifyCapture, notifyActivity } from "@/lib/useAutoRefresh";
+import { comandoMemoria, preparaAutoMemoria, comandoRimuoviMemoria } from "@/lib/memoriaChat";
 import { isQuestion } from "@/lib/question";
 import { buildBookingMessage, buildWhatsAppUrl, normalizePhone, buildOpenTableUrl, buildMapsUrl, buildFlightSearchUrl, buildHotelSearchUrl, buildActivitiesSearchUrl } from "@/lib/booking";
-import { speakSmart, unlockAudioPlayback } from "@/lib/speech";
+import { apriTurno } from "@/lib/turnoMac";
+import { createSpeechStream, provaVoceLocale, speakSmart, stopSpeaking, unlockAudioPlayback } from "@/lib/speech";
 import VoiceLive from "@/components/VoiceLive";
 import { MOVABLE_DESTINATIONS, UNDOABLE_DESTINATIONS } from "@/lib/captureDestinations";
 import { APP, haFunzione } from "@/lib/app";
@@ -13,7 +15,7 @@ import FacciaJarvis from "./FacciaJarvis";
 import { avvisaNonSalvato } from "@/lib/avviso";
 import { normalizza, aggiungiPronta } from "@/lib/catturePronte";
 import { avviaAscolto, riconoscitoreMac } from "@/lib/ascoltoAmbientale";
-import { sembraDomandaParlata, perLaVoce, confermaParlata } from "@/lib/siri";
+import { sembraCatturaParlata, confermaParlata } from "@/lib/siri";
 
 import { DESTINATION_LABELS, SPOKEN_DESTINATION_LABELS, quickChipsFor, sembraPiuCose } from "@/lib/captureTesti";
 import CaptureProposte from "@/components/CaptureProposte";
@@ -108,6 +110,9 @@ export default function CaptureBar() {
   handleSendRef.current = handleSend; // handleSend è una function declaration, sollevata: si può assegnare qui
   const resetTimerRef = useRef(null);
   const askAbortRef = useRef(null);
+  const turnoRef = useRef(null);
+  const [dialogoMac, setDialogoMac] = useState(false);
+  const dialogoHistoryRef = useRef({ turns: [], fino: 0 });
 
   // Modalità mani libere ("Ehi Jarvis") — preferenza di questo telefono
   // (vedi ScreenSettings.js), non del profilo. statusRef e speakingRef
@@ -163,7 +168,12 @@ export default function CaptureBar() {
 
   useEffect(() => {
     function onKey(e) {
-      if (e.key === "Escape") setAnswer(null);
+      if (e.key === "Escape") {
+        turnoRef.current?.fine();
+        askAbortRef.current?.abort();
+        stopSpeaking();
+        setAnswer(null);
+      }
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -194,6 +204,21 @@ export default function CaptureBar() {
       clearTimeout(undoTimerRef.current);
       askAbortRef.current?.abort();
     };
+  }, []);
+
+  useEffect(() => {
+    if (APP.id !== "jarvis") return undefined;
+    function onProvaVoceLocale() {
+      setResultLabel("Preparo la voce locale…");
+      clearTimeout(resetTimerRef.current);
+      provaVoceLocale((esito) => {
+        setResultLabel(esito === "ok" ? "Voce locale attiva" : "Voce locale non disponibile");
+        clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = setTimeout(() => setResultLabel(null), 4000);
+      });
+    }
+    window.addEventListener("jarvis:prova-voce-locale", onProvaVoceLocale);
+    return () => window.removeEventListener("jarvis:prova-voce-locale", onProvaVoceLocale);
   }, []);
 
   useEffect(() => {
@@ -365,7 +390,12 @@ export default function CaptureBar() {
     };
   }, [handsFree, inPausa]);
 
-  const prontoAscolto = handsFree && !inPausa && status === "idle" && !text && !parlando && !dialogo;
+  useEffect(() => {
+    if (dialogo || inPausa || !handsFree || status === "listening") turnoRef.current?.fine();
+  }, [dialogo, inPausa, handsFree, status]);
+  useEffect(() => () => turnoRef.current?.fine(), []);
+
+  const prontoAscolto = !dialogoMac && handsFree && !inPausa && status === "idle" && !text && !parlando && !dialogo;
   useEffect(() => {
     setAvvisoVoce("");
     if (!prontoAscolto) return;
@@ -373,6 +403,7 @@ export default function CaptureBar() {
     if (!SR) { setAvvisoVoce("Ascolto non supportato dal browser"); return; }
     const stop = avviaAscolto({
       SR, nome: APP.nome, stato: setAvvisoVoce,
+      attesaFinaleMs: mac ? 350 : 1600,
       richiamo: () => {
         const audio = suonoRef.current;
         if (audio?.state !== "running") return;
@@ -459,6 +490,9 @@ export default function CaptureBar() {
       return;
     }
     if (status === "listening") return;
+    turnoRef.current?.fine();
+    askAbortRef.current?.abort();
+    stopSpeaking();
     unlockAudioPlayback(); // dentro un vero tocco: sblocca la voce per tutta la sessione
     // Ferma SUBITO l'ascolto ambientale (mani libere), non aspettare
     // l'effetto che lo farebbe comunque un attimo dopo — i browser
@@ -491,20 +525,66 @@ export default function CaptureBar() {
     else startListening();
   }
 
+  const [memoriaDisponibile, setMemoriaDisponibile] = useState(false);
+  useEffect(() => {
+    setMemoriaDisponibile(Boolean(window.webkit?.messageHandlers?.memoriaMac));
+  }, []);
+
+  async function usaMemoria(comando, daRisposta = false) {
+    if (status === "processing") return;
+    const ponte = window.webkit?.messageHandlers?.memoriaMac;
+    if (!ponte) return;
+    clearTimeout(resetTimerRef.current);
+    setStatus("processing");
+    try {
+      const risultato = await ponte.postMessage(comando);
+      if (risultato?.fonte && risultato?.estratto) {
+        const res = await fetch("/api/memoria-locale", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-jarvis-preview": "confirmed" },
+          body: JSON.stringify({ domanda: comando.testo, fonte: risultato.fonte, estratto: risultato.estratto }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.risposta) throw new Error("risposta memoria fallita");
+        setAnswerAgent(`Obsidian · ${data.fonte}`);
+        setAnswer(data.risposta);
+        setText("");
+        return;
+      }
+      if (risultato?.stato) {
+        if (daRisposta) {
+          setResultLabel(risultato.stato);
+          resetTimerRef.current = setTimeout(() => setResultLabel(null),3000);
+        } else {
+          setAnswerAgent("Obsidian · Sul Mac");
+          setAnswer(risultato.stato);
+          if (risultato.salvato) setText("");
+        }
+      }
+    } catch {
+      setAnswerAgent("Obsidian");
+      setAnswer("Operazione non riuscita. Controlla la sessione e riprova.");
+    } finally { setStatus("idle"); }
+  }
+
   async function handleSend(detto, ambientale = false, continua = false) {
     const value = (typeof detto === "string" ? detto : text).trim();
-    if (!value || status === "processing") return;
+    if (!value || (status === "processing" && !continua)) return;
+    const memoria = !ambientale && !continua && window.webkit?.messageHandlers?.memoriaMac && comandoMemoria(value);
+    if (memoria) return usaMemoria(memoria);
+    turnoRef.current?.fine();
     // Jarvis reagisce nell'istante in cui premi invio, non quando torna
     // la risposta del server — quel giro (classificazione o domanda) può
     // metterci mezzo secondo buono, un ritardo che si sente.
     setSeguito(null);
+    stopSpeaking();
     notifyActivity();
 
     // "Compra latte, uova" / "Lista: pane" → dritto nella lista della
     // spesa, senza modello: un alimento non ha bisogno di essere capito,
     // solo scritto. Più cose separate da virgola diventano più righe.
     const shoppingMatch = value.match(/^(?:compra|lista(?: della spesa)?)\s*:?\s+(.+)$/i);
-    if (shoppingMatch) {
+    if (shoppingMatch && !continua) {
       setStatus("processing");
       const names = shoppingMatch[1].split(/\s*,\s*|\s+e\s+/).map((n) => n.trim()).filter(Boolean);
       try {
@@ -536,29 +616,76 @@ export default function CaptureBar() {
       return;
     }
 
-    if (continua || (ambientale ? sembraDomandaParlata(value) : isQuestion(value))) {
+    if (continua || (ambientale ? !sembraCatturaParlata(value) : isQuestion(value))) {
       askAbortRef.current?.abort();
       const ac = new AbortController();
       askAbortRef.current = ac;
       setStatus("processing");
       setAnswer(null);
       let acc = "";
+      const storiaAttiva = Date.now() <= dialogoHistoryRef.current.fino ? dialogoHistoryRef.current.turns : [];
+      let turno;
+      if (ambientale && mac && window.jarvisDialogoMac === 1) {
+        wakeStopRef.current();
+        setText("");
+        setDialogoMac(true);
+        const interrompi = () => {
+          ac.abort();
+          stopSpeaking();
+          setStatus("idle");
+        };
+        turno = apriTurno({
+          ponte: mac, eventi: window, interrompi,
+          chiudi: esito => {
+            if (turnoRef.current !== turno) return;
+            turnoRef.current = null;
+            setDialogoMac(false);
+            interrompi();
+            if (esito.tipo === "dialogo") {
+              handleSendRef.current(esito.testo, true, true);
+            } else {
+              dialogoHistoryRef.current = {turns: [], fino: 0};
+              if (esito.tipo === "pausa") setInPausa(true);
+            }
+          }
+        });
+        turnoRef.current = turno;
+      }
+      const speaker = ambientale
+        ? createSpeechStream({
+            lingua: "it",
+            onFrase: testo => turno?.lettura(testo),
+            onEnd: () => {
+              if (turno) {
+                if (!ac.signal.aborted) turno.ascolta();
+                return;
+              }
+              if (!ac.signal.aborted && handsFreeRef.current && (mac || !document.hidden) &&
+                  !document.querySelector(".live-overlay, .jm[role=dialog]") && !textRef.current) {
+                setSeguito({ domanda: value, fino: Date.now() + 12000 });
+              }
+            },
+          })
+        : null;
       try {
         const res = await fetch("/api/ask", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question: value }),
+          body: JSON.stringify({ question: value, voce: Boolean(ambientale), history: storiaAttiva }),
           signal: ac.signal,
         });
         if (!res.ok || !res.body) throw new Error("richiesta fallita");
         try { setAnswerAgent(decodeURIComponent(res.headers.get("X-Agente") || "") || null); } catch { setAnswerAgent(null); }
+        const agenteId = (res.headers.get("X-Agente-Id") || "").trim();
 
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         while (true) {
           const { done, value: chunk } = await reader.read();
           if (done || ac.signal.aborted) break;
-          acc += decoder.decode(chunk, { stream: true });
+          const pezzo = decoder.decode(chunk, { stream: true });
+          acc += pezzo;
+          speaker?.push(pezzo);
           // La barra torna libera al primo pezzo di testo, non a risposta
           // finita: da lì in poi l'attesa si vede sullo schermo e tenere
           // l'input bloccato non protegge più da niente.
@@ -566,20 +693,25 @@ export default function CaptureBar() {
           if (!ambientale) setStatus("idle");
           setAnswer(acc);
         }
-        if (ac.signal.aborted) return;
-        acc += decoder.decode();
+        if (ac.signal.aborted) { speaker?.cancel(); return; }
+        const coda = decoder.decode();
+        if (coda) {
+          acc += coda;
+          speaker?.push(coda);
+        }
         const finalAnswer = acc.trim() || "Nessuna risposta.";
+        if (!acc.trim()) speaker?.push(finalAnswer);
         setAnswer(finalAnswer);
         setText("");
         setStatus("idle");
+        if (agenteId) {
+          dialogoHistoryRef.current = {
+            turns: [...storiaAttiva, { q: value.slice(0, 200), a: finalAnswer.slice(0, 700), agente: agenteId }].slice(-6),
+            fino: Date.now() + 10 * 60 * 1000,
+          };
+        }
         if (ambientale) {
-          // Una sola domanda temporale, solo in lettura. Nessuna risposta personale nella memoria.
-          speakSmart(perLaVoce(finalAnswer), { onEnd: () => {
-            if (!continua && !ac.signal.aborted && handsFreeRef.current && (mac || !document.hidden) &&
-                !document.querySelector(".live-overlay, .jm[role=dialog]") && !textRef.current) {
-              setSeguito({ domanda: value, fino: Date.now() + 8000 });
-            }
-          } });
+          speaker?.finish();
           return;
         }
         // Solo a risposta finita, mai sui pezzi che arrivano via via —
@@ -598,7 +730,9 @@ export default function CaptureBar() {
           .then((d) => { if (!ac.signal.aborted) speakSmart(d.translated || finalAnswer, { lingua: d.translated ? "en" : "it" }); })
           .catch(() => { if (!ac.signal.aborted) speakSmart(finalAnswer); });
       } catch (err) {
+        speaker?.cancel();
         if (ac.signal.aborted || err?.name === "AbortError") return;
+        turno?.fine();
         // A metà risposta il testo già arrivato resta: cancellarlo per
         // scriverci sopra un errore butterebbe via l'unica cosa utile.
         setAnswer(
@@ -705,7 +839,11 @@ export default function CaptureBar() {
       }
       setStatus("done");
       setText("");
-      if (data.destinazione !== "email") notifyCapture();
+      if (data.destinazione !== "email") {
+        notifyCapture();
+        const autoMemoria = preparaAutoMemoria(data, value);
+        if (autoMemoria) window.webkit?.messageHandlers?.memoriaMac?.postMessage(autoMemoria).catch(() => {});
+      }
       if (ambientale) speakSmart(data.destinazione === "email"
         ? (data.trovato ? "Bozza pronta. Controllala prima di inviare." : "Non ho potuto preparare la bozza.")
         : confermaParlata(data));
@@ -918,6 +1056,8 @@ export default function CaptureBar() {
       if (!res.ok) throw new Error("annullamento fallito");
       setResultLabel("↩️ Annullato");
       notifyCapture();
+      const rimuovi = comandoRimuoviMemoria(u.destinazione, u.recordId);
+      if (rimuovi) window.webkit?.messageHandlers?.memoriaMac?.postMessage(rimuovi).catch(() => {});
     } catch {
       // L'annullamento rifiutato: la cattura è ancora salvata, quindi torna il pulsante "Annulla" per riprovare.
       avvisaNonSalvato("l'annullamento");
@@ -1014,7 +1154,7 @@ export default function CaptureBar() {
   function handleKeyDown(e) {
     if (e.key === "Enter") {
       e.preventDefault();
-      unlockAudioPlayback(); // dentro un vero tasto: sblocca la voce per tutta la sessione
+      if (!memoriaDisponibile || !comandoMemoria(text)) unlockAudioPlayback(); // dentro un vero tasto: sblocca la voce per tutta la sessione
       handleSend();
     }
   }
@@ -1051,9 +1191,9 @@ export default function CaptureBar() {
         id="capture-input"
         type="text"
         aria-label="Cattura — scrivi o parla"
-        placeholder={inPausa ? "In pausa · tocca il microfono" : prontoAscolto ? avvisoVoce || (seguito ? "Puoi chiedere «E domani?»" : `Di’ «Ehi ${APP.nome}»…`) : haFunzione("struttura2") ? `Scrivi o parla a ${APP.nome}…` : telefono ? "Scrivi o parla…" : "Scrivi o parla — es. «ho pagato 340 euro di commercialista»"}
+        placeholder={dialogoMac ? "Ti ascolto · parla liberamente o di’ «stop»" : inPausa ? "In pausa · tocca il microfono" : prontoAscolto ? avvisoVoce || (seguito ? "Ti ascolto… («Approfondisci», «E domani?»)" : `Di’ «Ehi ${APP.nome}»…`) : haFunzione("struttura2") ? `Scrivi o parla a ${APP.nome}…` : telefono ? "Scrivi o parla…" : "Scrivi o parla — es. «ho pagato 340 euro di commercialista»"}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => { turnoRef.current?.fine(); setText(e.target.value); }}
         onKeyDown={handleKeyDown}
         onFocus={() => { setSeguito(null); setFocused(true); }}
         onBlur={() => setFocused(false)}
@@ -1110,11 +1250,14 @@ export default function CaptureBar() {
           <line x1="12" y1="19" x2="12" y2="23" />
         </svg>
       </button>
+      {memoriaDisponibile && <button type="button" className="capture-chip" style={{flexShrink:0}}
+        disabled={status === "processing"} title="Cerca in Obsidian usando la domanda scritta, oppure sfoglia le note"
+        onClick={() => usaMemoria(comandoMemoria(text) || {modo:"cerca",testo:text.trim()})}>Memoria</button>}
       <button
         className="send-btn"
         aria-label="Invia"
         title="Invia"
-        onClick={() => { unlockAudioPlayback(); handleSend(); }}
+        onClick={() => { if (!memoriaDisponibile || !comandoMemoria(text)) unlockAudioPlayback(); handleSend(); }}
         disabled={!text.trim() || status === "processing"}
         type="button"
       >
@@ -1164,8 +1307,17 @@ export default function CaptureBar() {
         setEmailDraft={setEmailDraft}
         handleSendEmail={handleSendEmail}
         sendingEmail={sendingEmail}
+        salvaNota={memoriaDisponibile && status !== "processing" && answerAgent !== "Obsidian · Sul Mac"
+          ? () => usaMemoria({modo:"Ricordi",testo:answer},true) : null}
         answer={answer}
-        setAnswer={setAnswer}
+        setAnswer={(val) => {
+          if (!val) {
+            turnoRef.current?.fine();
+            askAbortRef.current?.abort();
+            stopSpeaking();
+          }
+          setAnswer(val);
+        }}
         answerAgent={answerAgent}
         answerCopied={answerCopied}
         setAnswerCopied={setAnswerCopied}

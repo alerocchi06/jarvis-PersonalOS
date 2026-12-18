@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useAutoRefresh, notifyCapture } from "@/lib/useAutoRefresh";
+import { useAutoRefresh, notifyCapture, notifyTasksDue } from "@/lib/useAutoRefresh";
 import { bloccaTocchi } from "@/lib/toccoFantasma";
 import { celebrate } from "@/lib/celebrate";
 import { cachedFetch } from "@/lib/fetchCache";
@@ -30,6 +30,7 @@ import { haFunzione, pcJarvis } from "@/lib/app";
 export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   const [tasks, setTasks] = useState([]);
   const [tasksFetched, setTasksFetched] = useState(false);
+  const [erroreTask, setErroreTask] = useState(false);
   const [view, setView] = useState("kanban");
   const [viewLoaded, setViewLoaded] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
@@ -244,7 +245,9 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   }, []);
 
   async function refreshTasks() {
-    let data = await cachedFetch("/api/tasks");
+    let data = await cachedFetch("/api/tasks").catch(() => null);
+    if (!Array.isArray(data)) { setErroreTask(true); return; }
+    setErroreTask(false);
     // i task appena fatti con "Annulla" ancora a schermo restano fatti qui, anche se il server non lo sa ancora
     const attesa = inAttesaRef.current;
     const eliminando = eliminandoRef.current;
@@ -254,12 +257,17 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   }
 
   const activeTasks = tasks.filter((t) => !t.completedAt);
+  // Conta anche i ritardi, indipendentemente dal filtro di ricerca o dalla vista.
+  const urgenti = activeTasks.filter((t) => t.fascia === "oggi" || t.fascia === "in-ritardo");
+  useEffect(() => {
+    if (active && tasksFetched) notifyTasksDue(urgenti.length, "crm");
+  }, [active, tasksFetched, urgenti.length]);
   const visibleTasks = searchResultIds ? activeTasks.filter((t) => searchResultIds.includes(t.id)) : activeTasks;
   const selectedTask = tasks.find((t) => t.id === selectedId) || null;
   // La frase in cima: cosa viene per primo oggi e quante ne hai chiuse (le colonne già contano il resto).
   const tasksLoaded = tasks.length > 0 || tasksFetched;
   const frase = fraseTask({
-    oggi: activeTasks.filter((t) => t.fascia === "oggi").sort((a, b) => a.position - b.position).map((t) => t.title),
+    oggi: urgenti.slice().sort((a, b) => a.position - b.position).map((t) => t.title),
     chiusiOggi: tasks.filter((t) => t.completedAt && getDateKey(new Date(t.completedAt)) === getTodayKey()).length,
     aperti: activeTasks.length,
   });
@@ -902,7 +910,9 @@ export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
         </div>
       </div>
 
-      {view === "kanban" && (
+      {erroreTask && <div role="alert">Non riesco ad aggiornare i task. <button type="button" onClick={refreshTasks}>Riprova</button></div>}
+      {view === "kanban" && !tasksFetched && !erroreTask && <p role="status">Carico i task…</p>}
+      {view === "kanban" && tasksFetched && (
         <div className="kanban view-fade-in">
           {FASCE.map((f) => (
             <div className="kanban-col" key={f.id}>

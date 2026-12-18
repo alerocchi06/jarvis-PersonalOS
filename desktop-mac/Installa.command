@@ -25,14 +25,14 @@ if [[ "$modo" == installa && ( -e "$dest" || -L "$dest" ) ]]; then
 fi
 bin=./Assistente
 if [[ ! -x "$bin" ]]; then
-    if [[ ! -x build/Assistente || Jarvis.swift -nt build/Assistente ]]; then bash build.sh; fi
+    if [[ ! -x build/Assistente || Jarvis.swift -nt build/Assistente || FreefallCore.swift -nt build/Assistente || Schermo.swift -nt build/Assistente || Controlli.swift -nt build/Assistente || Memoria.swift -nt build/Assistente ]]; then bash build.sh; fi
     bin=build/Assistente
 fi
 stage=$(mktemp -d)
 app="$stage/$nome.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp -X "$bin" "$app/Contents/MacOS/$nome"
-cp -X Jarvis.icns "$app/Contents/Resources/"
+cp -X Freefall-LICENSE Jarvis.icns "$app/Contents/Resources/"
 plist="$app/Contents/Info.plist"
 cp -X Info.plist "$plist"
 id=$(printf '%s' "$sito" | shasum -a 256 | cut -c1-24)
@@ -43,8 +43,14 @@ plutil -replace CFBundleName -string "$nome" "$plist"
 plutil -replace CFBundleExecutable -string "$nome" "$plist"
 plutil -insert CFBundleDisplayName -string "$nome" "$plist"
 plutil -insert SitoAssistente -string "$sito/" "$plist"
-codesign --force --sign - --options runtime --entitlements audio.plist "$app"
+firma="${FIRMA_JARVIS:--}"
+if [[ "$firma" == "-" ]] && security find-identity -v -p codesigning 2>/dev/null | grep -q '"Jarvis Locale"'; then
+    firma="Jarvis Locale"
+fi
+codesign --force --sign "$firma" --options runtime --entitlements audio.plist "$app"
 codesign --verify --deep --strict "$app"
+codesign -d --entitlements :- "$app" 2>/dev/null > "$stage/permessi.plist"
+/usr/libexec/PlistBuddy -c 'Print :com.apple.security.personal-information.location' "$stage/permessi.plist" | grep -qx true || errore "Firma senza permesso di localizzazione"
 "$app/Contents/MacOS/$nome" --verifica
 if [[ "$modo" == pacchetto ]]; then
     mkdir -p build

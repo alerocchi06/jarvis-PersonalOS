@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
-import { runCapture } from "@/lib/capture";
+import { runCapture, catturaDaFoto } from "@/lib/capture";
 import { DESTINATIONS } from "@/lib/classify";
-import { recordLoginFailure, countRecentLoginFailures } from "@/lib/store";
+import { leggiComando, preparaFoto, salvaFoto } from "@/lib/fotoComando";
+import { leggiScreenshot } from "@/lib/siriScreenshot";
+import { addAppointmentDocument, recordLoginFailure, countRecentLoginFailures } from "@/lib/store";
 
 export const maxDuration = 60;
 
@@ -15,15 +17,12 @@ const API_MAX = 40;
 const TESTO_MAX = 8000;
 
 export async function POST(request) {
-  const body = await request.json().catch(() => null);
-  const text = typeof body?.text === "string" ? body.text.trim() : "";
-
-  if (!text) {
-    return NextResponse.json({ error: "testo mancante" }, { status: 400 });
-  }
-  if (text.length > TESTO_MAX) {
-    return NextResponse.json({ error: `testo troppo lungo (massimo ${TESTO_MAX} caratteri)` }, { status: 413 });
-  }
+  let richiesta;
+  try { richiesta = await leggiComando(request); }
+  catch { return NextResponse.json({ error: "Invia una foto alla volta in JPEG." }, { status: 400 }); }
+  const { body, testo: text, file } = richiesta;
+  if (!file && !text) return NextResponse.json({ error: "testo o foto mancante" }, { status: 400 });
+  if (text.length > TESTO_MAX) return NextResponse.json({ error: "testo troppo lungo" }, { status: 413 });
   if (request.headers.get("x-api-secret")) {
     await recordLoginFailure("cattura-api");
     if ((await countRecentLoginFailures("cattura-api")) > API_MAX) {
@@ -34,6 +33,15 @@ export async function POST(request) {
   const forzata = typeof body?.destinazione === "string" && DESTINATIONS.includes(body.destinazione) ? body.destinazione : null;
 
   try {
+    if (file) {
+      const foto = await preparaFoto(file);
+      if (foto.status) return NextResponse.json({ error: foto.messaggio }, { status: foto.status });
+      const esito = await salvaFoto(foto, {
+        leggi: leggiScreenshot, cattura: catturaDaFoto, allega: addAppointmentDocument,
+        nota: text, tz: process.env.USER_TIMEZONE || "Europe/Rome",
+      });
+      return NextResponse.json({ ...esito, titolo: esito.messaggio }, { status: esito.status || 200 });
+    }
     const { destinazione, titolo, urgenza, via, azione, trovato, dataOra, ambiguo, opzioni, destinatario, oggetto, corpo, recordId, richiedeDocumento, richiedePrenotazione, origineVolo, destinazioneVolo, viaggioDestinazione, viaggioFine, locale, numeroPersone, sicurezza, alternativa } =
       await runCapture(text, forzata);
     return NextResponse.json({ destinazione, titolo, urgenza, via, azione, trovato, dataOra, ambiguo, opzioni, destinatario, oggetto, corpo, recordId, richiedeDocumento, richiedePrenotazione, origineVolo, destinazioneVolo, viaggioDestinazione, viaggioFine, locale, numeroPersone, sicurezza, alternativa });

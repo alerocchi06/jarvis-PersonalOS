@@ -48,6 +48,23 @@ test("fuori da un giro niente si condivide; un errore non si ricorda (chi viene 
   assert.equal(prove, 2);
 });
 
+test("una risposta HTTP di errore (es. 500) dentro un giro non viene ricordata in cache", async () => {
+  let prove = 0;
+  const instabile = async () => {
+    prove += 1;
+    if (prove === 1) return new Response("errore server", { status: 500 });
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  };
+  await inUnGiro(async () => {
+    const r1 = await nelGiro("u-err", {}, instabile);
+    assert.equal(r1.status, 500);
+    const r2 = await nelGiro("u-err", {}, instabile);
+    assert.equal(r2.status, 200);
+    assert.deepEqual(await r2.json(), { ok: true });
+  });
+  assert.equal(prove, 2);
+});
+
 test("ogni lettura del pacchetto ha la sua rotta con una GET (l'elenco è uno solo, telefono e server)", () => {
   for (const u of LETTURE_INSIEME) {
     const percorso = new URL(u, "http://x").pathname;

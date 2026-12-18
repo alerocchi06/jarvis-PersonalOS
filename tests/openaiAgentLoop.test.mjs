@@ -81,3 +81,41 @@ test("una scadenza già passata ferma il giro prima di chiamare il servizio", as
   await assert.rejects(collect(runOpenAiAgentLoop({ ...base, client, tools: [], deadline: Date.now() - 1 })), /scadenza/);
   assert.equal(client.calls.length, 0);
 });
+
+test("in modalità stream trasmette i pezzi in diretta, esegue strumenti e rimuove <think>", async () => {
+  const calls = [];
+  const streams = [
+    [
+      { choices: [{ delta: { tool_calls: [{ index: 0, id: "t1", function: { name: "oggi", arguments: '{"x":' } }] } }] },
+      { choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: "1}" } }] } }] },
+    ],
+    [
+      { choices: [{ delta: { content: "<thi" } }] },
+      { choices: [{ delta: { content: "nk>ragionamento</think> Prima frase. " } }] },
+      { choices: [{ delta: { content: "Seconda frase." } }] },
+      { choices: [], usage: { prompt_tokens: 40, completion_tokens: 12 } },
+    ],
+  ];
+  const client = {
+    chat: {
+      completions: {
+        async create(req) {
+          calls.push(req);
+          const seq = streams[calls.length - 1];
+          return (async function* () { for (const p of seq) yield p; })();
+        },
+      },
+    },
+  };
+  const pezzi = [];
+  const usage = {};
+  for await (const c of runOpenAiAgentLoop({ ...base, client, tools: [oggi(async (a) => `ok:${a.x}`)], stream: true, usage })) {
+    pezzi.push(c);
+  }
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].stream, true);
+  assert.equal(pezzi.join("").trim(), "Prima frase. Seconda frase.");
+  assert.ok(pezzi.length >= 2, "deve trasmettere pezzo per pezzo");
+  assert.deepEqual(usage.tools, ["oggi"]);
+  assert.equal(usage.outputTokens, 12);
+});

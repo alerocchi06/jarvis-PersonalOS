@@ -1,0 +1,22 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync,writeFileSync,unlinkSync,symlinkSync,rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { archivio } from "../mac-companion/jarvis-memoria.mjs";
+test("Mark IX segue modifiche e cancellazioni, esclude collegamenti e rifiuta sovrascritture",t=>{
+ const d=mkdtempSync(join(tmpdir(),"memoria-"));
+ t.after(()=>rmSync(d,{recursive:true,force:true}));
+ const m=archivio(d);
+ m.crea("Preferenze","Studio","Biblioteca");
+ assert.throws(()=>m.crea("Preferenze","Studio","Casa"));
+ assert.throws(()=>m.crea("Ricordi","../fuori","Casa"));
+ assert.equal(m.cerca("biblioteca").length,1);
+ const f=join(d,"Preferenze","Studio.md");
+ writeFileSync(f,"Mattina");
+ symlinkSync(f,join(d,"Ricordi","Link.md"));
+ assert.equal(m.cerca("biblioteca").length,0);
+ assert.equal(m.cerca("mattina").length,1);
+ unlinkSync(f);
+ assert.equal(m.cerca("mattina").length,0);
+});

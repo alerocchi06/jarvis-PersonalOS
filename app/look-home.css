@@ -197,3 +197,53 @@
 .hm-prezzo { font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .hm-var { font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .hm-var.su { color: #2fbf71; } .hm-var.giu { color: #ff5d6c; }
+
+/* Mark X · Iniziativa: spunti discreti solo nella Home di Jarvis, con controlli rapidi e contrasto WCAG AA */
+.iniz {
+  margin: 0 0 14px; padding: 12px 14px; border-radius: 18px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.iniz.iniz-quieta { padding: 8px 14px; gap: 8px; }
+.iniz-testa { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.iniz-titolo { font-size: 13.5px; font-weight: 700; color: var(--text-dim); letter-spacing: 0.01em; min-width: 0; }
+.iniz-comandi { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.iniz-btn {
+  min-height: 40px; min-width: 44px; padding: 0 12px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--bg-sunken, var(--bg-card));
+  color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+}
+.iniz-pannello {
+  padding-top: 8px; border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.iniz-riga-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.iniz-label { font-size: 14px; font-weight: 600; color: var(--text); }
+.iniz-gruppo { display: flex; gap: 6px; flex-wrap: wrap; }
+.iniz-scelta {
+  min-height: 40px; min-width: 44px; padding: 0 12px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--bg-sunken, var(--bg-card));
+  color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+}
+.iniz-scelta.attiva { background: var(--accent); border-color: var(--accent); color: var(--ink, #14110d); }
+.iniz-nota { margin: 0; font-size: 13px; line-height: 1.4; color: var(--text-dim); }
+.iniz-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.iniz-voce {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding-top: 8px; border-top: 1px solid var(--border);
+}
+.iniz-voce:first-child { padding-top: 0; border-top: 0; }
+.iniz-icona { width: 22px; flex: none; text-align: center; font-size: 16px; }
+.iniz-testo { flex: 1 1 180px; min-width: 0; font-size: 15px; line-height: 1.4; color: var(--text); overflow-wrap: anywhere; }
+.iniz-azioni { display: flex; align-items: center; gap: 6px; margin-left: auto; flex: none; }
+.iniz-azione {
+  min-height: 40px; min-width: 44px; padding: 0 12px; border-radius: 12px; border: 0;
+  background: var(--accent); color: var(--ink, #14110d); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+}
+.iniz-chiudi {
+  min-width: 40px; min-height: 40px; padding: 0; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--bg-sunken, var(--bg-card));
+  color: var(--text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  display: inline-grid; place-items: center;
+}
+@media (min-width: 900px) { .iniz { max-width: 680px; } }

@@ -6,7 +6,7 @@ import { AGENT_LIST as TUTTI_AGENTI } from "@/lib/agents";
 import { APP, haFunzione } from "@/lib/app";
 import { notifyCapture } from "@/lib/useAutoRefresh";
 import { fileToCompressedImage } from "@/lib/clientImage";
-import { speakSmart, stopSpeaking, unlockAudioPlayback, createSpeechStream, VOCI_ITALIANE, getVoceScelta, setVoceScelta } from "@/lib/speech";
+import { provaVoce, speakSmart, stopSpeaking, unlockAudioPlayback, createSpeechStream, VOCI_ITALIANE, getVoceScelta, setVoceScelta } from "@/lib/speech";
 import { buildPodcastBriefing } from "@/lib/briefing";
 import { getPrivacyMode } from "@/lib/privacyMode";
 import { cleanText } from "@/lib/cleanText";
@@ -127,6 +127,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
   const [failed, setFailed] = useState(false);
   const [speakAll, setSpeakAll] = useState(false);
   const [voceId, setVoceId] = useState(VOCI_ITALIANE[0].id);
+  const [esitoVoce, setEsitoVoce] = useState("");
   const [voceMenu, setVoceMenu] = useState(false);
   const [parlando, setParlando] = useState(false);
   const voceBarRef = useRef(null);
@@ -374,11 +375,18 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
   }
 
   function cambiaVoce(id) {
-    setVoceId(id);
-    setVoceScelta(id);
     unlockAudioPlayback();
-    const info = VOCI_ITALIANE.find((v) => v.id === id);
-    if (info) speakSmart(`Ciao Mario, sono ${info.nome}.`);
+    const nome = VOCI_ITALIANE.find(v => v.id === id)?.nome;
+    setEsitoVoce("Preparo " + nome + "…");
+    provaVoce(id, esito => {
+      if (esito === "errore") {
+        setEsitoVoce("Impossibile ascoltare " + nome + ". Riprova.");
+        return;
+      }
+      setVoceScelta(id);
+      setVoceId(id);
+      setEsitoVoce("Voce scelta · " + nome);
+    });
   }
 
   const handleEvent = useCallback((ev) => {
@@ -596,7 +604,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
       // chiuso o interrotto: niente stato, niente voce, niente festa dell'anello
       if (controller.signal.aborted) { speaker?.cancel(); return; }
       if (finalText.trim() && lastAgentRef.current) {
-        historyRef.current = [...historyRef.current, { q, a: cleanText(finalText).replace(/\n\nPagine trovate[\s\S]*$/, "").slice(0, 350), agente: lastAgentRef.current }].slice(-3);
+        historyRef.current = [...historyRef.current, { q, a: cleanText(finalText).replace(/\n\nPagine trovate[\s\S]*$/, "").slice(0, 700), agente: lastAgentRef.current }].slice(-3);
       }
       setBusy(false);
       // "cosa so di te": una proposta di cosa ricordare, solo dopo una domanda vera (una chiamata gratuita, mai al caricamento)
@@ -1017,6 +1025,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
           )}
           {voceMenu && (
             <div className="jm-voce-menu" role="listbox" aria-label="Scegli la voce di Jarvis">
+              <div role="status" style={{gridColumn:"1 / -1",padding:"8px 12px",fontSize:13}}>{esitoVoce || "Tocca una voce per ascoltarla e sceglierla."}</div>
               {VOCI_ITALIANE.map((v) => {
                 const on = v.id === voceId;
                 return (

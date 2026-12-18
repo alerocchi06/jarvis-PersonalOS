@@ -1,20 +1,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sanitizeHistory, visibleHistory, historyContext, routeWithHistory, chooseAgent, MAX_TURNS } from "../lib/conversation.js";
+import { sanitizeHistory, visibleHistory, historyContext, routeWithHistory, chooseAgent, MAX_TURNS, MAX_A } from "../lib/conversation.js";
 import { AGENTS, routeQuestion } from "../lib/agents.js";
 
 const turn = (agente, q = "domanda", a = "risposta") => ({ q, a, agente });
 
-test("la cronologia dal browser si ripulisce: forma, agente noto, lunghezze, ultimi tre", () => {
+test("la cronologia dal browser si ripulisce: forma, agente noto, lunghezze, ultimi sei", () => {
   assert.deepEqual(sanitizeHistory(null), []);
   assert.deepEqual(sanitizeHistory("x"), []);
-  const dirty = [turn("finanze"), { q: 1, a: "x", agente: "finanze" }, turn("non-esiste"), turn("constructor"), { q: "a", a: "b" }, null,
+  const dirty = [turn("finanze"), turn("sport"), turn("salute"), turn("finanze"), { q: 1, a: "x", agente: "finanze" }, turn("non-esiste"), turn("constructor"), { q: "a", a: "b" }, null,
     turn("sport", "x".repeat(900), "y".repeat(900)), turn("sport"), turn("pianificatore"), turn("salute")];
   const clean = sanitizeHistory(dirty);
   assert.equal(clean.length, MAX_TURNS);
-  assert.deepEqual(clean.map((t) => t.agente), ["sport", "pianificatore", "salute"]);
+  assert.deepEqual(clean.map((t) => t.agente), ["salute", "finanze", "sport", "sport", "pianificatore", "salute"]);
   assert.ok(sanitizeHistory([turn("sport", "x".repeat(900), "y".repeat(900))])[0].q.length <= 200);
-  assert.ok(sanitizeHistory([turn("sport", "x".repeat(900), "y".repeat(900))])[0].a.length <= 350);
+  assert.ok(sanitizeHistory([turn("sport", "x".repeat(900), "y".repeat(900))])[0].a.length <= MAX_A);
 });
 
 test("PRIVACY: un agente gratuito non vede mai scambi con Claude né discorsi di soldi", () => {
@@ -48,7 +48,9 @@ test("senza storia, o solo privata per un agente gratuito, il contesto è vuoto"
 
 test("una frase breve che continua il discorso resta con l'ultimo agente", () => {
   const h = [turn("pianificatore")];
-  for (const q of ["E dopodomani?", "e poi?", "Anche lui?", "Quindi?", "e quello di giovedì"]) assert.equal(routeWithHistory(q, h, routeQuestion), "pianificatore", q);
+  for (const q of ["E dopodomani?", "e poi?", "Anche lui?", "Quindi?", "Perché?", "Cioè?", "e quello di giovedì", "Spiegami meglio", "Approfondisci", "Dimmi di più", "In che senso?", "Fai un esempio"]) {
+    assert.equal(routeWithHistory(q, h, routeQuestion), "pianificatore", q);
+  }
   assert.equal(routeWithHistory("E domani?", [turn("sport")], routeQuestion), "pianificatore"); // ha parole sue: vince la regola
 });
 
@@ -56,7 +58,10 @@ test("PRIVACY: la continuazione non scavalca le parole private, e non vale dopo 
   const h = [turn("pianificatore")];
   assert.equal(routeWithHistory("E quanto mi deve Anna?", h, routeQuestion), "finanze");
   assert.equal(routeWithHistory("E il mio peso?", h, routeQuestion), "salute");
+  assert.equal(routeWithHistory("Spiegami quanto ho speso", h, routeQuestion), "finanze");
+  assert.equal(routeWithHistory("Approfondisci il mio sonno", h, routeQuestion), "salute");
   assert.equal(routeWithHistory("e poi?", [turn("generale")], routeQuestion), "generale");
+  assert.equal(routeWithHistory("Approfondisci", [turn("generale")], routeQuestion), "generale");
   assert.equal(routeWithHistory("e poi?", [turn("operativo")], routeQuestion), "generale");
   assert.equal(routeWithHistory("e poi?", [], routeQuestion), "generale");
 });

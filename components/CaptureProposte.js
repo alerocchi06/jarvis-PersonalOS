@@ -214,6 +214,7 @@ export default function CaptureProposte(p) {
             {/* Copia o condividi la risposta: foglio del telefono dove c'è,
                 altrimenti appunti. */}
             <div className="answer-actions">
+              {p.salvaNota && <button type="button" onClick={p.salvaNota}>Salva in Obsidian</button>}
               <button
                 type="button"
                 onClick={async () => {

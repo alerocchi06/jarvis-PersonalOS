@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { insertOnlyNew, syncRows } from "../lib/storeParts/sync.js";
+import { diffProfilePatch, appendDebtNetWorthSnapshot } from "../lib/storeParts/righe.js";
 
 // Un finto Supabase che si limita a ricordare cosa gli è stato chiesto.
 // È qui che si controlla la regola scritta in CLAUDE.md: chi modifica
@@ -94,4 +95,86 @@ test("un errore del database non viene ingoiato", async () => {
   await assert.rejects(syncRows(fakeSupabase({ failOn: "upsert" }), "tasks", prev, [{ id: "a", v: 2 }], toRow), /scrittura fallita su tasks/);
   await assert.rejects(syncRows(fakeSupabase({ failOn: "delete" }), "tasks", prev, [], toRow), /cancellazione fallita su tasks/);
   await assert.rejects(insertOnlyNew(fakeSupabase({ failOn: "insert" }), "captures", [], [{ id: "x" }], toRow), /scrittura fallita su captures/);
+});
+
+test("diffProfilePatch: non riscrive campi elenco/oggetto assenti o invariati", () => {
+  const prev = { name: "Ale", city: "Milano" };
+  const next = { ...prev, city: "Roma" };
+  assert.deepEqual(diffProfilePatch(prev, next), { city: "Roma" });
+  assert.deepEqual(diffProfilePatch(prev, prev), {});
+});
+
+test("diffProfilePatch: azzerare una lista la normalizza a [] e rispetta hasLibero", () => {
+  const prev = { name: "Ale", trips: [{ id: "1" }], liberoAlertsEnabled: false };
+  const next = { ...prev, trips: null, liberoAlertsEnabled: true };
+  assert.deepEqual(diffProfilePatch(prev, next, { hasLibero: false }), { trips: [] });
+  assert.deepEqual(diffProfilePatch(prev, next, { hasLibero: true }), { trips: [], libero_alerts_enabled: true });
+});
+
+test("appendDebtNetWorthSnapshot: legge solo l'ultima istantanea e ne inserisce una nuova", async () => {
+  const ops = [];
+  const fakeDb = (latestRow, { readErr = null, writeErr = null } = {}) => ({
+    from(table) {
+      return {
+        select() {
+          ops.push({ kind: "select", table });
+          return {
+            eq() { return this; },
+            order() { return this; },
+            limit(n) { ops[ops.length - 1].limit = n; return this; },
+            maybeSingle: async () => ({ data: latestRow, error: readErr }),
+          };
+        },
+        insert(row) {
+          ops.push({ kind: "insert", table, row });
+          return Promise.resolve({ error: writeErr });
+        },
+      };
+    },
+  });
+  const applyFn = (state, delta) => {
+    const last = state.finance.snapshots[0];
+    return {
+      finance: {
+        snapshots: [last, { ...last, id: "new-id", netWorth: last.netWorth + delta, extractedAt: "2026-12-15T12:00:00.000Z" }],
+      },
+    };
+  };
+
+  // delta 0 → nessuna query
+  await appendDebtNetWorthSnapshot(fakeDb(null), 0, applyFn);
+  assert.equal(ops.length, 0);
+
+  // nessuna istantanea → solo lettura, nessuna scrittura
+  await appendDebtNetWorthSnapshot(fakeDb(null), 15, applyFn);
+  assert.equal(ops.length, 1);
+  assert.equal(ops[0].table, "finance_snapshots");
+  assert.equal(ops[0].limit, 1);
+
+  // istantanea presente → 1 lettura + 1 insert su finance_snapshots
+  ops.length = 0;
+  const snap = await appendDebtNetWorthSnapshot(
+    fakeDb({ id: "old", net_worth: 1000, currency: "EUR", categories: [{ name: "Banca", value: 1000 }], extracted_at: "2026-12-01T00:00:00Z", source: "manuale" }),
+    -25,
+    applyFn
+  );
+  assert.equal(snap.netWorth, 975);
+  assert.equal(ops.length, 2);
+  assert.equal(ops[0].table, "finance_snapshots");
+  assert.equal(ops[1].kind, "insert");
+  assert.equal(ops[1].row.net_worth, 975);
+
+  // errori propagati chiaramente
+  await assert.rejects(
+    appendDebtNetWorthSnapshot(fakeDb(null, { readErr: { message: "down" } }), 10, applyFn),
+    /lettura fallita su finance_snapshots/
+  );
+  await assert.rejects(
+    appendDebtNetWorthSnapshot(
+      fakeDb({ id: "old", net_worth: 100, currency: "EUR", categories: [], extracted_at: "2026-12-01T00:00:00Z", source: "manuale" }, { writeErr: { message: "denied" } }),
+      10,
+      applyFn
+    ),
+    /scrittura fallita su finance_snapshots/
+  );
 });
