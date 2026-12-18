@@ -2,6 +2,26 @@
 
 All notable milestones of **Jarvis — Personal OS**.
 
+## [1.2.0] — 2026-12-18
+
+### Added
+- **Mark X · Contextual Home Initiative (`lib/iniziativa.js`, `components/HomeIniziativa.js`, `tests/iniziativa.test.mjs`)**:
+  - Discreet in-Home **Spunti** card with zero external push notifications and zero LLM calls on load, driven purely by already-loaded Home data.
+  - 3 configurable frequency levels (**Poco / Normale / Spento**), one-tap **Silenzio** (2h or until tomorrow 08:00 local time, DST-safe), automatic quiet pauses at night (22–7), during active classes, and during calendar events, plus Privacy Mode filtering.
+- **Mark IX · Local Obsidian Memory (`desktop-mac/Memoria.swift`, `app/api/memoria-locale/route.js`, `lib/rispostaMemoria.js`, `lib/memoriaChat.js`)**:
+  - Structured local Obsidian vault (`~/Jarvis-Memoria` for Preferences, Memories, Tasks, Events) with `id_jarvis` linking (zero duplicates, updates and undo removals).
+  - Privacy-shielded automatic memory capture in Home with cautious conflict confirmation, source-cited Anthropic replies strictly on user-confirmed excerpts, and one-tap save note from replies.
+- **Mark VIII · Freefall Screen Assistant (`desktop-mac/FreefallCore.swift`, `Schermo.swift`, `Controlli.swift`, `app/api/schermo/route.js`, `lib/analisiFinestra.js`)**:
+  - Per-window capture via `ScreenCaptureKit`, on-device OCR via Apple Vision, confirmation-gated Anthropic window analysis, and Accessibility text-entry/click actions with explicit 30-second expiring confirmation.
+- **Mark VII · Native Mac Voice & Continuous Dialogue (`desktop-mac/Jarvis.swift`, `voce_locale.py`, `Permessi.swift`, `lib/conversation.js`, `lib/turnoMac.js`)**:
+  - Local Kokoro voice synthesis, instant interruption, 6-turn dialogue memory, streaming on free LLMs, single-step first-launch permission setup, and optional persistent local code signing (`Mac app 1.7.1`).
+
+### Improved
+- WhatsApp rich clarification across all 15 data sources, quick task completion, and improved question detection.
+- Photo capture attachment to extracted calendar events while ignoring cancellation clauses.
+- Prevented long titles from overflowing in Home's "Next Event" box and refined zero-overflow/WCAG AA contrast across light and dark themes.
+- **1,020 unit tests passing** across all modules, DST/leap-year boundaries, privacy shields, screen/memory routes, and Home initiative rules.
+
 ## [1.1.0] — 2026-12-13
 
 ### Added

@@ -7,7 +7,7 @@
 **One place to capture your life by text, voice, photo, or WhatsApp — with 9 specialized agents, a live pixel-art house, headless Mac AI bots, a privacy-filtered PDF Second Brain, and AI automations.**
 
 [![CI](https://github.com/alerocchi06/jarvis-PersonalOS/actions/workflows/ci.yml/badge.svg)](https://github.com/alerocchi06/jarvis-PersonalOS/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-910%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-1020%20passing-brightgreen)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ecf8e?logo=supabase)
 ![MCP](https://img.shields.io/badge/Safe%20MCP-%3Fsicuro%3D1-f2a93b)
@@ -23,7 +23,7 @@
 
 [Scarica l’installatore per Mac](https://github.com/alerocchi06/jarvis-PersonalOS/releases/download/mac-v1.2.0/Installa-Mac.zip) · [Guida e compilazione dai sorgenti](desktop-mac/README.md)
 
-Dopo aver configurato il tuo sito HTTPS, apri lo ZIP ed esegui `Installa.command`. Scegli il nome dell’app e il tuo indirizzo. Se scegli Luna, per esempio, puoi dire «Luna, che ho oggi?» anche mentre usi un’altra app. Il richiamo viene riconosciuto sul Mac. Richiede Apple Silicon e macOS 14 o successivo. La firma è locale e macOS potrebbe bloccare l’apertura.
+Dopo aver configurato il tuo sito HTTPS, apri lo ZIP ed esegui `Installa.command` (oppure compila dai sorgenti alla **1.7.1** con `bash desktop-mac/Installa.command`). Scegli il nome dell’app e il tuo indirizzo: avrai richiamo vocale sul Mac, voce locale Kokoro, dialogo continuo, lettura schermo **Freefall** (ScreenCaptureKit + Apple Vision OCR + comandi con conferma), archivio memoria locale **Obsidian** (`~/Jarvis-Memoria`) e configurazione unica dei permessi al primo avvio. Richiede Apple Silicon e macOS 14 o successivo. La firma è locale (con opzione di firma persistente) e macOS potrebbe chiedere conferma alla prima apertura.
 
 
 ---
@@ -64,7 +64,7 @@ Most open-source AI assistants are fragile chat wrappers that leak private data 
 | **3. Safe MCP (`?sicuro=1`) & Local Firewall** | External Mac bots connect through a locked-down MCP endpoint exposing only non-sensitive tools (calendar, tasks, study, notes, FSRS flashcards). Sensitive PDFs (IDs, bank statements, medical reports) are blocked before leaving your Mac, with automatic IBAN/card/tax-ID redaction. |
 | **4. Prompt-Injection & Anti-Loop Shields** | External PDFs and emails pass through a prompt-injection & credential scrubber (`lib/scudoTesto.js`). Agent loops run a ping-pong & duplicate-call guard (`lib/loopGuard.js`) so agents never burn credits in circles. |
 | **5. Confirm Before Acting** | Agents propose actions (creating/moving calendar events, sending emails, running Mac commands) — **nothing executes without your explicit two-tap confirmation**. |
-| **6. 910 Unit Tests, 1 Codebase → N Apps** | Pure business logic is tested with zero servers needed (`npm test`, ~3s). Feature-flagged profiles (`lib/app.js`) let you deploy multiple tailored instances from a single repo. |
+| **6. 1,020 Unit Tests, 1 Codebase → N Apps** | Pure business logic is tested with zero servers needed (`npm test`, ~8s). Feature-flagged profiles (`lib/app.js`) let you deploy multiple tailored instances from a single repo. |
 
 ---
 
@@ -94,6 +94,13 @@ flowchart LR
 
 ## ✨ What's in the Box
 
+- **Contextual Home Initiative (Mark X — Zero Noise, Zero LLM on Load):**
+  - Discreet in-Home **Spunti** card driven purely by already-loaded local data (upcoming events, overdue tasks, nearby exams, diet meals, rain forecast, FSRS flashcards, hydration, evening habits).
+  - 3 frequency levels (**Poco / Normale / Spento**), one-tap **Silenzio** (2 hours or until tomorrow at 08:00), automatic quiet pauses at night (22–7) and during active classes/events, and full Privacy Mode respect.
+- **Native Mac App 1.7.1 — Voice, Screen & Local Obsidian Memory (Mark VII · VIII · IX):**
+  - **Voice & Continuous Dialogue (Mark VII):** local wake word, on-device Kokoro voice (`desktop-mac/voce_locale.py`), instant barge-in interruption, and 6-turn short-term conversation context.
+  - **Freefall Screen Assistant (Mark VIII):** select any window via `ScreenCaptureKit`, extract text on-device with Apple Vision OCR, optionally ask Anthropic only after explicit confirmation (`/api/schermo`), and run Accessibility UI actions with mandatory 30s-expiring confirmation.
+  - **Local Obsidian Memory (Mark IX):** structured local vault (`~/Jarvis-Memoria`: Preferences, Memories, Tasks, Events), `id_jarvis` deduplication, privacy-shielded automatic memory with contradiction checks, source-cited answers on confirmed excerpts (`/api/memoria-locale`), and one-tap save note from reply.
 - **Universal Capture (Text, Voice, Photo, WhatsApp, Telegram, iOS Shortcuts):** Type or speak naturally (*"spent 40€ on gas"*, *"weight 82.4"*, *"dentist Thursday at 3pm"*) — automatically routed into 9 structured destinations (tasks, people, money, nutrition, health, goals, memory, debts, calendar) with 8-second Undo.
 - **WhatsApp Cloud API + Morning Voice Podcast (`/podcast`):**
   - Full two-way assistant on WhatsApp (captures, questions, voice notes, `oggi`, `spesa`, `peso`, `/agenti`, `/doc`).
