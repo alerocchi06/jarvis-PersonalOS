@@ -231,6 +231,7 @@ async function handleMessage(message) {
   // /umore: le stesse cinque facce di "Chiudi la giornata", come pulsanti
   // — un tocco e il giorno è segnato (health.mood, vedi /api/health/mood).
   if (/^\/umore\b/i.test(text.trim())) {
+    if (inGroup) { await sendMessage(chatId, notForGroup); return; }
     await sendMessage(chatId, "Com'è andata oggi?", {
       inline_keyboard: [MOODS.map((m) => ({ text: m.emoji, callback_data: `mood:${m.value}` }))],
     });
@@ -239,6 +240,7 @@ async function handleMessage(message) {
   // /peso 122,5 → la pesata di oggi (health.weight, come dalla Scorciatoia
   // e dalla scheda Salute). Senza numero dice come si usa.
   if (/^\/peso\b/i.test(text.trim())) {
+    if (inGroup) { await sendMessage(chatId, notForGroup); return; }
     const raw = text.trim().replace(/^\/peso\s*/i, "").replace(",", ".");
     const kg = Number(raw);
     if (!Number.isFinite(kg) || kg < 20 || kg > 400) {
@@ -254,6 +256,7 @@ async function handleMessage(message) {
   // da solo la mostra.
   const spesaAdd = text.trim().match(/^\/spesa\s+(.+)$/i);
   if (spesaAdd) {
+    if (inGroup) { await sendMessage(chatId, notForGroup); return; }
     const names = spesaAdd[1].split(/\s*,\s*|\s+e\s+/).map((n) => n.trim()).filter(Boolean);
     // Una voce alla volta con la stessa RPC atomica usata dalla scheda
     // Salute (migration 044) — non più il giro readState()/updateState()
@@ -268,6 +271,7 @@ async function handleMessage(message) {
     return;
   }
   if (/^\/spesa\b/i.test(text.trim())) {
+    if (inGroup) { await sendMessage(chatId, notForGroup); return; }
     const profile = await readProfile();
     const missing = (profile.shoppingList || []).filter((i) => !i.inactive && !i.bought && !i.inStock);
     if (missing.length === 0) {

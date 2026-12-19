@@ -25,7 +25,7 @@ if [[ "$modo" == installa && ( -e "$dest" || -L "$dest" ) ]]; then
 fi
 bin=./Assistente
 if [[ ! -x "$bin" ]]; then
-    if [[ ! -x build/Assistente || Jarvis.swift -nt build/Assistente || FreefallCore.swift -nt build/Assistente || Schermo.swift -nt build/Assistente || Controlli.swift -nt build/Assistente || Memoria.swift -nt build/Assistente ]]; then bash build.sh; fi
+    if [[ ! -x build/Assistente || Jarvis.swift -nt build/Assistente || FreefallCore.swift -nt build/Assistente || Schermo.swift -nt build/Assistente || Controlli.swift -nt build/Assistente || Memoria.swift -nt build/Assistente || RicordiDialogo.swift -nt build/Assistente || Permessi.swift -nt build/Assistente ]]; then bash build.sh; fi
     bin=build/Assistente
 fi
 stage=$(mktemp -d)

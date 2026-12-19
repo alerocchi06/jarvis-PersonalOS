@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readProfile, salvaDietaSpesa, patchShoppingListItem, addShoppingListItem, removeShoppingListItem } from "@/lib/store";
 import { extractShoppingList } from "@/lib/shoppingList";
+import { unisciSpesaConManuali } from "@/lib/shoppingCategories";
 import { WEEKDAY_KEYS } from "@/lib/dietPlan";
 
 // Genera la lista da capo, sostituendo quella corrente — come una nuova
@@ -26,7 +27,7 @@ export async function POST(request) {
   }
 
   const { items, cache } = risultato;
-  const shoppingList = items.map((item) => ({
+  const generati = items.map((item) => ({
     id: crypto.randomUUID(),
     name: item.name,
     quantity: item.quantity,
@@ -40,6 +41,7 @@ export async function POST(request) {
     bought: false,
     inStock: false,
   }));
+  const shoppingList = unisciSpesaConManuali(generati, profile.shoppingList);
 
   // la memoria delle risposte per testo vive dentro la dieta (si azzera da sola quando la dieta cambia)
   await salvaDietaSpesa({

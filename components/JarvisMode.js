@@ -8,6 +8,7 @@ import { notifyCapture } from "@/lib/useAutoRefresh";
 import { fileToCompressedImage } from "@/lib/clientImage";
 import { provaVoce, speakSmart, stopSpeaking, unlockAudioPlayback, createSpeechStream, VOCI_ITALIANE, getVoceScelta, setVoceScelta } from "@/lib/speech";
 import { buildPodcastBriefing } from "@/lib/briefing";
+import { ricordaDialogo } from "@/lib/memoriaChat";
 import { getPrivacyMode } from "@/lib/privacyMode";
 import { cleanText } from "@/lib/cleanText";
 import CasaPixel from "./CasaPixel";
@@ -84,6 +85,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
   const [strumenti, setStrumenti] = useState([]);      // gli strumenti letti per la risposta in corso: decidono le schede intorno all'orb
   const [memoriaAperta, setMemoriaAperta] = useState(false);
   const [busy, setBusy] = useState(false);
+  const confirmingRef = useRef(new Set());
   const [listening, setListening] = useState(false);
   const [agentState, setAgentState] = useState({});
   // L'arredo scelto da te (nel browser) e la modalità per cambiarlo
@@ -437,7 +439,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
     setBusy(true); setFailed(false);
     setAnswer(""); setActions([]); setFeed([]); setProvider("nemotron"); setLearn(null); setStrumenti([]);
     setAgentState({}); setActiveId(null); setBubbles({}); activeRef.current = null;
-    const vuoleVoce = Boolean(viaVoice || speakAll || convoRef.current);
+    const vuoleVoce = !window.jarvisVoceInPausa && Boolean(viaVoice || speakAll || convoRef.current);
 
     if (eDatoPrivatoPerBotMac(testo)) {
       const msg = "Per la tua privacy, soldi e salute restano dentro Jarvis e non vanno ai bot sul Mac. Deseleziona il bot qui sopra e chiedilo direttamente a me.";
@@ -496,6 +498,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
           if (!job) continue;
           if (job.stato === "fatto") {
             rispostaFinale = job.esito || "Fatto.";
+            void ricordaDialogo(testo,getPrivacyMode());
             setAnswer(rispostaFinale);
             trovato = true;
             break;
@@ -555,7 +558,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
     orbState("processing");
     const controller = new AbortController();
     abortRef.current = controller;
-    const vuoleVoce = Boolean(viaVoice || speakAll || convoRef.current);
+    const vuoleVoce = !window.jarvisVoceInPausa && Boolean(viaVoice || speakAll || convoRef.current);
     const speaker = vuoleVoce
       ? createSpeechStream({
         // conversazione continua: finita la risposta a voce, si rimette in ascolto
@@ -608,7 +611,11 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
       }
       setBusy(false);
       // "cosa so di te": una proposta di cosa ricordare, solo dopo una domanda vera (una chiamata gratuita, mai al caricamento)
-      if (finalText.trim().length > 20 && q.length >= 20) {
+      if (window.jarvisRicordiDialogo) {
+        if (finalText.trim()) ricordaDialogo(q,getPrivacyMode()).then(n => {
+          if (n && !closedRef.current && !getPrivacyMode() && lastQuestionRef.current === q) setLearn({stato:"locale", n});
+        });
+      } else if (!getPrivacyMode() && finalText.trim().length > 20 && q.length >= 20) {
         fetch("/api/impara", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q, a: cleanText(finalText).slice(0, 500) }) })
           .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.fatto && !closedRef.current) setLearn({ fatto: d.fatto, stato: "chiedo" }); }).catch(() => {});
       }
@@ -625,7 +632,8 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
 
   async function confirm(i) {
     const act = actions[i];
-    if (!act || act.state !== "pending") return;
+    if (!act || act.state !== "pending" || confirmingRef.current.has(act.token)) return;
+    confirmingRef.current.add(act.token);
     setActions((a) => a.map((x, j) => (j === i ? { ...x, state: "run" } : x)));
     try {
       const res = await fetch("/api/jarvis/azione", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: act.token }) });
@@ -967,7 +975,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
 
         {learn && (
           <div className="jm-learn" role="status">
-            {learn.stato === "chiedo" ? (
+            {learn.stato === "locale" ? <span>{learn.n === 1 ? "Un ricordo salvato" : "Due ricordi salvati"} in Obsidian sul Mac.</span> : learn.stato === "chiedo" ? (
               <>
                 <span>💡 Ho imparato: <b>{learn.fatto}</b>. Lo ricordo?</span>
                 <span className="jm-learn-btns">

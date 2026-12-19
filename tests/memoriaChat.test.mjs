@@ -45,3 +45,42 @@ test("comandoRimuoviMemoria prepara la rimozione solo per task ed eventi con id"
   assert.equal(comandoRimuoviMemoria("finanze", "f-1"), null);
   assert.equal(comandoRimuoviMemoria("task", ""), null);
 });
+
+import { fattoConversazione, domandaPersonale } from "../lib/memoriaChat.js";
+test("Mark IX riconosce persone, preferenze, progetti e ripresa, esclude richieste e segreti",()=>{
+  assert.equal(fattoConversazione("Oggi ho conosciuto Marco, lavora in negozio con me e studia economia.").titolo,"Marco");
+  assert.equal(fattoConversazione("Vivo a Roma").titolo,fattoConversazione("Abito a Milano").titolo);
+  assert.equal(fattoConversazione("Per il progetto Apollo abbiamo deciso di iniziare").titolo,"Apollo");
+  assert.equal(fattoConversazione("Studio economia").sezione,"Università");
+  assert.equal(fattoConversazione("Preferisco il tè").sezione,"Preferenze");
+  assert.equal(domandaPersonale("Dove eravamo rimasti con Apollo?"),true);
+  for (const t of ["Mi piace la pizza?", "Preferisco non salvare niente", "Mi piace il codice 12345", "Studio domani?","Ricordami di lavorare","Abito a Roma, la mia password è segreta"]) assert.equal(fattoConversazione(t),null);
+});
+test("Non assorbe domande generali, appuntamenti o impegni",()=>{
+  assert.equal(domandaPersonale("Chi è Dante?"),false);
+  assert.equal(fattoConversazione("Studio domani alle 15"),null);
+  assert.equal(fattoConversazione("Ho conosciuto Marco, lavora in negozio").titolo,"Marco");
+  assert.equal(fattoConversazione("Ho imparato che il Sole è una stella").sezione,"Conoscenze");
+});
+
+import { ricordaDialogo } from "../lib/memoriaChat.js";
+test("Dialogo Mac: passa solo il turno originale al motore locale ed esclude privacy e dati sensibili",async()=>{
+  const messaggi=[];
+  const mac={jarvisRicordiDialogo:true,webkit:{messageHandlers:{memoriaMac:{postMessage:async m=>{messaggi.push(m);return {salvati:"1"};}}}}};
+  const testo="Che bella giornata. Da anni abito a Verona. Che mi consigli?";
+  assert.equal(await ricordaDialogo(testo,false,mac),1);
+  assert.equal(await ricordaDialogo(testo,true,mac),0);
+  assert.equal(await ricordaDialogo(testo,false,{}),0);
+  for (const t of ["Non ricordare questa cosa per favore","Ho speso 300 euro", "La mia password è abc","Visita dal dentista","Questo è privato","Token di accesso per il sistema"]) assert.equal(await ricordaDialogo(t,false,mac),0);
+  assert.deepEqual(messaggi,[{modo:"dialogo",testo}]);
+});
+
+test("Il divieto di ricordare vale per tutto il messaggio", async () => {
+  let invii = 0;
+  const ambiente = { jarvisRicordiDialogo:true, webkit:{messageHandlers:{memoriaMac:{postMessage(){ invii++; }}}} };
+  for (const testo of ["Vivo a Genova. Non voglio che lo ricordi.", "Preferisco il tè ma non salvarlo", "Non vorrei che tu lo memorizzi. Abito a Milano."]) {
+    assert.equal(fattoConversazione(testo), null);
+    await ricordaDialogo(testo, false, ambiente);
+  }
+  assert.equal(invii, 0);
+});

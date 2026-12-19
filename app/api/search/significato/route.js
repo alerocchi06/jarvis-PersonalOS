@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { readTasksForList, readMemory, readExpensesSince, readAppointmentsLight, readIndiceHash, upsertIndice, deleteIndice, cercaIndice } from "@/lib/store";
+import { readTasksForList, readMemory, readAppointmentsLight, readIndiceHash, upsertIndice, deleteIndice, cercaIndice } from "@/lib/store";
 import { incorpora, EmbeddingNonDisponibile } from "@/lib/embeddings";
 import { elementiDaIndicizzare, daAggiornare, risultatiDaTrovati } from "@/lib/semantica";
+import { looksSensitive } from "@/lib/finanza";
 
 export const maxDuration = 60;
 
@@ -12,13 +13,12 @@ export const maxDuration = 60;
 const LOTTO = 64;
 
 async function leggiElementi() {
-  const [tasks, memory, expenses, appointments] = await Promise.all([
+  const [tasks, memory, appointments] = await Promise.all([
     readTasksForList(),
     readMemory(300),
-    readExpensesSince(new Date(Date.now() - 365 * 86400000).toISOString()),
     readAppointmentsLight(),
   ]);
-  return elementiDaIndicizzare({ tasks, memory, expenses, appointments });
+  return elementiDaIndicizzare({ tasks, memory, appointments });
 }
 
 export async function POST(request) {
@@ -42,6 +42,7 @@ export async function POST(request) {
 
     const q = typeof body?.q === "string" ? body.q.trim() : "";
     if (q.length < 3 || q.length > 200) return NextResponse.json({ error: "scrivi almeno tre lettere" }, { status: 400 });
+    if (looksSensitive(q)) return NextResponse.json({ error: "Per privacy la ricerca per significato non invia soldi o salute a servizi esterni: usa la ricerca normale." }, { status: 400 });
     const [vettore] = await incorpora([q]);
     const trovati = await cercaIndice(vettore, 30);
     const mappa = new Map(elementi.map((e) => [e.ref, e]));

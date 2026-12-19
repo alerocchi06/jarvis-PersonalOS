@@ -2,6 +2,24 @@
 
 All notable milestones of **Jarvis — Personal OS**.
 
+## [1.2.1] — 2026-12-19
+
+### Added & Improved
+- **Mac App 1.7.4 & Voice Interruption Resilience (`desktop-mac/Jarvis.swift`, `RicordiDialogo.swift`, `lib/speech.js`, `lib/turnoMac.js`)**:
+  - Cancellable local Kokoro TTS queue (`__ferma__`) so interrupted sentences never backlog or fall back to cloud TTS.
+  - Stable `AVAudioEngine` lifecycle across rapid turn transitions (250ms grace window) and transient on-device speech error recovery without dropping active conversations.
+  - Faster turn ending (550ms), immediate 300ms stop response («fermati»), preserved interruption point in short-term dialogue context, and local Obsidian dialogue memory (`RicordiDialogo.swift`).
+- **Single-Use Confirmed Action Tokens & Double-Tap Guards (`lib/actionToken.js`, `app/api/jarvis/azione/route.js`, `JarvisMode.js`, `CaptureBar.js`)**:
+  - Every confirmed action token now includes a unique nonce (`jti`) and is consumed single-use on the server (`409` on replay/double submit), paired with synchronous double-tap guards on email sending and action confirmation.
+- **Shopping List Preservation (`lib/shoppingCategories.js`, `app/api/health/shopping-list/route.js`)**:
+  - Regenerating the weekly shopping list from the diet plan now preserves unbought manually-added items without duplicates.
+- **Smarter Capture & Midnight Meal Undo (`lib/question.js`, `lib/captureDestinations.js`, `lib/captureUndo.js`)**:
+  - Temporal reminder clauses (e.g., *"Quando arrivo chiamo mamma"*) are captured instead of misclassified as questions; undoing a meal right after midnight now checks both today and yesterday.
+- **Hardened Privacy Firewall (`app/api/telegram/webhook/route.js`, `lib/semantica.js`, `app/api/search/significato/route.js`)**:
+  - Blocked `/umore`, `/peso`, and `/spesa` inside Telegram group chats (matching `/oggi` and `/settimana`).
+  - Excluded expenses and sensitive health/money texts from OpenAI semantic search embeddings and blocked sensitive semantic queries with a clear prompt to use local search.
+- **1,035 unit tests passing** across the full suite.
+
 ## [1.2.0] — 2026-12-18
 
 ### Added

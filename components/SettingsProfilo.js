@@ -121,8 +121,8 @@ export default function SettingsProfilo({ cat, chooseOrbMode, form, handleSubmit
               <p>Sul sito di’ «Jarvis». Sul Mac usa il nome scelto durante l’installazione. Con il microfono autorizzato, il richiamo è automatico. Puoi dire «Jarvis, smetti di ascoltare» e toccare il microfono per riprendere.</p>
               <p className="dim">Sul sito funziona in primo piano e il browser può elaborare la voce sui suoi server. Su Mac il richiamo è locale e resta attivo nelle altre finestre. I comandi passano a Jarvis online. Chiunque nelle vicinanze può chiamarlo.</p>
               <details>
-                <summary style={{cursor:"pointer"}}>Jarvis · Mark IX · Mac v1.7.0 — Storia</summary>
-                <p><b>Mark IX</b> · Memoria locale. Scrivi «Ricordati che…» o «Cosa ricordi di…». Premi Memoria per sfogliare le note.</p>
+                <summary style={{cursor:"pointer"}}>Jarvis · Mark IX · Mac v1.7.3 — Storia</summary>
+                <p><b>Mark IX</b> · La memoria automatica cerca fatti duraturi mentre scrivi in Home e nella chat. Per salvare una nota esplicita scrivi «Ricordati che…» o «Cosa ricordi di…». Premi Memoria per sfogliare le note.</p>
                 <p><b>Mark VIII</b> · Freefall. Leggi una finestra e conferma ogni azione sul Mac.</p>
                 <p><b>Mark VII</b> · Conversazione sul Mac. Dopo il primo richiamo puoi interrompere la risposta e continuare per 20 secondi dopo ogni turno. Le frasi riconosciute in questa finestra vengono inviate a Jarvis. Di’ «stop» per chiudere o «smetti di ascoltare» per sospendere il microfono.</p>
                 <p><b>Mark VI</b> · Dicembre 2026 · Casa Pixel a basso consumo e meteo locale.</p>

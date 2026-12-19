@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { notifyCapture, notifyActivity } from "@/lib/useAutoRefresh";
+import { ricordaDialogo } from "@/lib/memoriaChat";
+import { getPrivacyMode } from "@/lib/privacyMode";
 import { APP } from "@/lib/app";
 
 // Conversazione a voce in tempo reale: tocchi, parli, Jarvis risponde a voce
@@ -158,7 +160,10 @@ export default function VoiceLive() {
         emitOrb("processing");
         break;
       case "conversation.item.input_audio_transcription.completed":
-        if (ev.transcript) setHeard(ev.transcript.trim());
+        if (ev.transcript) {
+          setHeard(ev.transcript.trim());
+          if (!window.jarvisVoceInPausa) void ricordaDialogo(ev.transcript,getPrivacyMode());
+        }
         break;
       case "output_audio_buffer.started":
         state.lastActivity = Date.now();

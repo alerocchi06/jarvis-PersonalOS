@@ -8,12 +8,15 @@ import { readFileSync } from "node:fs";
 const telegram = readFileSync(new URL("../app/api/telegram/webhook/route.js", import.meta.url), "utf8");
 const capture = readFileSync(new URL("../lib/capture.js", import.meta.url), "utf8");
 
-test("/oggi e /settimana non rispondono nei gruppi", () => {
-  for (const comando of ["settimana", "oggi"]) {
+test("/oggi, /settimana, /umore, /peso e /spesa non rispondono nei gruppi", () => {
+  for (const comando of ["settimana", "oggi", "umore", "peso", "spesa"]) {
     const inizio = telegram.indexOf(`/^\\/${comando}\\b/i.test(text.trim())) {`);
     assert.ok(inizio > 0, `non trovo il comando /${comando}`);
     assert.match(telegram.slice(inizio, inizio + 400), /if \(inGroup\) \{ await sendMessage\(chatId, notForGroup\); return; \}/, `/${comando} deve rifiutare i gruppi`);
   }
+  const inizioAdd = telegram.indexOf("if (spesaAdd) {");
+  assert.ok(inizioAdd > 0, "non trovo spesaAdd");
+  assert.match(telegram.slice(inizioAdd, inizioAdd + 400), /if \(inGroup\) \{ await sendMessage\(chatId, notForGroup\); return; \}/, "/spesa <voce> deve rifiutare i gruppi");
 });
 
 test("un'entrata non fa scattare le regole delle spese", () => {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { signAction, verifyAction, ACTION_TTL_MS } from "../lib/actionToken.js";
+import { signAction, verifyAction, creaRegistroMonouso, ACTION_TTL_MS } from "../lib/actionToken.js";
 
 const SECRET = "segreto-di-prova";
 const action = { kind: "registra", args: { frase: "ricordami di chiamare Marco — è già sabato? 🎯" }, testo: "Registra: chiamare Marco" };
@@ -31,4 +31,24 @@ test("un gettone manomesso, con altro segreto o rotto non vale", async () => {
 
 test("senza segreto non si firma niente", async () => {
   await assert.rejects(signAction("", action), /segreto/);
+});
+
+test("due proposte identiche generano gettoni diversi e il registro monouso blocca il riuso", async () => {
+  const now = 1_700_000_000_000;
+  const t1 = await signAction(SECRET, action, { now });
+  const t2 = await signAction(SECRET, action, { now });
+  assert.notEqual(t1, t2);
+
+  const reg = creaRegistroMonouso({ max: 2 });
+  assert.equal(reg.consuma(t1, now + 5000, { now }), true);
+  assert.equal(reg.consuma(t1, now + 5000, { now: now + 1000 }), false);
+  // Dopo la scadenza viene ripulito
+  assert.equal(reg.consuma(t1, now + 15000, { now: now + 6000 }), true);
+  // Valori vuoti o non validi respinti
+  assert.equal(reg.consuma("", now + 5000, { now }), false);
+  assert.equal(reg.consuma(null, now + 5000, { now }), false);
+  // Tetto massimo: non cresce all'infinito
+  assert.equal(reg.consuma("tok-a", now + 20000, { now: now + 6000 }), true);
+  assert.equal(reg.consuma("tok-b", now + 20000, { now: now + 6000 }), true);
+  assert.ok(reg.size() <= 2);
 });

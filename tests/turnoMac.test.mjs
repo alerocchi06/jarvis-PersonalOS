@@ -42,3 +42,31 @@ test("Il silenzio chiude il turno e gli eventi tardivi sono scartati",async()=>{
   manda("frase","troppo tardi");
   assert.deepEqual(log,["dialogo","ascolta","fine",{tipo:"fine"}]);
 });
+
+test("Aspetta e correzione in due segmenti mantengono lo stesso turno",()=>{
+  const {turno,log,manda}=prova();
+  turno.lettura("Una storia sul mare");
+  manda("inizio");
+  manda("frase","Aspetta");
+  manda("frase","Ambientala in montagna");
+  assert.deepEqual(log.at(-1),{tipo:"dialogo",testo:"Ambientala in montagna"});
+});
+
+import { seguitoVoce, contestoVoce } from "../lib/turnoMac.js";
+test("Corregge la dettatura solo nel seguito della storia",()=>{
+  for (const frase of ["Aspetta, ambientale in montagna","Aspetta. Ambiente in montagna","Ambienta la in montagna"]) {
+    const {testo} = leggiTurno(frase);
+    assert.equal(seguitoVoce(testo,"Raccontami una storia sul mare"),"ambientala in montagna");
+    assert.equal(seguitoVoce(testo,"Parliamo di ecologia"),testo);
+  }
+  assert.equal(seguitoVoce("Impatto ambientale in città","Inventami una fiaba"),"Impatto ambientale in città");
+});
+test("Conserva la coda della lettura anche dopo più interruzioni",()=>{
+  let h=[];
+  for(let i=0;i<8;i++) h=contestoVoce(h,"domanda "+i,"x".repeat(900)+" finale","generale");
+  assert.equal(h.length,6);
+  assert.equal(h[0].q,"domanda 2");
+  assert.equal(h.at(-1).a.length,700);
+  assert.ok(h.at(-1).a.endsWith(" finale"));
+  assert.equal(contestoVoce(h,"domanda","",null),h);
+});

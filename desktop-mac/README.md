@@ -31,3 +31,15 @@ Apri Freefall · Assistente schermo dal menu e seleziona una finestra. La regist
 - Per agire abilita Accessibilità e scegli un controllo supportato. Controlla app, titolo, azione e testo. La conferma scade dopo 30 secondi. Nessun comando automatico dalle risposte. Alcune app non espongono i controlli necessari.
 
 Il filtro di Freefall (FreefallCore.swift, MIT) verifica il processo e la visibilità. ScreenCaptureKit acquisisce senza audio. Il lettore Vision termina dopo la richiesta, con limite di 10 secondi. Per le prove sintetiche eseguire il binario del pacchetto con --test-schermo.
+
+## Mark IX · Memoria automatica sul Mac
+Le affermazioni riconosciute nella barra della Home, come «Oggi ho conosciuto Marco, lavora in negozio» e «Per il progetto Apollo abbiamo deciso di iniziare», creano schede locali in ~/Jarvis-Memoria. Puoi sospendere la scrittura automatica dal menu del Mac. Per prendere una nota esplicita usa «Ricordati che…». I file Markdown sono leggibili anche con Obsidian chiuso.
+
+«Dove eravamo rimasti con Apollo?» mostra i risultati recenti sul Mac. Memoria permette di cercare, aprire la fonte e spostarla nel Cestino. Il pulsante Invia dell’anteprima esistente usa il servizio online a consumo. La consultazione locale non richiede questo passaggio.
+
+Il diario collega le note aggiornate per data. Le schede collegate usano i nomi di persone, progetti e materie già presenti. Un aggiornamento dello stesso progetto richiede conferma. La ricerca usa parole, collegamenti e, per domande senza riscontri precisi, il modello italiano di Apple se disponibile su un massimo di 36 candidati. Nessun servizio di indicizzazione residente. Le frasi non riconosciute seguono il normale percorso della chat. Evita segreti nelle note. Il filtro dei dati sensibili è euristico.
+
+## 1.7.3 · Ricordi dalle conversazioni
+Su Mac, nella Home e in modalità Jarvis, il testo dell’utente può lasciare fino a due ricordi per turno dopo la risposta. Il motore usa il confronto semantico italiano di NaturalLanguage e controlli grammaticali locali. Non invia altro testo a servizi di estrazione, non usa le risposte del modello come fonte e non richiede un servizio sempre attivo. La conversazione normale continua a usare i servizi di Jarvis. Il primo utilizzo può richiedere più tempo per caricare il modello italiano.
+
+Sono escluse dall’analisi automatica le richieste in modalità Privacy, le frasi riconosciute come sensibili, le citazioni, gli esempi e le ipotesi riconoscibili. Per escludere un messaggio puoi scrivere «non memorizzare». Per escludere tutti i salvataggi automatici disattiva Memoria automatica dal menu del Mac. Le regole possono sbagliare e non coprono tutte le espressioni. Il classificatore valuta ciascun messaggio separatamente. Per correggere o eliminare un fatto apri Memoria dalla Home. Per garantire il salvataggio di un fatto importante usa la funzione esplicita «Ricordati che…».

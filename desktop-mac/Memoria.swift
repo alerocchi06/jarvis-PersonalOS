@@ -1,9 +1,11 @@
 import AppKit
 import WebKit
+import NaturalLanguage
 
 struct Archivio {
     let root: URL
-    static let sezioni = ["Preferenze","Ricordi","Task","Eventi"]
+    static let personali = ["Preferenze","Ricordi","Persone","Profilo","Progetti","Università","Conversazioni","Conoscenze"]
+    static let sezioni = personali + ["Task","Eventi"]
     struct Nota {
         let url: URL
         let sezione: String
@@ -19,7 +21,7 @@ struct Archivio {
     }
     init(_ url: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Jarvis-Memoria")) { root = url }
     func cartella(_ tipo:String) throws -> URL {
-        guard Self.sezioni.contains(tipo) else { throw CocoaError(.fileReadNoPermission) }
+        guard Self.sezioni.contains(tipo) || tipo == "Diario" else { throw CocoaError(.fileReadNoPermission) }
         let d = root.appendingPathComponent(tipo)
         for u in [root,d] {
             if !FileManager.default.fileExists(atPath:u.path) {
@@ -52,6 +54,7 @@ struct Archivio {
         var idJarvis: String? = nil
         if let r = testo.range(of:"(?s)^---\\r?\\n(.*?)\\n---\\r?\\n",options:.regularExpression) {
             for riga in testo[r].split(separator:"\n") {
+                if Self.normalizza(String(riga)).replacingOccurrences(of:" ",with:"") == "privato:true" { throw CocoaError(.fileReadNoPermission) }
                 if riga.hasPrefix("id_jarvis:") {
                     let val = riga.dropFirst("id_jarvis:".count).trimmingCharacters(in:.whitespacesAndNewlines)
                     if !val.isEmpty { idJarvis = val }
@@ -71,6 +74,18 @@ struct Archivio {
         var testa = "---\ntipo: \(tipo)\n"
         if let id = idJarvis, id.range(of:"^[A-Za-z0-9_-]{1,80}\\z",options:.regularExpression) != nil {
             testa += "id_jarvis: \(id)\n"
+        }
+        let formato = DateFormatter(); formato.locale = Locale(identifier:"en_US_POSIX"); formato.dateFormat = "yyyy-MM-dd"; let oggi = formato.string(from:Date())
+        testa += "aggiornato: \(oggi)\n"
+        let diario = try cartella("Diario").appendingPathComponent(oggi+".md")
+        if !FileManager.default.fileExists(atPath:diario.path) {
+            let pagina = "# " + oggi + "\n\nNote aggiornate oggi\n\n```query\n[aggiornato:" + oggi + "]\n```\n"
+            do { try Data(pagina.utf8).write(to:diario,options:.withoutOverwriting) }
+            catch CocoaError.fileWriteFileExists { }
+        }
+        let riferimenti = ["Diario/"+oggi] + (try collegamenti(tipo,titolo,pulito))
+        if !riferimenti.isEmpty {
+            testa += "collegamenti:\n" + riferimenti.map { "  - \"[[\($0)]]\"\n" }.joined()
         }
         testa += "---\n\n\(pulito)\n"
         try Data(testa.utf8).write(to:tmp,options:.withoutOverwriting)
@@ -109,11 +124,11 @@ struct Archivio {
         if let creata = try? scrivi(tipo,base,corpo,idJarvis:idJarvis,sovrascrivi:false) { return creata }
         let suffisso = String(idJarvis.suffix(6))
         let unico = Self.titoloSicuro(String(base.prefix(54)) + " " + suffisso)
-        return try scrivi(tipo,unico,corpo,idJarvis:idJarvis,sovrascrivi:true)
+        return try scrivi(tipo,unico,corpo,idJarvis:idJarvis,sovrascrivi:false)
     }
     @discardableResult
     func rimuoviCollegato(_ tipo:String,idJarvis:String) throws -> Bool {
-        guard Self.sezioni.contains(tipo),
+        guard ["Task","Eventi"].contains(tipo),
               idJarvis.range(of:"^[A-Za-z0-9_-]{1,80}\\z",options:.regularExpression) != nil else { return false }
         guard let esistente = try noteIn(tipo).first(where:{ $0.idJarvis == idJarvis }) else { return false }
         try FileManager.default.trashItem(at:esistente.url,resultingItemURL:nil)
@@ -122,7 +137,7 @@ struct Archivio {
     // Regola prudente per fatti personali e preferenze: salva subito se nuovo, ignora se identico,
     // segnala conflitto se una nota simile esiste già con contenuto diverso.
     func salvaFattoAutomatico(_ tipo:String,titolo:String,corpo:String,idJarvis:String? = nil) throws -> EsitoFatto {
-        guard ["Preferenze","Ricordi"].contains(tipo) else { throw CocoaError(.fileWriteInvalidFileName) }
+        guard Self.personali.contains(tipo) else { throw CocoaError(.fileWriteInvalidFileName) }
         let pulito = corpo.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !pulito.isEmpty else { throw CocoaError(.fileWriteInvalidFileName) }
         let base = Self.titoloSicuro(titolo.isEmpty ? pulito : titolo)
@@ -136,7 +151,7 @@ struct Archivio {
         }
         for n in esistenti {
             if Self.normalizza(n.corpo) == normCorpo { return .identico(n) }
-            if Self.normalizza(n.titolo) == normTitolo {
+            if Self.normalizza(n.titolo) == normTitolo || (tipo == "Preferenze" && !Self.parole(n.corpo).isDisjoint(with:chiaviNuove)) {
                 return .conflitto(esistente:n,titoloProposto:base,corpoProposto:pulito)
             }
             let chiaviVecchie = Self.parole(n.titolo + " " + n.corpo)
@@ -157,14 +172,60 @@ struct Archivio {
         let stop:Set<String> = ["che","per","come","cosa","dei","del","con","delle","nelle","della","alla","sul","sui","sulla","dello","gli","una","dai","mio","mia","miei","mie","hai","sono","sai","ricordi","ricordami","cerca","obsidian","memoria","appunti","note","quale","quali","quando","dove","avevo","scritto","vorrei","puoi","dimmi","jarvis","preferisco","preferenza"]
         return Set(s.folding(options:[.caseInsensitive,.diacriticInsensitive],locale:Locale(identifier:"it_IT")).split { !$0.isLetter && !$0.isNumber }.map(String.init).filter { $0.count>1 && !stop.contains($0) })
     }
+    func collegamenti(_ tipo:String,_ titolo:String,_ corpo:String) throws -> [String] {
+        let chiavi = Self.parole(corpo)
+        var esiti:[String] = []
+        for categoria in ["Persone","Progetti","Università"] {
+            let dir = try cartella(categoria)
+            let files = try FileManager.default.contentsOfDirectory(at:dir,includingPropertiesForKeys:nil,options:.skipsHiddenFiles)
+            for url in files where url.pathExtension == "md" {
+                let t = url.deletingPathExtension().lastPathComponent
+                let parole = Self.parole(t)
+                guard !(tipo == categoria && titolo == t), t == Self.titoloSicuro(t), !parole.isEmpty,
+                      parole.isSubset(of:chiavi), (try? leggi(url,categoria)) != nil else { continue }
+                esiti.append(categoria+"/"+t)
+                if esiti.count == 6 { return esiti }
+            }
+        }
+        return esiti
+    }
+    static func espandi(_ parole:Set<String>) -> Set<String> {
+        var out = parole
+        for gruppo in [["lavoro","lavora","lavorava","negozio","collega","colleghi","bottega"],["studio","studia","studiare","universita","facolta","corso"],["progetto","progetti"],["esame","esami"],["preferisco","preferenze","preferenza"],["abito","vivo","residenza"],["appuntamento","eventi","impegno"],["task","compito","attivita"]] where !parole.isDisjoint(with:gruppo) {
+            out.formUnion(gruppo)
+        }
+        return out
+    }
     func cerca(_ q:String) throws -> [Nota] {
-        let chiavi = Self.parole(q)
+        let chiavi = Self.parole(q).subtracting(["si","ti","il","di","me","in","un","da","la","le","mi","al","ma","con","su","lo","eravamo","rimasti","siamo","punto","progetto","progetti","riprendiamo","chi","chiama","chiamava"])
+        let estese = Self.espandi(chiavi)
+        let ripresa = q.range(of:"rimasti|riprendiamo|a che punto",options:.caseInsensitive) != nil
         var v:[(Nota,Int)] = []
         for tipo in Self.sezioni {
             for n in try noteIn(tipo) {
                 let corpo = Self.parole(n.corpo), titolo = Self.parole(n.fonte)
-                let punti = chiavi.intersection(titolo).count * 4 + chiavi.intersection(corpo).count
+                let precise = chiavi.intersection(titolo).count * 4 + chiavi.intersection(corpo).count
+                let punti = precise * 3 + estese.intersection(corpo.union(titolo)).count
                 v.append((n,punti))
+            }
+        }
+        if ripresa {
+            let attive = v.filter { ["Progetti","Task","Conversazioni","Università"].contains($0.0.sezione) }
+            let mirate = attive.filter { $0.1>0 }
+            let selezione = chiavi.isEmpty ? attive : mirate
+            return selezione.map { coppia -> (Nota,Date) in
+                let data = try? coppia.0.url.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate
+                return (coppia.0,data ?? .distantPast)
+            }.sorted { $0.1 > $1.1 }.map { $0.0 }
+        }
+        // Solo su richiesta. Nessuna copia permanente dei vettori o dei testi.
+        if chiavi.count >= 2 && !v.isEmpty && !v.contains(where: { $0.1 >= 8 }),
+           let modello = NLEmbedding.sentenceEmbedding(for:.italian) {
+            let domanda = String(q.prefix(300))
+            let candidati = v.indices.sorted { v[$0].1 > v[$1].1 }.prefix(36)
+            for i in candidati {
+                let d = modello.distance(between:domanda,and:String(v[i].0.corpo.prefix(400)))
+                if d.isFinite && d < 0.79 { v[i].1 += max(1,Int((0.82-d)*15)) }
             }
         }
         let citazioni = v.filter { $0.1>0 }.sorted { $0.1 > $1.1 }.prefix(4).map { $0.0.corpo }.joined(separator:"\n")
@@ -178,10 +239,56 @@ struct Archivio {
 @MainActor final class MemoriaMac:NSObject,WKScriptMessageHandlerWithReply {
     let db = Archivio()
     var attiva = false
+    private var coda:Task<Void,Never>?
+    private var pendenti = 0
+    private var generazione = 0
+    func interrompiAnalisi() { generazione += 1 }
+    private func analizza(_ testo:String, _ rispondi:@escaping(Any?,String?)->Void) {
+        let chiave = "memoriaAutomaticaDisattivata"
+        guard !UserDefaults.standard.bool(forKey:chiave), pendenti < 6,
+              testo.count <= 2400, !LettoreDialogo.ignora(testo) else { rispondi([:],nil); return }
+        let precedente = coda, versione = generazione
+        pendenti += 1
+        coda = Task { @MainActor in
+            defer { pendenti -= 1; if pendenti == 0 { coda = nil } }
+            await precedente?.value
+            guard versione == generazione else { rispondi([:],nil); return }
+            let fatti = await Task.detached(priority:.utility) {
+                LettoreDialogo.ricordi(testo)
+            }.value
+            var salvati = 0
+            for fatto in fatti {
+                guard versione == generazione, !UserDefaults.standard.bool(forKey:chiave),
+                      testo.contains(fatto.testo), !attiva else { break }
+                attiva = true
+                defer { attiva = false }
+                do {
+                    let titolo = LettoreDialogo.titolo(fatto)
+                    let esito = try await Task.detached(priority:.utility) {
+                        guard !UserDefaults.standard.bool(forKey:chiave) else { throw CancellationError() }
+                        return try Archivio().salvaFattoAutomatico(fatto.sezione,titolo:titolo,corpo:fatto.testo)
+                    }.value
+                    switch esito {
+                    case .salvato: salvati += 1
+                    case .identico: break
+                    case .conflitto(let nota,let titolo,let nuovo):
+                        guard versione == generazione, NSApp.isActive else { continue }
+                        if try confermaConflitto(nota,titolo,nuovo,idJarvis:nil)["salvato"] == "1" { salvati += 1 }
+                    }
+                } catch { continue }
+            }
+            rispondi(["salvati":String(salvati)],nil)
+        }
+    }
     func userContentController(_ handler:WKUserContentController,didReceive msg:WKScriptMessage,replyHandler:@escaping(Any?,String?)->Void) {
         guard msg.frameInfo.isMainFrame, interno(msg.frameInfo.request.url), interno(msg.webView?.url), msg.webView?.url?.path == "/",
               let dati = msg.body as? [String:String], let modo = dati["modo"] else { replyHandler(nil,"Richiesta non valida");return }
+        if modo == "dialogo" {
+            analizza(dati["testo"] ?? "",replyHandler)
+            return
+        }
         if modo == "rimuovi" {
+            guard ["Task","Eventi"].contains(dati["sezione"] ?? "") else { replyHandler(nil,"Sezione non valida");return }
             let sezione = dati["sezione"] ?? "", id = dati["id"] ?? ""
             Task.detached(priority:.utility) {
                 let ok = (try? Archivio().rimuoviCollegato(sezione,idJarvis:id)) ?? false
@@ -189,9 +296,10 @@ struct Archivio {
             }
             return
         }
-        if modo == "auto" {
+        if modo == "auto" || modo == "fatto" {
+            guard !UserDefaults.standard.bool(forKey:"memoriaAutomaticaDisattivata") else { replyHandler(["stato":"Memoria automatica in pausa."],nil);return }
             let sezione = dati["sezione"] ?? "", titolo = dati["titolo"] ?? "", testo = dati["testo"] ?? "", id = dati["id"] ?? ""
-            guard Archivio.sezioni.contains(sezione), !testo.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty, testo.count <= 12000 else {
+            guard (modo == "auto" ? Archivio.sezioni : Archivio.personali).contains(sezione), !testo.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty, testo.count <= 12000 else {
                 replyHandler(nil,"Richiesta non valida"); return
             }
             if ["Task","Eventi"].contains(sezione) {
@@ -213,26 +321,42 @@ struct Archivio {
                     }.value
                     switch esito {
                     case .identico:
-                        replyHandler([:],nil)
+                        replyHandler(["stato":"Già presente in Obsidian.","salvato":"1"],nil)
                     case .salvato(let n):
                         replyHandler(["stato":"Ricordo salvato in Obsidian · "+n.fonte,"salvato":"1"],nil)
                     case .conflitto(let esistente, let titoloProposto, let corpoProposto):
                         replyHandler(try confermaConflitto(esistente,titoloProposto,corpoProposto,idJarvis:id.isEmpty ? nil : id),nil)
                     }
                 } catch {
-                    replyHandler([:],nil)
+                    replyHandler(["stato":"Salvataggio locale non riuscito. Controlla il titolo e riprova."],nil)
                 }
             }
             return
         }
         guard !attiva, let testo = dati["testo"], testo.count <= 12000,
-              ["Preferenze","Ricordi","cerca"].contains(modo) else { replyHandler(nil,"Richiesta non valida");return }
+              ["Preferenze","Ricordi","cerca","locale"].contains(modo) else { replyHandler(nil,"Richiesta non valida");return }
         attiva = true
         Task { @MainActor in
             defer { attiva = false }
             do {
-                if modo != "cerca" { replyHandler(try salva(modo,testo),nil);return }
+                if modo != "cerca" && modo != "locale" { replyHandler(try salva(modo,testo),nil);return }
                 let note = try await Task.detached(priority:.userInitiated) { try Archivio().cerca(testo) }.value
+                if modo == "locale" {
+                    guard !note.isEmpty else { replyHandler(["assente":"1"],nil); return }
+                    let risultati = note.prefix(4).map { $0.fonte + "\n" + String($0.corpo.prefix(360)) }
+                    let a = Schermo.avviso("Dalla tua memoria sul Mac", "Fonti pertinenti, consultate sul dispositivo")
+                    let (box,t) = editor(risultati.joined(separator:"\n\n"))
+                    t.isEditable = false
+                    a.accessoryView = box
+                    a.addButton(withTitle:"Chiudi")
+                    a.addButton(withTitle:"Apri la prima nota")
+                    if a.runModal() == .alertSecondButtonReturn, let n = note.first {
+                        var url = URLComponents(string:"obsidian://open")!
+                        url.queryItems = [URLQueryItem(name:"path",value:n.url.path)]
+                        if let u = url.url { NSWorkspace.shared.open(u) }
+                    }
+                    replyHandler(["locale":"1"],nil); return
+                }
                 guard !note.isEmpty else { replyHandler(["stato":"Nessuna nota trovata. Prova con meno parole."],nil);return }
                 replyHandler(try scegli(note,testo),nil)
             } catch {

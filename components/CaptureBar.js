@@ -3,10 +3,11 @@
 import { useTelefono } from "@/lib/useTelefono";
 import { useEffect, useRef, useState } from "react";
 import { notifyCapture, notifyActivity } from "@/lib/useAutoRefresh";
-import { comandoMemoria, preparaAutoMemoria, comandoRimuoviMemoria } from "@/lib/memoriaChat";
+import { getPrivacyMode } from "@/lib/privacyMode";
+import { ricordaDialogo, escludiDialogo, fattoConversazione, domandaPersonale, comandoMemoria, preparaAutoMemoria, comandoRimuoviMemoria } from "@/lib/memoriaChat";
 import { isQuestion } from "@/lib/question";
 import { buildBookingMessage, buildWhatsAppUrl, normalizePhone, buildOpenTableUrl, buildMapsUrl, buildFlightSearchUrl, buildHotelSearchUrl, buildActivitiesSearchUrl } from "@/lib/booking";
-import { apriTurno } from "@/lib/turnoMac";
+import { apriTurno, seguitoVoce, contestoVoce } from "@/lib/turnoMac";
 import { createSpeechStream, provaVoceLocale, speakSmart, stopSpeaking, unlockAudioPlayback } from "@/lib/speech";
 import VoiceLive from "@/components/VoiceLive";
 import { MOVABLE_DESTINATIONS, UNDOABLE_DESTINATIONS } from "@/lib/captureDestinations";
@@ -38,6 +39,7 @@ export default function CaptureBar() {
   const [answerCopied, setAnswerCopied] = useState(false);
   const [emailDraft, setEmailDraft] = useState(null);
   const [sendingEmail, setSendingEmail] = useState(false);
+  const sendingEmailRef = useRef(false);
   const [emailSentMsg, setEmailSentMsg] = useState(null);
   const [pulsing, setPulsing] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -538,6 +540,16 @@ export default function CaptureBar() {
     setStatus("processing");
     try {
       const risultato = await ponte.postMessage(comando);
+      if (risultato?.locale) {
+        setAnswer(null);
+        setText("");
+        return;
+      }
+      if (risultato?.assente) {
+        setAnswerAgent("Obsidian · Sul Mac");
+        setAnswer("Nessuna nota pertinente trovata. Premi Memoria per sfogliare le fonti o riformula la domanda.");
+        return;
+      }
       if (risultato?.fonte && risultato?.estratto) {
         const res = await fetch("/api/memoria-locale", {
           method: "POST",
@@ -572,6 +584,11 @@ export default function CaptureBar() {
     if (!value || (status === "processing" && !continua)) return;
     const memoria = !ambientale && !continua && window.webkit?.messageHandlers?.memoriaMac && comandoMemoria(value);
     if (memoria) return usaMemoria(memoria);
+    if (!ambientale && !continua && window.jarvisMemoriaIX && window.webkit?.messageHandlers?.memoriaMac) {
+      const fatto = !getPrivacyMode() && !escludiDialogo(value) && (!window.jarvisRicordiDialogo || !/[.!?]\s+\S/.test(value)) && fattoConversazione(value);
+      if (fatto) return usaMemoria(fatto);
+      if (domandaPersonale(value)) return usaMemoria({modo:"locale",testo:value});
+    }
     turnoRef.current?.fine();
     // Jarvis reagisce nell'istante in cui premi invio, non quando torna
     // la risposta del server — quel giro (classificazione o domanda) può
@@ -624,7 +641,7 @@ export default function CaptureBar() {
       setAnswer(null);
       let acc = "";
       const storiaAttiva = Date.now() <= dialogoHistoryRef.current.fino ? dialogoHistoryRef.current.turns : [];
-      let turno;
+      let turno, agenteId = "", lettura = "";
       if (ambientale && mac && window.jarvisDialogoMac === 1) {
         wakeStopRef.current();
         setText("");
@@ -642,7 +659,14 @@ export default function CaptureBar() {
             setDialogoMac(false);
             interrompi();
             if (esito.tipo === "dialogo") {
-              handleSendRef.current(esito.testo, true, true);
+              // Anche se la risposta era in corso, conserva il contesto del turno.
+              if (agenteId) {
+                dialogoHistoryRef.current = {
+                  turns: contestoVoce(storiaAttiva, value, lettura, agenteId),
+                  fino: Date.now() + 10 * 60 * 1000,
+                };
+              }
+              handleSendRef.current(seguitoVoce(esito.testo, value), true, true);
             } else {
               dialogoHistoryRef.current = {turns: [], fino: 0};
               if (esito.tipo === "pausa") setInPausa(true);
@@ -654,7 +678,11 @@ export default function CaptureBar() {
       const speaker = ambientale
         ? createSpeechStream({
             lingua: "it",
-            onFrase: testo => turno?.lettura(testo),
+            onFrase: testo => {
+              if (!turno || ac.signal.aborted) return;
+              lettura = (lettura + " " + testo).slice(-700);
+              turno.lettura(testo);
+            },
             onEnd: () => {
               if (turno) {
                 if (!ac.signal.aborted) turno.ascolta();
@@ -676,7 +704,7 @@ export default function CaptureBar() {
         });
         if (!res.ok || !res.body) throw new Error("richiesta fallita");
         try { setAnswerAgent(decodeURIComponent(res.headers.get("X-Agente") || "") || null); } catch { setAnswerAgent(null); }
-        const agenteId = (res.headers.get("X-Agente-Id") || "").trim();
+        agenteId = (res.headers.get("X-Agente-Id") || "").trim();
 
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
@@ -702,6 +730,14 @@ export default function CaptureBar() {
         const finalAnswer = acc.trim() || "Nessuna risposta.";
         if (!acc.trim()) speaker?.push(finalAnswer);
         setAnswer(finalAnswer);
+        if (acc.trim() && !ac.signal.aborted) {
+          ricordaDialogo(value,getPrivacyMode()).then(n => {
+            if (!n || ac.signal.aborted || getPrivacyMode()) return;
+            setResultLabel(n === 1 ? "Un ricordo salvato in Obsidian" : "Due ricordi salvati in Obsidian");
+            clearTimeout(resetTimerRef.current);
+            resetTimerRef.current = setTimeout(() => setResultLabel(null),3000);
+          });
+        }
         setText("");
         setStatus("idle");
         if (agenteId) {
@@ -714,6 +750,7 @@ export default function CaptureBar() {
           speaker?.finish();
           return;
         }
+        if (window.jarvisVoceInPausa) return;
         // Solo a risposta finita, mai sui pezzi che arrivano via via —
         // leggerla a spezzoni sarebbe incomprensibile. Tradotta in inglese
         // solo per la voce (schermo invariato, in italiano) — costo
@@ -841,8 +878,12 @@ export default function CaptureBar() {
       setText("");
       if (data.destinazione !== "email") {
         notifyCapture();
-        const autoMemoria = preparaAutoMemoria(data, value);
-        if (autoMemoria) window.webkit?.messageHandlers?.memoriaMac?.postMessage(autoMemoria).catch(() => {});
+        const autoMemoria = getPrivacyMode() || escludiDialogo(value) ? null : preparaAutoMemoria(data, value);
+        if (autoMemoria && (!window.jarvisRicordiDialogo || data.destinazione !== "memoria")) {
+          window.webkit?.messageHandlers?.memoriaMac?.postMessage(autoMemoria).catch(() => {});
+        } else if (data.azione !== "elimina" && !["task","calendario","salute","finanze","nutrizione","debiti"].includes(data.destinazione)) {
+          void ricordaDialogo(value,getPrivacyMode());
+        }
       }
       if (ambientale) speakSmart(data.destinazione === "email"
         ? (data.trovato ? "Bozza pronta. Controllala prima di inviare." : "Non ho potuto preparare la bozza.")
@@ -1131,7 +1172,8 @@ export default function CaptureBar() {
   // la regola di sicurezza generale: mandare un messaggio per conto
   // dell'utente vuole un sì esplicito, ogni volta).
   async function handleSendEmail() {
-    if (!emailDraft || sendingEmail) return;
+    if (!emailDraft || sendingEmail || sendingEmailRef.current) return;
+    sendingEmailRef.current = true;
     setSendingEmail(true);
     try {
       const res = await fetch("/api/email/send", {
@@ -1147,6 +1189,7 @@ export default function CaptureBar() {
     } catch (e) {
       setEmailSentMsg(`⚠️ ${e.message}`);
     } finally {
+      sendingEmailRef.current = false;
       setSendingEmail(false);
     }
   }

@@ -70,7 +70,20 @@ test("isQuestion: NON intercetta catture vere né parole singole ambigue", () =>
     "esami",
     "Analisi",
     "",
+    "quando arrivo chiamo mamma",
+    "Quando torno a casa compro il latte",
+    "quando esco da lezione devo fare la spesa",
+    "Quando finisco ricordami di scrivere a Marco",
   ]) {
     assert.equal(isQuestion(frase), false, `atteso false per: ${frase}`);
+  }
+  // Con punto di domanda o vere domande con "quando" restano domande
+  for (const domanda of [
+    "quando arrivo a Milano?",
+    "quando gioca la Inter",
+    "quando ho l'esame",
+    "quando apre il check-in",
+  ]) {
+    assert.equal(isQuestion(domanda), true, `atteso true per: ${domanda}`);
   }
 });

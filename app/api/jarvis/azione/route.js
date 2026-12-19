@@ -1,5 +1,5 @@
 import { NextResponse, after } from "next/server";
-import { verifyAction } from "@/lib/actionToken";
+import { verifyAction, consumaTokenAzione } from "@/lib/actionToken";
 import { runCapture } from "@/lib/capture";
 import { UNDOABLE } from "@/lib/captureUndo";
 import { enqueueMacCommand, updateState, applyNetWorthDelta, applyDebtIncrement, readDailyLog, updateDailyLog } from "@/lib/store";
@@ -34,6 +34,9 @@ export async function POST(request) {
   const body = await request.json().catch(() => null);
   const action = await verifyAction(process.env.AUTH_SECRET, body?.token);
   if (!action) return NextResponse.json({ error: "azione scaduta o non valida" }, { status: 400 });
+  if (!consumaTokenAzione(body.token, action.exp)) {
+    return NextResponse.json({ error: "Questa azione è già stata eseguita." }, { status: 409 });
+  }
 
   try {
     if (action.kind === "registra" && typeof action.args?.frase === "string") {
