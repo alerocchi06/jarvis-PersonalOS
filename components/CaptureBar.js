@@ -406,6 +406,7 @@ export default function CaptureBar() {
     const stop = avviaAscolto({
       SR, nome: APP.nome, stato: setAvvisoVoce,
       attesaFinaleMs: mac ? 350 : 1600,
+      heartbeatMs: mac ? 0 : 45000,
       richiamo: () => {
         const audio = suonoRef.current;
         if (audio?.state !== "running") return;

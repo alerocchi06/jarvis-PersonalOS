@@ -2,6 +2,18 @@
 
 All notable milestones of **Jarvis — Personal OS**.
 
+## [1.2.2] — 2026-12-19
+
+### Added
+- **Local-First Home AI Engine (`lib/iaLocale.js`, `lib/agents.js`, `lib/agent.js`, `lib/iaGratis.js`, `tests/iaLocale.test.mjs`)**:
+  - Optional OpenAI-compatible local inference provider (`LOCAL_LLM_URL`, `LOCAL_LLM_MODEL`, e.g., Ollama, MLX Server, LM Studio, llama.cpp) with strict SSRF validation (loopback, LAN, Tailscale CGNAT, or HTTPS only — blocks cloud metadata and public HTTP).
+  - Automatic 60-second in-memory circuit breaker so if the home server/Mini PC is offline, Jarvis skips straight to cloud in 0 ms without timeout stalls.
+- **Browser Microphone Anti-Throttle Heartbeat (`lib/ascoltoAmbientale.js`, `components/CaptureBar.js`, `tests/ascoltoHeartbeat.test.mjs`)**:
+  - Watchdog heartbeat (45s on web browsers, disabled on native Mac bridge) that cleanly reconnects `SpeechRecognition` if Safari/Chrome silently stalls it without firing `onend`/`onerror`.
+- **Live Capability Probe & Response Latency Metrics (`lib/capacitaJarvis.js`, `app/api/stato-motori/route.js`, `components/JarvisMode.js`, `tests/capacitaJarvis.test.mjs`)**:
+  - Displays active capabilities in Jarvis Mode (Mac voice, Obsidian, local Home AI health + latency, Mac bots, web mic) and real response latency (`ms` / `s`) next to the active provider.
+- **1,044 unit tests passing** across the full suite.
+
 ## [1.2.1] — 2026-12-19
 
 ### Added & Improved

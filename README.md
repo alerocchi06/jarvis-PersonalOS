@@ -7,7 +7,7 @@
 **One place to capture your life by text, voice, photo, or WhatsApp — with 9 specialized agents, a live pixel-art house, headless Mac AI bots, a privacy-filtered PDF Second Brain, and AI automations.**
 
 [![CI](https://github.com/alerocchi06/jarvis-PersonalOS/actions/workflows/ci.yml/badge.svg)](https://github.com/alerocchi06/jarvis-PersonalOS/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-1035%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-1044%20passing-brightgreen)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ecf8e?logo=supabase)
 ![MCP](https://img.shields.io/badge/Safe%20MCP-%3Fsicuro%3D1-f2a93b)
@@ -64,7 +64,7 @@ Most open-source AI assistants are fragile chat wrappers that leak private data 
 | **3. Safe MCP (`?sicuro=1`) & Local Firewall** | External Mac bots connect through a locked-down MCP endpoint exposing only non-sensitive tools (calendar, tasks, study, notes, FSRS flashcards). Sensitive PDFs (IDs, bank statements, medical reports) are blocked before leaving your Mac, with automatic IBAN/card/tax-ID redaction. |
 | **4. Prompt-Injection & Anti-Loop Shields** | External PDFs and emails pass through a prompt-injection & credential scrubber (`lib/scudoTesto.js`). Agent loops run a ping-pong & duplicate-call guard (`lib/loopGuard.js`) so agents never burn credits in circles. |
 | **5. Confirm Before Acting** | Agents propose actions (creating/moving calendar events, sending emails, running Mac commands) — **nothing executes without your explicit two-tap confirmation**. |
-| **6. 1,035 Unit Tests, 1 Codebase → N Apps** | Pure business logic is tested with zero servers needed (`npm test`, ~8s). Feature-flagged profiles (`lib/app.js`) let you deploy multiple tailored instances from a single repo. |
+| **6. 1,044 Unit Tests, 1 Codebase → N Apps** | Pure business logic is tested with zero servers needed (`npm test`, ~8s). Feature-flagged profiles (`lib/app.js`) let you deploy multiple tailored instances from a single repo. |
 
 ---
 
@@ -94,6 +94,9 @@ flowchart LR
 
 ## ✨ What's in the Box
 
+- **Local-First Home AI Engine (Optional Ollama / MLX / LM Studio):**
+  - Set `LOCAL_LLM_URL` (e.g. `http://127.0.0.1:11434` or a Tailscale address) with SSRF validation and an automatic 60s circuit breaker: when your home Mac/Mini PC is on, requests run locally at zero cost; when it is off, Jarvis skips straight to cloud in 0 ms with zero hangs.
+  - Real-time capability probe (`/api/stato-motori`), per-reply latency metrics in Jarvis Mode, and a browser microphone anti-throttle heartbeat for Safari/iPhone reliability.
 - **Contextual Home Initiative (Mark X — Zero Noise, Zero LLM on Load):**
   - Discreet in-Home **Spunti** card driven purely by already-loaded local data (upcoming events, overdue tasks, nearby exams, diet meals, rain forecast, FSRS flashcards, hydration, evening habits).
   - 3 frequency levels (**Poco / Normale / Spento**), one-tap **Silenzio** (2 hours or until tomorrow at 08:00), automatic quiet pauses at night (22–7) and during active classes/events, and full Privacy Mode respect.
@@ -189,6 +192,6 @@ Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Not affiliat
 <details>
 <summary><b>🇮🇹 In breve (italiano)</b></summary>
 
-Jarvis è un **Personal OS self-hosted** (Next.js 16 + Supabase) dove scrivi, parli o mandi screenshot (da web, iPhone, WhatsApp o Telegram) e tutto finisce nel posto giusto: task, calendario, soldi, cibo, salute, studio, persone, viaggi e memoria. Include **9 agenti AI interni**, una **Casa Pixel viva**, **bot AI locali sul Mac** (0% batteria a riposo) con **Secondo Cervello documentale** (ricerca dentro PDF, Office e Note Apple + flashcard FSRS automatiche), **riconoscimento voli e avvisi check-in intelligenti** (da Gmail, catture e calendario Apple/Google iCal, con paracadute cloud se il Mac è spento), **briefing vocale `/podcast` su WhatsApp**, **motore di automazioni AI in italiano**, **app nativa Mac 1.7.4 (voce, schermo Freefall, memoria Obsidian)**, **spunti contestuali discreti in Home con modalità Silenzio** e **1.035 test automatici** con rigida separazione privacy. Vedi la [guida completa all'installazione](docs/installazione.md).
+Jarvis è un **Personal OS self-hosted** (Next.js 16 + Supabase) dove scrivi, parli o mandi screenshot (da web, iPhone, WhatsApp o Telegram) e tutto finisce nel posto giusto: task, calendario, soldi, cibo, salute, studio, persone, viaggi e memoria. Include **9 agenti AI interni**, una **Casa Pixel viva**, **bot AI locali sul Mac** (0% batteria a riposo) con **Secondo Cervello documentale** (ricerca dentro PDF, Office e Note Apple + flashcard FSRS automatiche), **riconoscimento voli e avvisi check-in intelligenti** (da Gmail, catture e calendario Apple/Google iCal, con paracadute cloud se il Mac è spento), **briefing vocale `/podcast` su WhatsApp**, **motore di automazioni AI in italiano**, **app nativa Mac 1.7.4 (voce, schermo Freefall, memoria Obsidian)**, **motore AI locale opzionale (Ollama/MLX) con circuit breaker**, **spunti contestuali discreti in Home con modalità Silenzio** e **1.044 test automatici** con rigida separazione privacy. Vedi la [guida completa all'installazione](docs/installazione.md).
 
 </details>

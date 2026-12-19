@@ -23,6 +23,7 @@ import { HudAvvio, HudOrologio, HudSchede, HudMemoria } from "./JarvisHud";
 import { avvisaNonSalvato } from "@/lib/avviso";
 import { BOT_MAC_PREDEFINITI, eDatoPrivatoPerBotMac, estraiRichiestaBot, stanzaPerBot } from "@/lib/mausbotPonte";
 import { suggerisciPromptDocumento } from "@/lib/macDocsSicuri";
+import { rilevaCapacitaBrowser, formattaLatenza, riepilogoCapacita } from "@/lib/capacitaJarvis";
 
 // L'anello vero della Home (three.js), riusato tal quale: reagisce da solo
 // agli eventi "jarvis:orb-state" / "jarvis:orb-voice" / "jarvis:orb-speaking".
@@ -52,7 +53,7 @@ const TOOL_LABEL = {
   proponi_piano: "un piano da confermare", proponi_modifica_giorno_studio: "una modifica al piano di studio da confermare",
   proponi_invia_email: "un'email da confermare", proponi_calendario: "un evento in calendario da confermare",
 };
-const PROVIDER_LABEL = { claude: "Claude", groq: "AI gratuita · Groq", gemini: "AI gratuita · Gemini", classico: "Claude · modo classico", nemotron: "Bot sul Mac · Nemotron 3" };
+const PROVIDER_LABEL = { locale: "AI di casa", claude: "Claude", groq: "AI gratuita · Groq", gemini: "AI gratuita · Gemini", nvidia: "AI gratuita · NVIDIA", openrouter: "AI gratuita", classico: "Claude · modo classico", nemotron: "Bot sul Mac · Nemotron 3" };
 const MAC_BOT_SUGGERIMENTI = {
   archimede: ["Interrogami sul prossimo esame", "Spiegami un concetto difficile in 3 livelli", "Organizzami il ripasso della settimana", "Controlla il mio piano di studio"],
   clover: ["Guardami la settimana e trovami i buchi liberi", "Quali sono le 3 priorità reali di oggi?", "Come incastro studio, impegni e palestra?", "Fammi il piano per domani"],
@@ -116,6 +117,9 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
   const [learn, setLearn] = useState(null);   // { fatto, stato: "chiedo" | "salvato" } — una cosa che Jarvis ha imparato
   const [activeId, setActiveId] = useState(null);
   const [provider, setProvider] = useState(null);
+  const [latenzaMs, setLatenzaMs] = useState(null);
+  const [statoMotori, setStatoMotori] = useState(null);
+  const [capBrowser, setCapBrowser] = useState(null);
   const [feed, setFeed] = useState([]);
   const [answer, setAnswer] = useState("");
   const [answerAgent, setAnswerAgent] = useState(null);
@@ -142,6 +146,15 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
   const [macInfo, setMacInfo] = useState(null);
   const [docsAperti, setDocsAperti] = useState(false);
   const [chosenMacBot, setChosenMacBot] = useState(initialMacBot || null);
+  useEffect(() => {
+    setCapBrowser(rilevaCapacitaBrowser(window));
+    let vivo = true;
+    fetch("/api/stato-motori", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (vivo && d) setStatoMotori(d); })
+      .catch(() => {});
+    return () => { vivo = false; };
+  }, []);
   useEffect(() => {
     if (initialMacBot) { setChosen(null); setChosenMacBot(initialMacBot); }
     else if (initialAgent && initialAgent !== "operativo") { setChosenMacBot(null); setChosen(initialAgent); }
@@ -413,6 +426,9 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
       setBubbles((b) => ({ ...b, [ev.id]: `legge ${ev.nomi.map((n) => TOOL_LABEL[n] || n).join(", ")}` }));
     } else if (ev.type === "provider") {
       setProvider(ev.provider);
+    } else if (ev.type === "metriche") {
+      if (ev.provider) setProvider(ev.provider);
+      if (Number.isFinite(ev.durationMs)) setLatenzaMs(ev.durationMs);
     } else if (ev.type === "strumenti") {
       setStrumenti((t) => [...new Set([...t, ...ev.nomi])]);
       setBubbles((b) => (activeRef.current ? { ...b, [activeRef.current]: `legge ${ev.nomi.map((n) => TOOL_LABEL[n] || n).join(", ")}` } : b));
@@ -553,7 +569,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
     stopSpeaking();
     setText("");
     setBusy(true); setFailed(false);
-    setAnswer(""); setActions([]); setFeed([]); setProvider(null); setAnswerAgent(null); setLearn(null); setStrumenti([]);
+    setAnswer(""); setActions([]); setFeed([]); setProvider(null); setLatenzaMs(null); setAnswerAgent(null); setLearn(null); setStrumenti([]);
     setAgentState({}); setActiveId(null); setBubbles({}); activeRef.current = null;
     orbState("processing");
     const controller = new AbortController();
@@ -764,7 +780,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
         <span className="jm-chi">
           <span className="jm-brand">{APP.nome}</span>
           <HudOrologio />
-          <span className="jm-status" aria-live="polite"><i className="jm-dot" />{status}{provider && <em> · {PROVIDER_LABEL[provider] || provider}</em>}</span>
+          <span className="jm-status" aria-live="polite"><i className="jm-dot" />{status}{provider && <em> · {PROVIDER_LABEL[provider] || provider}{latenzaMs ? ` · ${formattaLatenza(latenzaMs)}` : ""}</em>}</span>
         </span>
         <span className="jm-attrezzi">
         {!lato && (
@@ -941,6 +957,10 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
         {showIntro && (
           <div className="jm-intro">
             <p>{macBotScelto ? `Chiedi a ${macBotScelto.nome} sul Mac (${macBotScelto.ruolo || "OpenMausBot"}): lavora gratis con Nemotron 3.` : chosen ? `Chiedi a ${AGENT_LIST.find((a) => a.id === chosen)?.nome}: ${AGENT_LIST.find((a) => a.id === chosen)?.descrizione}` : "Dimmi cosa ti serve: rispondo o preparo l'azione, e niente parte senza il tuo tocco."}</p>
+            {(() => {
+              const attivi = riepilogoCapacita({ browser: capBrowser, locale: statoMotori?.locale, macOnline: Boolean(macInfo?.online) });
+              return attivi.length > 0 ? <p style={{ fontSize: "13px", color: "var(--text-dim)", marginTop: "4px" }}>Attivi: {attivi.join(" · ")}</p> : null;
+            })()}
             <div className="jm-chips jm-solo-stretto">
               {quick.map((s) => <button key={s} type="button" onClick={() => send(s)}>{s}</button>)}
               {!chosen && !macBotScelto && <button type="button" className="jm-day" onClick={readDay}>🌅 Leggimi la giornata</button>}
