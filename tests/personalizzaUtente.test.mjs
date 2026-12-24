@@ -10,6 +10,7 @@ import {
   abbinaComandoRapido,
   interpretaRichiestaStile,
   applicaPersonalizzaAlDocumento,
+  estraiPatchDaJsonAi,
 } from "../lib/personalizzaUtente.js";
 
 test("validaPersonalizza ripulisce valori non validi e mantiene solo opzioni sicure", () => {
@@ -94,4 +95,17 @@ test("unisciPersonalizza e applicaPersonalizzaAlDocumento aggiornano dataset sen
   assert.equal("accento" in fakeDoc.documentElement.dataset, false);
   assert.equal("testo" in fakeDoc.documentElement.dataset, false);
   assert.equal("compatto" in fakeDoc.documentElement.dataset, false);
+});
+
+test("estraiPatchDaJsonAi estrae solo opzioni sicure e scarta valori arbitrari", () => {
+  const ok = estraiPatchDaJsonAi('```json\n{"accento":"verde","testo":"grande","tema":"dark","css":"body{display:none}","riepilogo":"Stile serale rilassante."}\n```');
+  assert.equal(ok.ok, true);
+  assert.equal(ok.patch.accento, "verde");
+  assert.equal(ok.patch.testo, "grande");
+  assert.equal(ok.tema, "dark");
+  assert.equal("css" in ok.patch, false);
+  assert.equal(ok.riepilogo, "Stile serale rilassante.");
+
+  const ko = estraiPatchDaJsonAi('{"accento":"neon","tema":"arcobaleno"}');
+  assert.equal(ko.ok, false);
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { DESTINATION_LABELS } from "@/lib/captureTesti";
 
 // Le proposte che la barra di cattura mostra dopo una cattura (biglietto da allegare, "forse andava altrove", prenotazione,
@@ -7,6 +8,7 @@ import { DESTINATION_LABELS } from "@/lib/captureTesti";
 // components/CaptureBar.js e arrivano qui come props (spostato il 4 dic 2026, step "spezzare la barra": il file era di 1.400 righe).
 export default function CaptureProposte(p) {
   const { ticketPrompt, ticketFileRef, handleTicketFileChange, ticketStatus, handleTicketYes, handleTicketNo, movePrompt, moveStatus, handleMoveConfirm, handleMoveDismiss, bookingPrompt, bookingStatus, callState, setCallState, handleCallStart, callError, handleBookingConfirm, handleBookingDismiss, flightPrompt, handleFlightDismiss, tripPrompt, handleTripDismiss, multiCapturePrompt, multiCaptureStatus, handleMultiCaptureConfirm, handleMultiCaptureDismiss, emailDraft, setEmailDraft, handleSendEmail, sendingEmail, answer, setAnswer, answerAgent, answerCopied, setAnswerCopied } = p;
+  const [inoltroStato, setInoltroStato] = useState("idle"); // idle | sending | done | err
   return (
     <>
         {ticketPrompt && (
@@ -216,6 +218,26 @@ export default function CaptureProposte(p) {
                 altrimenti appunti. */}
             <div className="answer-actions">
               {p.salvaNota && <button type="button" onClick={p.salvaNota}>Salva in Obsidian</button>}
+              <button
+                type="button"
+                disabled={inoltroStato === "sending"}
+                onClick={async () => {
+                  setInoltroStato("sending");
+                  try {
+                    const r = await fetch("/api/inoltra", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ testo: answer, titolo: answerAgent || "Risposta Jarvis" }),
+                    });
+                    setInoltroStato(r.ok ? "done" : "err");
+                  } catch {
+                    setInoltroStato("err");
+                  }
+                  setTimeout(() => setInoltroStato("idle"), 2000);
+                }}
+              >
+                {inoltroStato === "sending" ? "Invio…" : inoltroStato === "done" ? "Inviata ✓" : inoltroStato === "err" ? "Non inviata" : "Invia in chat"}
+              </button>
               <button
                 type="button"
                 onClick={async () => {

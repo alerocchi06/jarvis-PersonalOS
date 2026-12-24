@@ -31,7 +31,9 @@ import {
   deletePendingCapture,
   recordTelegramUpdateId,
   addShoppingListItem,
+  readNoteDi,
 } from "@/lib/store";
+import { PERSONALIZZA_NOTE_KIND, parsePersonalizzaDaNote, abbinaComandoRapido } from "@/lib/personalizzaUtente";
 import { sendEmail } from "@/lib/mailer";
 import { getTodayKey, getDateKey } from "@/lib/date";
 import { fetchT } from "@/lib/fetchTimeout";
@@ -302,6 +304,16 @@ async function handleMessage(message) {
     const body = [...byGroup].map(([g, rows]) => `${g.toUpperCase()}\n${rows.join("\n")}`).join("\n\n");
     await sendMessage(chatId, `🛒 Lista della spesa (${missing.length})\n\n${body}`.slice(0, 4000));
     return;
+  }
+
+  // Comandi rapidi personalizzati dall'utente (0 ms, zero AI) prima di catture o agenti.
+  if (!inGroup) {
+    const pz = await readNoteDi(PERSONALIZZA_NOTE_KIND).then(parsePersonalizzaDaNote).catch(() => null);
+    const rapido = abbinaComandoRapido(text, pz?.comandi);
+    if (rapido) {
+      await sendMessage(chatId, rapido.risposta.slice(0, 4000));
+      return;
+    }
   }
 
   // Una domanda ("quanto ho speso questo mese?") vuole una risposta, non

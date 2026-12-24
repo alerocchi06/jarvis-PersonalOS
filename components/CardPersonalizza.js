@@ -22,6 +22,7 @@ export default function CardPersonalizza({ setTheme }) {
   const [cfg, setCfg] = useState(PERSONALIZZA_DEFAULT);
   const [caricato, setCaricato] = useState(false);
   const [richiesta, setRichiesta] = useState("");
+  const [stilistaBusy, setStilistaBusy] = useState(false);
   const [esitoStilista, setEsitoStilista] = useState(null);
   const [personalita, setPersonalita] = useState("");
   const [fraseCmd, setFraseCmd] = useState("");
@@ -89,15 +90,40 @@ export default function CardPersonalizza({ setTheme }) {
     setErrore(null);
     setEsitoStilista(null);
     const parsed = interpretaRichiestaStile(richiesta);
-    if (!parsed.ok) {
-      setErrore(parsed.errore);
+    if (parsed.ok) {
+      if (parsed.tema && typeof setTheme === "function") setTheme(parsed.tema);
+      const ok = await salvaConfig(unisciPersonalizza(cfg, parsed.patch));
+      if (ok) {
+        setEsitoStilista(parsed.riepilogo);
+        setRichiesta("");
+      }
       return;
     }
-    if (parsed.tema && typeof setTheme === "function") setTheme(parsed.tema);
-    const ok = await salvaConfig(unisciPersonalizza(cfg, parsed.patch));
-    if (ok) {
-      setEsitoStilista(parsed.riepilogo);
+    // Richiesta libera (es. "stile rilassante per studiare la sera"): proviamo lo Stilista AI sicuro sul server.
+    setStilistaBusy(true);
+    try {
+      const r = await fetch("/api/personalizza", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ richiesta }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d?.config) {
+        setErrore(d?.error || parsed.errore);
+        return;
+      }
+      const clean = validaPersonalizza(d.config);
+      setCfg(clean);
+      setPersonalita(clean.personalita);
+      applicaPersonalizzaAlDocumento(clean);
+      try { localStorage.setItem(PERSONALIZZA_STORAGE_KEY, JSON.stringify(clean)); } catch {}
+      if (d.tema && typeof setTheme === "function") setTheme(d.tema);
+      setEsitoStilista(d.riepilogo || "Stile aggiornato.");
       setRichiesta("");
+    } catch {
+      setErrore("Nessuna connessione, riprova.");
+    } finally {
+      setStilistaBusy(false);
     }
   }
 
@@ -153,8 +179,8 @@ export default function CardPersonalizza({ setTheme }) {
               placeholder="es. colore blu e testo più grande"
               style={{ flex: "1 1 180px", minHeight: 40 }}
             />
-            <button type="submit" className="refresh-btn" style={{ minHeight: 40 }} disabled={!richiesta.trim()}>
-              Applica
+            <button type="submit" className="refresh-btn" style={{ minHeight: 40 }} disabled={stilistaBusy || !richiesta.trim()}>
+              {stilistaBusy ? "Applico…" : "Applica"}
             </button>
           </div>
         </label>
