@@ -105,7 +105,7 @@ html { background-color: var(--bg, #121211); }
 @media (max-width: 700px) {
   /* Modalità casa ingrandita: i suggerimenti sono piccoli e affiancati (restano solo i primi quattro), la giornata è il tasto grande */
   [data-look="nuovo"] .jm-chips { gap: 6px; }
-  [data-look="nuovo"] .jm-chips button { padding: 8px 12px; font-size: 13px; min-height: 36px; }
+  [data-look="nuovo"] .jm-chips button { padding: 8px 12px; font-size: 13px; min-height: 40px; }
   [data-look="nuovo"] .jm-chips button:nth-child(n+5):not(.jm-day) { display: none; }
 }
 
@@ -123,7 +123,7 @@ html { background-color: var(--bg, #121211); }
   /* tre tasti piccoli e piatti; la scheda si apre in un foglio sopra la pagina */
   .home-tasto-scheda { min-height: 44px; font-size: 14.5px; font-weight: 600; background: transparent; }
   .home-foglio { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.6); display: flex; align-items: flex-end; }
-  .home-foglio-corpo { position: relative; width: 100%; max-height: 88vh; overflow-y: auto; background: var(--bg); border-radius: 22px 22px 0 0; padding: 14px 12px calc(20px + env(safe-area-inset-bottom)); }
+  .home-foglio-corpo { position: relative; width: 100%; max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; background: var(--bg); border-radius: 22px 22px 0 0; padding: 14px 12px calc(20px + env(safe-area-inset-bottom)); }
   .home-foglio-chiudi { position: sticky; top: 0; float: right; z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-strong, var(--border)); background: var(--bg-card); color: var(--text); font-size: 16px; }
   .home-foglio-corpo .card { grid-column: auto; clear: both; }
 }
@@ -134,7 +134,7 @@ html { background-color: var(--bg, #121211); }
 .canale-cerca button { width: 42px; min-height: 42px; border-radius: 12px; border: 0; background: var(--accent); color: var(--ink, #14110d); font-size: 22px; font-weight: 700; }
 .canale-cerca button:disabled { opacity: .4; }
 .canale-parole { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.canale-parole button { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font: inherit; font-size: 13px; }
+.canale-parole button { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font: inherit; font-size: 13px; }
 .canale-et { margin: 12px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); }
 .canale-niente { font-size: 13px; }
 .canale-testo b { font-weight: 600; font-size: 13.5px; }
@@ -174,7 +174,9 @@ html { background-color: var(--bg, #121211); }
 /* Aree di tocco dei pezzi di dicembre 2026 (misurate a 390 px nell'ambiente di prova): la × delle catture pronte (22 px) più
    grande col dito. I tasti delle liste condivise sono già a 40 nella loro regola (look-task-ritocco.css, caricato dopo). */
 @media (pointer: coarse) {
-  #capture-bar .capture-chip .capture-chip-x { min-width: 32px; min-height: 32px; margin-right: -8px; }
+  #capture-bar .capture-chip .capture-chip-x { min-width: 40px; min-height: 40px; margin-right: -8px; }
+  #capture-bar .answer-actions { gap: 8px; flex-wrap: wrap; }
+  #capture-bar .answer-actions button { min-height: 40px; padding: 0 14px; font-size: 14px; }
 }
 
 /* Aree di tocco di tutta l'app (dic 2026, misurate con npm run qualita a 390 px). Due casi:
@@ -216,3 +218,40 @@ html { background-color: var(--bg, #121211); }
 
 /* "Aggiungi il patrimonio ›" in Soldi quando non c'è ancora: vale anche col mouse, quindi fuori dai blocchi solo-telefono */
 :root[data-look="nuovo"] .soldi2-aggiungi { min-height: 40px; align-self: flex-start; background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+
+/* Comodità d'uso iPhone (dic 2026):
+   - font-size >= 16px su tutti i campi di testo/select/textarea su schermo stretto: evita lo zoom forzato di Safari iOS al tocco;
+   - risposte lunghe di Jarvis scorrevoli dentro un'area comoda senza invadere tutta la schermata;
+   - overscroll contenuto nei fogli dal basso e feedback tattile istantaneo sui tasti principali;
+   - griglia ordinata 3×2 per i colori di Personalizza Jarvis su telefoni stretti. */
+@media (max-width: 900px) {
+  :root[data-look="nuovo"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  :root[data-look="nuovo"] textarea,
+  :root[data-look="nuovo"] select {
+    font-size: max(16px, 1em);
+  }
+  :root[data-look="nuovo"] #capture-bar .answer-panel {
+    max-height: 55vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  :root[data-look="nuovo"] .foglio-profilo-carta {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  :root[data-look="nuovo"] :is(.app-tabbar button, .foglio-profilo-riga, .home-tasto-scheda):active {
+    opacity: 0.72;
+  }
+}
+@media (max-width: 480px) {
+  :root[data-look="nuovo"] #card-settings-personalizza .pz-accenti {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  :root[data-look="nuovo"] #card-settings-personalizza .pz-accenti button {
+    justify-content: center;
+    padding-inline: 8px;
+  }
+}

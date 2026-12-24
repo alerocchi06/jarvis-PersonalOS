@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IconNews, IconSettings, IconEyeOff, IconTarget } from "./icons";
 import { APP } from "@/lib/app";
 
@@ -16,12 +16,41 @@ const GRUPPI = [
 ];
 
 export default function FoglioProfilo({ aperto, onClose, onChangeScreen, available, nome, iniziali, privacyOn, onTogglePrivacy, onEsci = null }) {
+  const touchStartY = useRef(null);
+  const [dragY, setDragY] = useState(0);
+
   useEffect(() => {
     if (!aperto) return undefined;
+    setDragY(0);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const esc = (e) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", esc);
+    };
   }, [aperto, onClose]);
+
+  function onTouchStart(e) {
+    if (e.currentTarget.scrollTop > 0) return;
+    touchStartY.current = e.touches?.[0]?.clientY ?? null;
+  }
+  function onTouchMove(e) {
+    if (touchStartY.current == null) return;
+    const dy = (e.touches?.[0]?.clientY ?? 0) - touchStartY.current;
+    if (dy > 0) setDragY(Math.min(dy, 220));
+  }
+  function onTouchEnd() {
+    if (touchStartY.current == null) return;
+    touchStartY.current = null;
+    if (dragY > 65) {
+      setDragY(0);
+      onClose();
+    } else {
+      setDragY(0);
+    }
+  }
 
   function vai(id) {
     onClose();
@@ -37,7 +66,14 @@ export default function FoglioProfilo({ aperto, onClose, onChangeScreen, availab
   if (!aperto) return null;
   return (
     <div className="foglio-profilo" role="dialog" aria-modal="true" aria-label="Profilo e altre sezioni" onClick={onClose}>
-      <div className="foglio-profilo-carta" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="foglio-profilo-carta"
+        onClick={(e) => e.stopPropagation()}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        style={dragY > 0 ? { transform: `translateY(${dragY}px)`, transition: "none" } : undefined}
+      >
         <button type="button" className="foglio-profilo-maniglia" onClick={onClose} aria-label="Chiudi"><span /></button>
         <div className="foglio-profilo-chi">
           <span className="foglio-profilo-avatar" aria-hidden="true">{iniziali}</span>

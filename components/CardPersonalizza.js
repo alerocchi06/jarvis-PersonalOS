@@ -189,7 +189,7 @@ export default function CardPersonalizza({ setTheme }) {
       </form>
 
       <span className="card-sub">Colore principale</span>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
+      <div className="pz-accenti" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
         {Object.values(ACCENTI).map((a) => {
           const attivo = cfg.accento === a.id;
           return (
