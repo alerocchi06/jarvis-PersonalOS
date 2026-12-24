@@ -365,10 +365,12 @@ export default function ScreenSettings({ active }) {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (Array.isArray(d)) setLinks(d); })
       .catch(() => {});
-    fetch("/api/restaurants", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (Array.isArray(d)) setRestaurants(d); })
-      .catch(() => {});
+    if (haFunzione("restoo")) {
+      fetch("/api/restaurants", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (Array.isArray(d)) setRestaurants(d); })
+        .catch(() => {});
+    }
     // Le impostazioni le cambia solo chi le sta guardando: rileggerle
     // ogni 90 secondi serviva a niente (e leggeva il profilo intero,
     // dieta compresa). Ogni dieci minuti, e comunque dopo ogni salvataggio.
@@ -645,6 +647,7 @@ export default function ScreenSettings({ active }) {
       setProfile(data.profile);
       notifyCapture();
     } catch {
+      avvisaNonSalvato("l'impostazione");
       setProfile((p) => ({ ...p, liberoAlertsEnabled: !next }));
     }
   }
@@ -705,6 +708,7 @@ export default function ScreenSettings({ active }) {
       setProfile(data.profile);
       notifyCapture();
     } catch {
+      avvisaNonSalvato("la disconnessione da Google");
     } finally {
       setGoogleBusy(false);
     }

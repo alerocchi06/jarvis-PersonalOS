@@ -7,6 +7,7 @@ import { soloOra } from "@/lib/tempo";
 import { titoloBreve } from "@/lib/titoloBreve";
 import { getPrivacyMode } from "@/lib/privacyMode";
 import { avvisaNonSalvato } from "@/lib/avviso";
+import GrafoMemoria from "./GrafoMemoria";
 
 // I pezzi "da film" della Modalità Jarvis (19 nov 2026): la sequenza d'avvio, le schede che compaiono attorno all'orb con i dati VERI
 // di ciò che Jarvis sta leggendo, l'orologio e la memoria a vista. Solo lettura dei dati dell'app: nessuna chiamata al modello.
@@ -108,12 +109,13 @@ export function HudSchede({ strumenti, chiave }) {
   return <div className="hud-schede">{gruppi.map((g, i) => <Scheda key={g} gruppo={g} indice={i} chiave={chiave} onChiudi={() => setChiuse((c) => [...c, g])} />)}</div>;
 }
 
-// ── Memoria a vista ──────────────────────────────────────────────────────────────────────────────────
-export function HudMemoria({ onChiudi }) {
+// ── Memoria a vista (Lista + Mappa a neuroni del Secondo Cervello) ──────────────────────────────────
+export function HudMemoria({ onChiudi, anteprima = [], documenti = [], onChiedi = null }) {
   const [note, setNote] = useState(undefined);
+  const [vista, setVista] = useState("neuroni"); // "neuroni" | "lista"
   useEffect(() => {
     let vivo = true;
-    fetch("/api/memoria", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => { const l = Array.isArray(d) ? d : d?.memory || d?.notes || []; if (vivo) setNote(l.filter((n) => n && typeof n.text === "string").slice(-14).reverse()); }).catch(() => vivo && setNote(null));
+    fetch("/api/memoria", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => { const l = Array.isArray(d) ? d : d?.memory || d?.notes || []; if (vivo) setNote(l.filter((n) => n && typeof n.text === "string").slice(-18).reverse()); }).catch(() => vivo && setNote(null));
     return () => { vivo = false; };
   }, []);
   async function togli(id) {
@@ -123,16 +125,43 @@ export function HudMemoria({ onChiudi }) {
     const r = await fetch(`/api/memoria/${id}`, { method: "DELETE" }).catch(() => null);
     if (!r?.ok) { setNote(prima); avvisaNonSalvato("la cancellazione del ricordo"); }
   }
+  const voci = [...anteprima, ...(note || [])];
+  const haContenuto = anteprima.length > 0 || (Array.isArray(note) && note.length > 0) || (Array.isArray(documenti) && documenti.length > 0);
   return (
     <aside className="hud-memoria" aria-label="Cosa so di te">
-      <header><b>Cosa so di te</b><button type="button" onClick={onChiudi} aria-label="Chiudi">✕</button></header>
+      <header>
+        <b>Secondo Cervello</b>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          {haContenuto && (
+            <button
+              type="button"
+              onClick={() => setVista((v) => (v === "neuroni" ? "lista" : "neuroni"))}
+              style={{ fontSize: 12, padding: "4px 9px", borderRadius: 999, border: "1px solid var(--border)", background: "var(--bg-sunken)", color: "var(--text)", cursor: "pointer" }}
+            >
+              {vista === "neuroni" ? "Lista" : "Neuroni"}
+            </button>
+          )}
+          <button type="button" onClick={onChiudi} aria-label="Chiudi">✕</button>
+        </div>
+      </header>
+      {anteprima.length > 0 && <p className="hud-nota">E Appello · → Proposta · ✓ Spostata · ! Da verificare · – Invariata. Anteprima temporanea.</p>}
       {note === undefined && <p className="hud-attesa">…</p>}
-      {note === null && <p className="hud-vuoto">Non riesco a leggere la memoria.</p>}
-      {Array.isArray(note) && !note.length && <p className="hud-vuoto">Non so ancora niente. Dimmi qualcosa da ricordare.</p>}
-      <ul>{(note || []).map((n) => (
-        <li key={n.id}><span>{n.text.replace(/\s+/g, " ").slice(0, 160)}</span>{n.source === "memoria" && <button type="button" onClick={() => togli(n.id)} aria-label="Dimentica questa nota">✕</button>}</li>
-      ))}</ul>
-      <p className="hud-nota">Le note che dici di ricordare. Tocca ✕ per farmele dimenticare.</p>
+      {note === null && !documenti.length && <p className="hud-vuoto">Non riesco a leggere la memoria.</p>}
+      {Array.isArray(note) && !haContenuto && <p className="hud-vuoto">Non so ancora niente. Dimmi qualcosa da ricordare.</p>}
+      {haContenuto && vista === "neuroni" && (
+        <GrafoMemoria
+          note={voci}
+          documenti={documenti}
+          onChiedi={onChiedi}
+          onElimina={togli}
+        />
+      )}
+      {haContenuto && vista === "lista" && (
+        <ul>{voci.map((n) => (
+          <li key={n.id}><span>{n.text.replace(/\s+/g, " ").slice(0, 160)}</span>{n.source === "memoria" && <button type="button" onClick={() => togli(n.id)} aria-label="Dimentica questa nota">✕</button>}</li>
+        ))}</ul>
+      )}
+      <p className="hud-nota">Ricordi e documenti del Secondo Cervello. Tocca un neurone per aprirlo o chiedere a Jarvis.</p>
     </aside>
   );
 }

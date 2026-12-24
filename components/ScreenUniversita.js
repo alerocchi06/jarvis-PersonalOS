@@ -16,6 +16,8 @@ import PianoStudioCard from "./PianoStudioCard";
 import InterrogazioneCard from "./InterrogazioneCard";
 import RipassoCard from "./RipassoCard";
 import AppuntiCard from "./AppuntiCard";
+import CardLezioneAudio from "./CardLezioneAudio";
+import CardLaboratorioFisica from "./CardLaboratorioFisica";
 import ImportaPiano from "./ImportaPiano";
 import { suCopiaFresca } from "@/lib/universitaSalva";
 import TitoloGrande from "./TitoloGrande";
@@ -679,8 +681,10 @@ export default function ScreenUniversita({ active }) {
         <div className="uni-parte" hidden={nasc("piano")}><PianoStudioCard university={university} persist={persist} subjects={subjects} colorOf={(subject) => subjectColorVar(subject, subjects, university.subjectColors)} /></div>
         <div className="uni-parte" hidden={nasc("studio")}>
           <InterrogazioneCard university={university} persist={persist} subjects={subjects} />
+          <CardLezioneAudio university={university} persist={persist} subjects={subjects} />
           <AppuntiCard university={university} persist={persist} subjects={subjects} />
           <RipassoCard university={university} persist={persist} subjects={subjects} />
+          <CardLaboratorioFisica />
         </div>
       </div>
       </Pc3>

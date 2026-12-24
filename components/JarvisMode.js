@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { sceltaStudio, materiaStudio, richiestaAnticipo, riepilogoAnticipo, nodiAppello } from "@/lib/dialogoStudio";
+import { passoAvanzamentoStudio } from "@/lib/validaDataOra";
 import dynamic from "next/dynamic";
 import { AGENT_LIST as TUTTI_AGENTI } from "@/lib/agents";
 import { APP, haFunzione } from "@/lib/app";
+import { cachedFetch } from "@/lib/fetchCache";
 import { notifyCapture } from "@/lib/useAutoRefresh";
 import { fileToCompressedImage } from "@/lib/clientImage";
 import { provaVoce, speakSmart, stopSpeaking, unlockAudioPlayback, createSpeechStream, VOCI_ITALIANE, getVoceScelta, setVoceScelta } from "@/lib/speech";
@@ -20,6 +23,7 @@ import { suggestionsFor, suggerimentiPerOra } from "@/lib/suggerimenti";
 import { faseDelGiorno } from "@/lib/homeFase";
 import { getCurrentHour } from "@/lib/date";
 import { HudAvvio, HudOrologio, HudSchede, HudMemoria } from "./JarvisHud";
+import TastoArancione from "./TastoArancione";
 import { avvisaNonSalvato } from "@/lib/avviso";
 import { BOT_MAC_PREDEFINITI, eDatoPrivatoPerBotMac, estraiRichiestaBot, stanzaPerBot } from "@/lib/mausbotPonte";
 import { suggerisciPromptDocumento } from "@/lib/macDocsSicuri";
@@ -85,6 +89,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
   const [avvio, setAvvio] = useState(!lato);              // la sequenza d'avvio all'apertura
   const [strumenti, setStrumenti] = useState([]);      // gli strumenti letti per la risposta in corso: decidono le schede intorno all'orb
   const [memoriaAperta, setMemoriaAperta] = useState(false);
+  const [arancioneAperto, setArancioneAperto] = useState(false);
   const [busy, setBusy] = useState(false);
   const confirmingRef = useRef(new Set());
   const [listening, setListening] = useState(false);
@@ -97,9 +102,9 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
   useEffect(() => {
     if (!arreda) return;
     Promise.all([
-      fetch("/api/streak", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      fetch("/api/tasks", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      fetch("/api/profile", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      cachedFetch("/api/streak", { ttlMs: 60_000 }).catch(() => null),
+      cachedFetch("/api/tasks", { ttlMs: 30_000 }).catch(() => null),
+      cachedFetch("/api/profile", { ttlMs: 60_000 }).catch(() => null),
     ]).then(([str, tasks, prof]) => {
       const oggi = getTodayKey();
       setGuadagnati(sbloccati({
@@ -130,6 +135,10 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
   const answerAgentRef = useRef(null);
   const panelRef = useRef(null);
   const [actions, setActions] = useState([]);
+  const [dateStudio, setDateStudio] = useState(null);
+  const [appello, setAppello] = useState(null);
+  const invioAttuale = useRef(null);
+  invioAttuale.current = send;
   const [failed, setFailed] = useState(false);
   const [speakAll, setSpeakAll] = useState(false);
   const [voceId, setVoceId] = useState(VOCI_ITALIANE[0].id);
@@ -187,6 +196,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
   }, []);
 
   useEffect(() => {
+    closedRef.current = false;
     try { setSpeakAll(localStorage.getItem("jarvis:hud-voice") === "1"); } catch {}
     setVoceId(getVoceScelta());
     const onSpeak = (e) => setParlando(Boolean(e?.detail));
@@ -442,6 +452,48 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
     }
   }, []);
 
+  async function proponiStudio(materia, signal, voce = false, dateExcel = [], dataScelta, origine = "") {
+    setAnswer(passoAvanzamentoStudio("calendario"));
+    const res = await fetch("/api/jarvis/studio", {
+      method: "POST", headers: { "Content-Type": "application/json" }, signal,
+      body: JSON.stringify({ operazione: "anteprima", materia, dateExcel, dataScelta }),
+    });
+    const data = await res.json();
+    if (!res.ok) return data.error || "Calendario non disponibile.";
+    if (data.opzioni) {
+      setDateStudio({ materia, dateExcel, opzioni: data.opzioni, origine });
+      return data.opzioni.every(o => o.passata)
+        ? "Nessuna data futura. Aggiorna l’appello prima di pianificare."
+        : "Ho trovato più date per " + materia + ". Quale uso per pianificare? La scelta vale solo per questa proposta.";
+    }
+    const limite = data.limite ? "Appello del " + data.limite.split("-").reverse().join("/") + ". " : "";
+    if (!data.azioni.length) return limite + (data.limite
+      ? "Non trovo un’ora libera questa settimana prima dell’appello tra le 9 e le 19."
+      : "Non trovo un’ora libera entro domenica tra le 9 e le 19.");
+    setActions(data.azioni.map(a => ({ ...a, state: "pending" })));
+    const fasce = voce ? data.azioni.map(a => a.testo).join(". ") + ". " : "";
+    return limite + fasce + "Nessuna sessione salvata. Puoi confermare una fascia o dire «solo la prima».";
+
+  }
+
+  async function scegliDataStudio(data) {
+    if (!dateStudio || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setDateStudio(null);
+    try {
+      const risultato = await proponiStudio(dateStudio.materia, controller.signal, false, dateStudio.dateExcel, data, dateStudio.origine);
+      setAnswer(dateStudio.origine + risultato);
+    } catch (e) {
+      if (e.name !== "AbortError") setAnswer("Calendario non disponibile. Riprova tra poco.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
   async function sendToMacBot({ bot, testo, domandaOriginale, viaVoice }) {
     busyRef.current = true;
     if (answerRef.current && lastQuestionRef.current) setStoria((s) => [...s, { q: lastQuestionRef.current, a: answerRef.current, agente: answerAgentRef.current }].slice(-4));
@@ -453,7 +505,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
     stopSpeaking();
     setText("");
     setBusy(true); setFailed(false);
-    setAnswer(""); setActions([]); setFeed([]); setProvider("nemotron"); setLearn(null); setStrumenti([]);
+    setAnswer(""); setActions([]); setAppello(null); setDateStudio(null); setFeed([]); setProvider("nemotron"); setLearn(null); setStrumenti([]);
     setAgentState({}); setActiveId(null); setBubbles({}); activeRef.current = null;
     const vuoleVoce = !window.jarvisVoceInPausa && Boolean(viaVoice || speakAll || convoRef.current);
 
@@ -514,6 +566,12 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
           if (!job) continue;
           if (job.stato === "fatto") {
             rispostaFinale = job.esito || "Fatto.";
+            const materia = rispostaFinale.match(/^Sessioni di studio per: ([^\r\n]{1,90})$/mi)?.[1];
+            if (materia && /\bsession[ie]\b/i.test(testo)) {
+              const date = rispostaFinale.match(/^Appelli Excel: ([0-9, -]+)$/m)?.[1]?.split(", ") || [];
+              const origine = rispostaFinale + "\n\n";
+              rispostaFinale = origine + await proponiStudio(materia, controller.signal, vuoleVoce, date, undefined, origine);
+            }
             void ricordaDialogo(testo,getPrivacyMode());
             setAnswer(rispostaFinale);
             trovato = true;
@@ -544,14 +602,29 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
       setBubbles({});
       setAgentState((s) => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v === "work" ? "done" : v])));
       orbState("done");
-      if (vuoleVoce && rispostaFinale) speakSmart(rispostaFinale);
+      if (vuoleVoce && rispostaFinale) speakSmart(rispostaFinale, {
+        onEnd: () => { if (convoRef.current && !closedRef.current && !busyRef.current) startMic(); },
+      });
     }
   }
 
-  async function send(raw, viaVoice = false) {
+  async function send(raw, viaVoice = false, dataOriginale) {
     const q = (raw ?? text).trim();
     if (!q || busyRef.current) return;
-    if (haBotMac) {
+    if (actions.some(a => a.giornoStudio && a.state === "run")) return;
+    const anticipo = haBotMac ? richiestaAnticipo(q) : null;
+    const salvate = anticipo && dataOriginale ? actions.filter(a => a.spostamento && a.undo) : [];
+    const materia = haBotMac ? materiaStudio(q) : null;
+    const scelta = sceltaStudio(q, actions);
+    if (scelta) {
+      setText("");
+      stopSpeaking();
+      if (scelta.avviso) return setAnswer(scelta.avviso);
+      if (scelta.annulla != null) return undo(scelta.annulla);
+      actions.forEach((a, i) => { if (a.giornoStudio && i !== scelta.conferma) dismiss(i); });
+      return confirm(scelta.conferma);
+    }
+    if (haBotMac && !materia && !anticipo) {
       const matchBot = estraiRichiestaBot(q, macBots.map((b) => b.nome));
       const targetBot = matchBot?.bot || chosenMacBot || null;
       if (targetBot) {
@@ -569,7 +642,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
     stopSpeaking();
     setText("");
     setBusy(true); setFailed(false);
-    setAnswer(""); setActions([]); setFeed([]); setProvider(null); setLatenzaMs(null); setAnswerAgent(null); setLearn(null); setStrumenti([]);
+    setAnswer(""); setActions(salvate); setAppello(null); setDateStudio(null); setFeed([]); setProvider(null); setLatenzaMs(null); setAnswerAgent(null); setLearn(null); setStrumenti([]);
     setAgentState({}); setActiveId(null); setBubbles({}); activeRef.current = null;
     orbState("processing");
     const controller = new AbortController();
@@ -583,6 +656,29 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
       : null;
     let finalText = "";
     try {
+      if (anticipo) {
+        setAnswer(passoAvanzamentoStudio("anticipo"));
+        const res = await fetch("/api/jarvis/studio", {
+          method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
+          body: JSON.stringify({ operazione: "anticipo", ...anticipo, dataOriginale }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          setAppello(data.quadro);
+          setActions([...data.azioni.map(a => ({ ...a, state: "pending" })), ...salvate]);
+          finalText = riepilogoAnticipo(data.quadro);
+        } else finalText = data.error || "Non riesco a verificare il calendario.";
+        setAnswer(finalText);
+        speaker?.push(finalText + (data.azioni || []).map(a => " " + a.testo).join(". "));
+        return;
+      }
+      if (materia) {
+        const messaggio = await proponiStudio(materia, controller.signal, vuoleVoce);
+        setAnswer(messaggio);
+        finalText = messaggio;
+        speaker?.push(messaggio);
+        return;
+      }
       const res = await fetch("/api/jarvis", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: q, history: historyRef.current, agente: chosen, voce: vuoleVoce }), signal: controller.signal });
       if (!res.ok || !res.body) throw new Error("richiesta fallita");
       const reader = res.body.getReader();
@@ -627,11 +723,11 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
       }
       setBusy(false);
       // "cosa so di te": una proposta di cosa ricordare, solo dopo una domanda vera (una chiamata gratuita, mai al caricamento)
-      if (window.jarvisRicordiDialogo) {
+      if (!anticipo && !materia && window.jarvisRicordiDialogo) {
         if (finalText.trim()) ricordaDialogo(q,getPrivacyMode()).then(n => {
           if (n && !closedRef.current && !getPrivacyMode() && lastQuestionRef.current === q) setLearn({stato:"locale", n});
         });
-      } else if (!getPrivacyMode() && finalText.trim().length > 20 && q.length >= 20) {
+      } else if (!anticipo && !materia && !getPrivacyMode() && finalText.trim().length > 20 && q.length >= 20) {
         fetch("/api/impara", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q, a: cleanText(finalText).slice(0, 500) }) })
           .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.fatto && !closedRef.current) setLearn({ fatto: d.fatto, stato: "chiedo" }); }).catch(() => {});
       }
@@ -650,27 +746,31 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
     const act = actions[i];
     if (!act || act.state !== "pending" || confirmingRef.current.has(act.token)) return;
     confirmingRef.current.add(act.token);
-    setActions((a) => a.map((x, j) => (j === i ? { ...x, state: "run" } : x)));
+    setActions((a) => a.map((x) => (x.token === act.token ? { ...x, state: "run" } : x)));
     try {
-      const res = await fetch("/api/jarvis/azione", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: act.token }) });
+      const res = await fetch(act.giornoStudio ? "/api/jarvis/studio" : "/api/jarvis/azione", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: act.token, operazione: act.giornoStudio ? "conferma" : undefined }) });
       const data = await res.json().catch(() => ({}));
-      setActions((a) => a.map((x, j) => (j === i ? { ...x, state: res.ok ? "ok" : "err", esito: data.esito || data.error, undo: data.undo || null } : x)));
-      if (res.ok && data.undo) setTimeout(() => setActions((a) => a.map((x) => (x.token === act.token && x.state === "ok" ? { ...x, undo: null } : x))), 20000);
+      setActions((a) => a.map((x) => (x.token === act.token ? { ...x, state: res.ok ? "ok" : "err", esito: data.esito || data.error, undo: data.undo || null } : x)));
+      if (res.ok && data.undo && !act.giornoStudio) setTimeout(() => setActions((a) => a.map((x) => (x.token === act.token && x.state === "ok" ? { ...x, undo: null } : x))), 20000);
+      if (act.giornoStudio && !act.spostamento) setAnswer(data.esito || data.error || "Controlla il calendario.");
       if (res.ok) { notifyCapture(); orbState("done"); }
     } catch {
-      setActions((a) => a.map((x, j) => (j === i ? { ...x, state: "err", esito: "Errore di rete." } : x)));
+      setActions((a) => a.map((x) => (x.token === act.token ? { ...x, state: "err", esito: "Errore di rete." } : x)));
     }
   }
   async function undo(i) {
     const act = actions[i];
-    if (!act?.undo) return;
-    setActions((a) => a.map((x, j) => (j === i ? { ...x, undo: null, state: "run", esito: null } : x)));
+    if (!act?.undo || confirmingRef.current.has(act.undo.token)) return;
+    if (act.giornoStudio) confirmingRef.current.add(act.undo.token);
+    setActions((a) => a.map((x) => (x.token === act.token ? { ...x, undo: null, state: "run", esito: null } : x)));
     try {
-      const res = await fetch("/api/capture/undo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(act.undo) });
-      setActions((a) => a.map((x, j) => (j === i ? { ...x, state: res.ok ? "no" : "err", esito: res.ok ? null : "Non sono riuscito ad annullare — controlla dalla scheda." } : x)));
+      const res = await fetch(act.giornoStudio ? "/api/jarvis/studio" : "/api/capture/undo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(act.undo) });
+      const esito = act.spostamento ? await res.json().catch(() => ({})) : {};
+      setActions((a) => a.map((x) => (x.token === act.token ? { ...x, state: res.ok ? "no" : "err", esito: res.ok ? esito.esito : esito.error || "Non sono riuscito ad annullare — controlla dalla scheda." } : x)));
+      if (act.giornoStudio && !act.spostamento) setAnswer(res.ok ? "Sessione rimossa dal Calendario Jarvis." : "Controlla il calendario, la sessione potrebbe essere cambiata.");
       if (res.ok) notifyCapture();
     } catch {
-      setActions((a) => a.map((x, j) => (j === i ? { ...x, state: "err", esito: "Errore di rete." } : x)));
+      setActions((a) => a.map((x) => (x.token === act.token ? { ...x, state: "err", esito: "Errore di rete." } : x)));
     }
   }
   function dismiss(i) { setActions((a) => a.map((x, j) => (j === i && x.state === "pending" ? { ...x, state: "no" } : x))); }
@@ -700,7 +800,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
     rec.onerror = () => { setListening(false); orbState("idle"); };
     rec.onend = () => {
       setListening(false);
-      if (heard.trim()) { emptyRef.current = 0; send(heard, true); return; }
+      if (heard.trim()) { emptyRef.current = 0; invioAttuale.current(heard, true); return; }
       orbState("idle");
       // ascolto a vuoto: in conversazione continua si riprova una volta, poi basta (niente microfono acceso all'infinito)
       emptyRef.current += 1;
@@ -726,13 +826,13 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
     if (busyRef.current) return;
     unlockAudioPlayback();
     stopSpeaking();
-    const get = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const get = (u) => cachedFetch(u, { ttlMs: 30_000 }).catch(() => null);
     const [cal, tasks, sum, prof] = await Promise.all([get("/api/calendar"), get("/api/tasks"), get("/api/today-summary"), get("/api/profile")]);
     const text = buildPodcastBriefing({ name: prof?.profile?.name || prof?.name || "", events: (cal && cal.events) || [], tasks: Array.isArray(tasks) ? tasks : (tasks && tasks.tasks) || [], exams: prof?.profile?.university?.exams || [], summary: sum, weather: (() => { try { return JSON.parse(localStorage.getItem("jarvis:weather"))?.data || null; } catch { return null; } })(), hidePrivate: getPrivacyMode() });
     if (answerRef.current && lastQuestionRef.current) setStoria((s) => [...s, { q: lastQuestionRef.current, a: answerRef.current, agente: answerAgentRef.current }].slice(-4));
     lastQuestionRef.current = "Leggimi la giornata";
     setDomanda("Leggimi la giornata");
-    setFailed(false); setActions([]); setFeed([]); setProvider(null);
+    setFailed(false); setActions([]); setAppello(null); setDateStudio(null); setFeed([]); setProvider(null);
     setAnswerAgent({ icona: "🌅", nome: "Giornata" });
     setAnswer(text);
     orbState("done");
@@ -773,7 +873,20 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
       <div className="jm-bg" aria-hidden="true" />
       <div className="hud-griglia" aria-hidden="true" />
       {avvio && <HudAvvio nome={APP.nome} onFine={() => setAvvio(false)} />}
-      {memoriaAperta && <HudMemoria onChiudi={() => setMemoriaAperta(false)} />}
+      {memoriaAperta && (
+        <HudMemoria
+          anteprima={nodiAppello(appello, actions)}
+          onChiudi={() => setMemoriaAperta(false)}
+          documenti={macInfo?.documenti || []}
+          onChiedi={(q) => { setMemoriaAperta(false); send(q); }}
+        />
+      )}
+      {haBotMac && arancioneAperto && (
+        <TastoArancione
+          onChiudi={() => setArancioneAperto(false)}
+          macAcceso={Boolean(macInfo?.macAcceso)}
+        />
+      )}
       <header className="jm-top">
         {/* (6 dic 2026, foto 4 dell'utente) nome e stato insieme, gli strumenti raccolti, la X da sola: sul telefono in fila non ci stavano.
             I due contenitori sono "display: contents" fuori dalla nuova struttura, quindi lì non cambia niente. */}
@@ -801,7 +914,20 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
         <button type="button" className={`jm-icon${speakAll ? " on" : ""}`} onClick={toggleSpeakAll} aria-label={speakAll ? "Spegni la voce" : "Fammi rispondere a voce"} title={speakAll ? "Voce accesa" : "Voce spenta"}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" />{speakAll ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 5 6m0-6-5 6" />}</svg>
         </button>
-        <button type="button" className={`jm-icon${memoriaAperta ? " on" : ""}`} onClick={() => setMemoriaAperta((v) => !v)} aria-pressed={memoriaAperta} aria-label="Cosa so di te" title="Cosa so di te (la memoria)">🧠</button>
+        {haBotMac && (
+          <button
+            type="button"
+            className={`jm-icon${arancioneAperto ? " on" : ""}`}
+            onClick={() => { setMemoriaAperta(false); setArancioneAperto((v) => !v); }}
+            aria-pressed={arancioneAperto}
+            aria-label="Tasto Arancione · Lancia bot sul Mac"
+            title="Tasto Arancione · Manda un'idea o analisi al Mac"
+            style={{ borderColor: "rgba(249, 115, 22, 0.7)", color: "#fb923c" }}
+          >
+            ⚡
+          </button>
+        )}
+        <button type="button" className={`jm-icon${memoriaAperta ? " on" : ""}`} onClick={() => { setArancioneAperto(false); setMemoriaAperta((v) => !v); }} aria-pressed={memoriaAperta} aria-label="Cosa so di te" title="Cosa so di te (la memoria)">🧠</button>
         </span>
         <button type="button" className="jm-icon jm-chiudi" onClick={onClose} aria-label="Chiudi la Modalità Jarvis" title="Chiudi (Esc)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -1007,12 +1133,32 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
           </div>
         )}
 
+        {dateStudio && (
+          <div className="jm-action-btns" style={{ flexWrap: "wrap" }}>
+            {dateStudio.opzioni.map(o => (
+              <button key={o.data} type="button" disabled={busy || o.passata} onClick={() => scegliDataStudio(o.data)}>
+                {o.data.split("-").reverse().join("/")} · {o.fonte}{o.passata ? " · non futura" : ""}
+              </button>
+            ))}
+          </div>
+        )}
+        {appello?.date?.length > 1 && (
+          <div className="jm-action-btns" style={{ flexWrap: "wrap" }}>
+            {appello.date.map(d => <button key={d} type="button" onClick={() => send(domanda, false, d)}>{d.split("-").reverse().join("/")}</button>)}
+          </div>
+        )}
+        {appello?.nuova && (
+          <div className="jm-action-btns">
+            <button type="button" onClick={() => setMemoriaAperta(true)}>Vedi nella mappa</button>
+            <button type="button" disabled={actions.some(a => a.state === "run")} onClick={() => send(domanda, false, appello.originale)}>Ricalcola</button>
+          </div>
+        )}
         {actions.map((a, i) => (
           <div key={a.token.slice(-12)} className={`jm-action ${a.state}`}>
             <div className="jm-action-text"><span aria-hidden="true">⚡</span> {a.testo}</div>
             {a.state === "pending" && (
               <div className="jm-action-btns">
-                <button type="button" className="go" onClick={() => confirm(i)}>Conferma</button>
+                <button type="button" className="go" onClick={() => confirm(i)}>{a.spostamento ? "Sposta" : "Conferma"}</button>
                 <button type="button" onClick={() => dismiss(i)}>No</button>
               </div>
             )}
@@ -1024,7 +1170,7 @@ export default function JarvisMode({ onClose, initialAgent = null, initialMacBot
               </div>
             )}
             {a.state === "err" && <div className="jm-action-res err">{a.esito || "Non riuscito."}</div>}
-            {a.state === "no" && <div className="jm-action-res">Annullata.</div>}
+            {a.state === "no" && <div className="jm-action-res">{a.esito || (a.spostamento ? "Orario invariato." : "Annullata.")}</div>}
           </div>
         ))}
       </div>

@@ -31,7 +31,7 @@ export async function POST(request) {
   const myIncomingSecret = crypto.randomUUID();
   // L'indirizzo configurato, non l'header Host: quello lo sceglie chi chiama.
   const myUrl = process.env.NEXT_PUBLIC_APP_URL || `https://${request.headers.get("host")}`;
-  const profile = await readProfile();
+  const profile = await readProfile({ light: true });
 
   let pingRes;
   try {

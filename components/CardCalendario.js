@@ -2,6 +2,7 @@
 
 import { oreImpegnate } from "@/lib/oreImpegnate";
 import { titoloBreve } from "@/lib/titoloBreve";
+import { eEventoPrioritarioJarvis, pulisciTitoloPrioritario } from "@/lib/calendarioPriorita";
 import { useEffect, useRef, useState } from "react";
 import { useAutoRefresh, notifyCapture } from "@/lib/useAutoRefresh";
 import { cachedFetch } from "@/lib/fetchCache";
@@ -715,7 +716,16 @@ export default function CardCalendario({ active }) {
                 {hasConflict(item, dayEvents) && (
                   <span className="econflict" title="Si sovrappone a un altro impegno">⚠</span>
                 )}
-                {titoloBreve(item.title)}
+                {eEventoPrioritarioJarvis(item) && (
+                  <span
+                    className="ecal-source"
+                    style={{ marginRight: 6, color: "var(--accent)", fontWeight: 600 }}
+                    title="Evento prioritario marcato Jarvis"
+                  >
+                    ★ Jarvis
+                  </span>
+                )}
+                {titoloBreve(eEventoPrioritarioJarvis(item) ? pulisciTitoloPrioritario(item.title) : item.title)}
                 {item.outdoor && rainForecast?.[localDateKey(item.start)] >= 50 && (
                   <span className="eumbrella" title={`Pioggia prevista (${rainForecast[localDateKey(item.start)]}%) — porta l'ombrello`}><Ico name="umbrella" emoji="☔" /></span>
                 )}

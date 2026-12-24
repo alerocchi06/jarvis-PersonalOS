@@ -4,9 +4,10 @@ import { usePosizioneMeteo, impostaPosizione } from "@/lib/posizioneMeteo";
 import InfoButton from "./InfoButton";
 import EsciOvunque from "./EsciOvunque";
 import CardDizionario from "./CardDizionario";
+import CardPersonalizza from "./CardPersonalizza";
 import { IconEye, IconPalette, IconSettings, IconUser } from "./icons";
-import { APP } from "@/lib/app";
-import { clearPersisted } from "@/lib/fetchCache";
+import { APP, haFunzione } from "@/lib/app";
+import { clearLogoutCache } from "@/lib/fetchCache";
 
 // La sezione «Profilo e aspetto» delle Impostazioni. Solo la parte che si vede: stato e azioni restano in components/ScreenSettings.js
 // e arrivano qui come props (spostata il 4 dic 2026, step "spezzare le Impostazioni": il file era di 1.530 righe).
@@ -121,7 +122,8 @@ export default function SettingsProfilo({ cat, chooseOrbMode, form, handleSubmit
               <p>Sul sito di’ «Jarvis». Sul Mac usa il nome scelto durante l’installazione. Con il microfono autorizzato, il richiamo è automatico. Puoi dire «Jarvis, smetti di ascoltare» e toccare il microfono per riprendere.</p>
               <p className="dim">Sul sito funziona in primo piano e il browser può elaborare la voce sui suoi server. Su Mac il richiamo è locale e resta attivo nelle altre finestre. I comandi passano a Jarvis online. Chiunque nelle vicinanze può chiamarlo.</p>
               <details>
-                <summary style={{cursor:"pointer"}}>Jarvis · Mark IX · Mac v1.7.3 — Storia</summary>
+                <summary style={{cursor:"pointer"}}>Jarvis · Mark X · Mac v1.8.9 — Storia</summary>
+                <p><b>Mark X</b> · Iniziativa discreta in Home (Spunti), motore AI locale di casa e nuovo motore vocale Mac v2 con cancellazione eco hardware Apple e interruzione immediata.</p>
                 <p><b>Mark IX</b> · La memoria automatica cerca fatti duraturi mentre scrivi in Home e nella chat. Per salvare una nota esplicita scrivi «Ricordati che…» o «Cosa ricordi di…». Premi Memoria per sfogliare le note.</p>
                 <p><b>Mark VIII</b> · Freefall. Leggi una finestra e conferma ogni azione sul Mac.</p>
                 <p><b>Mark VII</b> · Conversazione sul Mac. Dopo il primo richiamo puoi interrompere la risposta e continuare per 20 secondi dopo ogni turno. Le frasi riconosciute in questa finestra vengono inviate a Jarvis. Di’ «stop» per chiudere o «smetti di ascoltare» per sospendere il microfono.</p>
@@ -163,7 +165,7 @@ export default function SettingsProfilo({ cat, chooseOrbMode, form, handleSubmit
               type="button"
               className="refresh-btn settings-logout-btn"
               onClick={async () => {
-                clearPersisted();
+                clearLogoutCache();
         await fetch("/api/auth/logout", { method: "POST" });
         try { navigator.serviceWorker?.controller?.postMessage({ tipo: "pulisci" }); } catch {}
                 window.location.href = "/login";
@@ -198,6 +200,8 @@ export default function SettingsProfilo({ cat, chooseOrbMode, form, handleSubmit
           </div>
         </div>
 
+        <CardPersonalizza setTheme={setTheme} />
+
         <CardDizionario />
 
         <div className="card c6" id="card-settings-home-cards">
@@ -215,12 +219,14 @@ export default function SettingsProfilo({ cat, chooseOrbMode, form, handleSubmit
               </div>
               <input type="checkbox" checked={!hiddenCards.includes("sport")} onChange={() => toggleCardHidden("sport")} />
             </label>
-            <label className="settings-toggle">
-              <div>
-                <span className="settings-toggle-label">F1</span>
-              </div>
-              <input type="checkbox" checked={!hiddenCards.includes("f1")} onChange={() => toggleCardHidden("f1")} />
-            </label>
+            {haFunzione("f1") && (
+              <label className="settings-toggle">
+                <div>
+                  <span className="settings-toggle-label">F1</span>
+                </div>
+                <input type="checkbox" checked={!hiddenCards.includes("f1")} onChange={() => toggleCardHidden("f1")} />
+              </label>
+            )}
           </div>
         </div>
       </div>

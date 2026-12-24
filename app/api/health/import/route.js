@@ -154,24 +154,23 @@ export async function POST(request) {
   }
 
   let prima = {};
-  let updated = null;
-  if (Object.keys(patch).length > 0 || palestra) {
-    updated = await updateDailyLog(date, (log) => {
+  let ciboInfo = null;
+  const haSalute = Object.keys(patch).length > 0 || Boolean(palestra);
+  const nowIso = new Date().toISOString();
+  const updated = await updateDailyLog(date, (log) => {
+    let next = log;
+    if (haSalute) {
       prima = log.health || {};
       const voci = palestra && unisciPalestra(prima.workouts, palestra);
-      return { ...log, health: { ...log.health, ...patch, ...(voci ? { workouts: voci } : {}), updatedAt: new Date().toISOString() } };
-    });
-  }
-  let ciboInfo = null;
-  if (totaliCibo) {
-    let cambiato = false;
-    updated = await updateDailyLog(date, (log) => {
-      const r = unisciTotaleYazio(log.meals, totaliCibo, new Date().toISOString());
-      cambiato = r.cambiato;
-      return r.cambiato ? { ...log, meals: r.meals } : log;
-    });
-    ciboInfo = { calorie: totaliCibo.calories, proteine: totaliCibo.protein, carboidrati: totaliCibo.carbs, grassi: totaliCibo.fat, aggiornato: cambiato };
-  }
+      next = { ...next, health: { ...log.health, ...patch, ...(voci ? { workouts: voci } : {}), updatedAt: nowIso } };
+    }
+    if (totaliCibo) {
+      const r = unisciTotaleYazio(next.meals, totaliCibo, nowIso);
+      ciboInfo = { calorie: totaliCibo.calories, proteine: totaliCibo.protein, carboidrati: totaliCibo.carbs, grassi: totaliCibo.fat, aggiornato: r.cambiato };
+      if (r.cambiato) next = { ...next, meals: r.meals };
+    }
+    return next;
+  });
 
   // Le regole "se… allora…" dell'utente (lib/automazioni.js): peso e sonno, solo se il valore è cambiato (la Scorciatoia
   // rimanda gli stessi numeri più volte al giorno: una regola non deve scattare ogni volta).

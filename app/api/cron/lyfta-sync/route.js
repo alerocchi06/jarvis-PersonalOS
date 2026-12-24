@@ -10,6 +10,9 @@ export async function GET(request) {
     return NextResponse.json({ error: "non autorizzato" }, { status: 401 });
   }
   if (!lyftaConfigurata()) return NextResponse.json({ ok: true, skipped: "Lyfta non collegata" });
+  if (request.nextUrl?.searchParams?.get("prova") === "1") {
+    return NextResponse.json({ ok: true, prova: true, configurata: true, scritto: false });
+  }
   try {
     return NextResponse.json(await sincronizzaOra(14));
   } catch (error) {

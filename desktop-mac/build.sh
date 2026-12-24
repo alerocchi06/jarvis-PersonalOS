@@ -3,7 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p build/cache
 cp Jarvis.swift build/main.swift
-swiftc -swift-version 5 -target arm64-apple-macos14.0 -module-cache-path "$PWD/build/cache" -O build/main.swift FreefallCore.swift Schermo.swift Controlli.swift Memoria.swift RicordiDialogo.swift Permessi.swift -o build/Assistente
+clang -target arm64-apple-macos14.0 -fobjc-arc -O2 -c AudioSicuro.m -o build/AudioSicuro.o
+swiftc -swift-version 5 -target arm64-apple-macos14.0 -module-cache-path "$PWD/build/cache" -import-objc-header AudioSicuro.h -O build/main.swift VoceMotore.swift FreefallCore.swift Schermo.swift Controlli.swift Memoria.swift RicordiDialogo.swift Permessi.swift build/AudioSicuro.o -o build/Assistente
 stage=$(mktemp -d)
 kit="$stage/Installa assistente"
 mkdir "$kit"

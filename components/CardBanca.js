@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { notifyCapture } from "@/lib/useAutoRefresh";
 import { useDueTocchi } from "@/lib/dueTocchi";
+import { avvisaNonSalvato } from "@/lib/avviso";
 
 function fmt(n, currency = "EUR") {
   return new Intl.NumberFormat("it-IT", { style: "currency", currency, maximumFractionDigits: 2 }).format(n);
@@ -86,8 +87,11 @@ export default function CardBanca({ active }) {
     if (!dueTocchi.chiedi("banca")) return;
     setBusy("disconnect");
     try {
-      await fetch("/api/bank/status", { method: "DELETE" });
+      const res = await fetch("/api/bank/status", { method: "DELETE" });
+      if (!res.ok) throw new Error("disconnessione fallita");
       await load();
+    } catch {
+      avvisaNonSalvato("la disconnessione della banca");
     } finally {
       setBusy(null);
     }

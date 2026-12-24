@@ -72,9 +72,11 @@ export async function POST(request) {
 }
 
 export async function DELETE() {
-  const updated = await updateState((state) => ({
-    ...state,
-    profile: { ...state.profile, dietPlan: null },
-  }));
-  return NextResponse.json({ dietPlan: updated.profile.dietPlan });
+  try {
+    await salvaDietaSpesa({ dietPlan: null });
+    return NextResponse.json({ dietPlan: null });
+  } catch (error) {
+    console.error("DELETE /api/health/diet-scan fallita:", error);
+    return NextResponse.json({ error: error.message || "errore interno" }, { status: 500 });
+  }
 }

@@ -116,6 +116,15 @@ const THEME_INIT_SCRIPT = `
         if (e.matches) document.documentElement.dataset.theme = "light"; else delete document.documentElement.dataset.theme;
       });
     }
+    var pzRaw = localStorage.getItem("jarvis:personalizza");
+    if (pzRaw) {
+      var pz = JSON.parse(pzRaw);
+      if (pz && typeof pz === "object") {
+        if (pz.accento && pz.accento !== "vermiglio") document.documentElement.dataset.accento = pz.accento;
+        if (pz.testo && pz.testo !== "normale") document.documentElement.dataset.testo = pz.testo;
+        if (pz.compatto) document.documentElement.dataset.compatto = "1";
+      }
+    }
   } catch (e) {}
 `;
 

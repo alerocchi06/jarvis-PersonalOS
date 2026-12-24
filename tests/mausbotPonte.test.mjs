@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  erroreBotMac,
   BOT_MAC_PREDEFINITI,
   stanzaPerBot,
   estraiRichiestaBot,
@@ -71,4 +72,14 @@ test("statoMacLive riconosce Mac acceso o spento in base all'ultimo battito", ()
   assert.equal(spento.openmausbotAperto, false);
 
   assert.equal(statoMacLive(null, now).macAcceso, false);
+});
+
+test("Bot Mac: distingue modello indisponibile senza riportare comando, richiesta o documenti", () => {
+  const err = JSON.stringify({ type:"error", error:{ data:{ message:"Function id 'privato': DEGRADED function cannot be invoked" } } });
+  const r = { ok:false, stdout:"{incompleto\n" + err, esito:"Command failed: opencode testo privato" };
+  assert.match(erroreBotMac("Archimede", r), /temporaneamente indisponibile/);
+  for (const stdout of [r.stdout, "privato", ""]) {
+    assert.doesNotMatch(erroreBotMac("Archimede", { ...r, stdout }), /privato|opencode|Command/);
+  }
+  assert.match(erroreBotMac("Archimede", { ok:true, stdout:"" }), /senza testo/);
 });

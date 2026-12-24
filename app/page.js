@@ -100,7 +100,12 @@ export default function Home() {
   }, []);
   // (6 dic 2026) "vai a una schermata" da qualunque parte (Modalità Jarvis, Uni, le due metà di Vita): detail = id della schermata
   useEffect(() => {
-    const vai = (e) => { if (typeof e.detail === "string" && SCREENS.some((x) => x.id === e.detail)) activateScreen(e.detail); };
+    const vai = (e) => {
+      if (typeof e.detail !== "string") return;
+      const dest = e.detail === "cibo" && !haFunzione("struttura2") ? "corpo" : e.detail;
+      const s = SCREENS.find((x) => x.id === dest);
+      if (s && (!s.funzione || haFunzione(s.funzione))) activateScreen(dest);
+    };
     window.addEventListener("jarvis:vai", vai);
     return () => window.removeEventListener("jarvis:vai", vai);
     // eslint-disable-next-line react-hooks/exhaustive-deps

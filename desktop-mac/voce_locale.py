@@ -9,11 +9,11 @@ import onnxruntime as rt
 from kokoro_onnx import Kokoro
 
 opt = rt.SessionOptions()
-opt.intra_op_num_threads = 2
+opt.intra_op_num_threads = 4
 opt.inter_op_num_threads = 1
 opt.add_session_config_entry("session.intra_op.allow_spinning", "0")
-opt.enable_cpu_mem_arena = False
-opt.enable_mem_pattern = False
+opt.enable_cpu_mem_arena = True
+opt.enable_mem_pattern = True
 session = rt.InferenceSession("kokoro-v1.0.onnx", opt, providers=["CPUExecutionProvider"])
 motore = Kokoro.from_session(session, "voices-v1.0.bin")
 stile = motore.get_voice_style("im_nicola") * .6 + motore.get_voice_style("bm_george") * .4

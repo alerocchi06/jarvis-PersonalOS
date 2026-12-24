@@ -1263,3 +1263,23 @@
 @media (min-width: 901px) {
   :root[data-app="jarvis"][data-look="nuovo"] #grid-container #screen-finanze .soldi-b-patrimonio .area-chart-plot { min-height: 220px; }
 }
+
+/* 40 — Personalizzazione "a caldo" sicura (accenti AA, scala testo, compatto) */
+:root[data-app="jarvis"][data-look="nuovo"][data-accento="blu"] { --accent: #409cff; --accent-dim: rgba(64, 156, 255, 0.16); --accent-text: #80bdff; }
+:root[data-app="jarvis"][data-look="nuovo"][data-theme="light"][data-accento="blu"] { --accent: #0062cc; --accent-dim: rgba(0, 98, 204, 0.10); --accent-text: #004a99; }
+
+:root[data-app="jarvis"][data-look="nuovo"][data-accento="verde"] { --accent: #30d158; --accent-dim: rgba(48, 209, 88, 0.16); --accent-text: #6be088; }
+:root[data-app="jarvis"][data-look="nuovo"][data-theme="light"][data-accento="verde"] { --accent: #1a7431; --accent-dim: rgba(26, 116, 49, 0.10); --accent-text: #135825; }
+
+:root[data-app="jarvis"][data-look="nuovo"][data-accento="viola"] { --accent: #bf5af2; --accent-dim: rgba(191, 90, 242, 0.16); --accent-text: #d798f8; }
+:root[data-app="jarvis"][data-look="nuovo"][data-theme="light"][data-accento="viola"] { --accent: #7b2cbf; --accent-dim: rgba(123, 44, 191, 0.10); --accent-text: #5a189a; }
+
+:root[data-app="jarvis"][data-look="nuovo"][data-accento="oro"] { --accent: #ffb340; --accent-dim: rgba(255, 179, 64, 0.16); --accent-text: #ffd080; }
+:root[data-app="jarvis"][data-look="nuovo"][data-theme="light"][data-accento="oro"] { --accent: #9a5800; --accent-dim: rgba(154, 88, 0, 0.10); --accent-text: #7a4400; }
+
+:root[data-app="jarvis"][data-look="nuovo"][data-accento="rosa"] { --accent: #ff6482; --accent-dim: rgba(255, 100, 130, 0.16); --accent-text: #ff9ab0; }
+:root[data-app="jarvis"][data-look="nuovo"][data-theme="light"][data-accento="rosa"] { --accent: #b81d4e; --accent-dim: rgba(184, 29, 78, 0.10); --accent-text: #8f133b; }
+
+:root[data-app="jarvis"][data-look="nuovo"][data-testo="grande"] { font-size: 108%; }
+:root[data-app="jarvis"][data-look="nuovo"][data-testo="piccolo"] { font-size: 94%; }
+:root[data-app="jarvis"][data-look="nuovo"][data-compatto="1"] #grid-container .card { padding: 12px 14px; }

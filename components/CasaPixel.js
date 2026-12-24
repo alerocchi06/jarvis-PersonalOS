@@ -55,7 +55,7 @@ export default function CasaPixel({ agentState = {}, bubbles = {}, selected = nu
   useEffect(() => {
     const view = canvasRef.current;
     if (!view) return undefined;
-    const mac = APP.id === "jarvis" && !!window.webkit?.messageHandlers?.jarvisMac;
+    const mac = APP.id === "jarvis" && Boolean(window.webkit?.messageHandlers?.voceV2 || window.webkit?.messageHandlers?.jarvisMac);
     const vctx = view.getContext("2d");
     // dove si disegna davvero: la tela piccola; `view` la mostra ingrandita
     const buf = document.createElement("canvas");
@@ -113,9 +113,9 @@ export default function CasaPixel({ agentState = {}, bubbles = {}, selected = nu
     function frame(now) {
       if (!mac) raf = requestAnimationFrame(frame);
       else {
-        const attiva = !document.hidden && document.hasFocus() && visibile && !pausedRef.current;
-        if (!attiva) return;
         const lavora = Object.values(stateRef.current).some(s => s === "work" || s === "meet");
+        const attiva = !document.hidden && visibile && !pausedRef.current && (document.hasFocus() || lavora);
+        if (!attiva) return;
         // Movimento tranquillo a riposo, più fluido durante le interazioni.
         const intervallo = lavora || now < fino ? 90 : 240;
         timer = setTimeout(ridisegna, reduce ? 60000 : intervallo);

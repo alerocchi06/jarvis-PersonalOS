@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
-import { readTasks } from "@/lib/store";
+import { readTasksForList } from "@/lib/store";
 import { chiediGratis } from "@/lib/iaGratis";
 import { looksSensitive } from "@/lib/finanza";
 import { MODELLO_HAIKU, senzaPensiero } from "@/lib/modelliClaude";
@@ -39,7 +39,7 @@ export async function POST(request) {
   const query = typeof body?.query === "string" ? body.query.trim() : "";
   if (!query) return NextResponse.json({ ids: [] });
 
-  const tasks = await readTasks();
+  const tasks = await readTasksForList();
   const openTasks = tasks.filter((t) => !t.completedAt);
   const compact = openTasks.map((t) => ({
     id: t.id,

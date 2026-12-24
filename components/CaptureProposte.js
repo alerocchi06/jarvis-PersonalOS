@@ -157,9 +157,10 @@ export default function CaptureProposte(p) {
                 <span className="multi-capture-label">Ho sentito {multiCapturePrompt.fragments.length} cose distinte:</span>
                 <ul className="multi-capture-list">
                   {multiCapturePrompt.fragments.map((f, i) => (
-                    <li key={i}>{f}</li>
+                    <li key={i}><b>{i + 1}.</b> {f}</li>
                   ))}
                 </ul>
+                <span className="dim" style={{ fontSize: 12 }}>Puoi anche dire o scrivere es. «Solo la seconda alle nove».</span>
                 <div className="multi-capture-actions">
                   <button type="button" onClick={handleMultiCaptureConfirm}>Registrale separatamente</button>
                   <button type="button" className="ghost" onClick={handleMultiCaptureDismiss}>No, è una sola cosa</button>

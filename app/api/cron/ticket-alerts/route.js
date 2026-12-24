@@ -348,11 +348,16 @@ export async function GET(request) {
     console.error("avvisi biglietti: giro di consegna fallito:", error);
   }
 
-  try {
-    await checkWatchlist();
-    results.watchlist = true;
-  } catch (error) {
-    console.error("avvisi biglietti: controllo lista interessi fallito:", error);
+  // Nel giro pomeridiano (?slot=pomeriggio) controlliamo solo la posta e le consegne del giorno,
+  // senza ripetere le ricerche web della lista interessi (che restano una volta al giorno al mattino).
+  const soloPosta = new URL(request.url).searchParams.get("slot") === "pomeriggio";
+  if (!soloPosta) {
+    try {
+      await checkWatchlist();
+      results.watchlist = true;
+    } catch (error) {
+      console.error("avvisi biglietti: controllo lista interessi fallito:", error);
+    }
   }
 
   return NextResponse.json({ ok: true, ...results });

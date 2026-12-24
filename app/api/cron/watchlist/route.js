@@ -24,6 +24,9 @@ export async function GET(request) {
 
   try {
     const { items, state } = await readTicketWatchlist();
+    if (request.nextUrl?.searchParams?.get("prova") === "1") {
+      return NextResponse.json({ ok: true, prova: true, scritto: false, items, checked: 0 });
+    }
     if (items.length === 0) return NextResponse.json({ ok: true, checked: 0 });
 
     // La squadra del cuore (scheda Sport) decide quali biglietti cercare

@@ -59,6 +59,6 @@ export async function POST(request) {
     status: "collegato",
   });
 
-  const profile = await readProfile();
+  const profile = await readProfile({ light: true });
   return NextResponse.json({ ok: true, name: profile.name || "Jarvis", secret: freshIncomingSecret });
 }

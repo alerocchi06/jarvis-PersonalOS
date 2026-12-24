@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cronAutorizzato } from "@/lib/cronAuth";
 import { processaVoliProgrammati } from "@/lib/voliRicerca";
+import { processaPromemoriaScaduti } from "@/lib/promemoriaServer";
 
 export const maxDuration = 60;
 
@@ -20,8 +21,11 @@ async function giro(request) {
   }
   const prova = new URL(request.url).searchParams.get("prova") === "1";
   try {
-    const r = await processaVoliProgrammati({ prova });
-    return NextResponse.json({ ok: true, ...(prova ? { prova: true } : {}), ...r });
+    const [r, prom] = await Promise.all([
+      processaVoliProgrammati({ prova }),
+      processaPromemoriaScaduti({ prova }).catch((e) => ({ promemoriaErrore: e?.message || "errore" })),
+    ]);
+    return NextResponse.json({ ok: true, ...(prova ? { prova: true } : {}), ...r, ...prom });
   } catch (error) {
     console.error("cron voli fallito:", error?.message || error);
     return NextResponse.json({ error: "controllo voli non riuscito" }, { status: 500 });

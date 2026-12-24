@@ -6,6 +6,7 @@ import { useAutoRefresh, notifyCapture, notifyTasksDue } from "@/lib/useAutoRefr
 import { cachedFetch } from "@/lib/fetchCache";
 import { isHabitDone, isNumericHabit } from "@/lib/habits";
 import { getTodayKey } from "@/lib/date";
+import { haFunzione } from "@/lib/app";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import Ico from "./Ico";
 import { useSportEvents } from "@/lib/useSportEvents";
@@ -177,7 +178,9 @@ export default function CardDailyPlanner({ active, onOpenTask }) {
     // (CardNutrizione, CardSpese, CardSalute) chiedono già lo stesso
     // /api/profile intero: qui si aggancia alla loro cache più spesso che
     // no, invece di aprirne una sua.
-    cachedFetch("/api/profile", { ttlMs: 10 * 60 * 1000 }).then((d) => setUniversity(d.profile?.university || null)).catch(() => {});
+    if (haFunzione("universita")) {
+      cachedFetch("/api/profile", { ttlMs: 10 * 60 * 1000 }).then((d) => setUniversity(d.profile?.university || null)).catch(() => {});
+    }
   }
 
   useAutoRefresh(loadAll, 5 * 60 * 1000, active);

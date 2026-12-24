@@ -32,6 +32,18 @@ test("rilevaCapacitaBrowser legge in sicurezza app Mac, voce locale, Obsidian e 
     microfonoWeb: true,
     voceInPausa: false,
   });
+
+  const fakeWinV2 = {
+    webkit: { messageHandlers: { voceV2: {}, memoriaMac: {} } },
+    jarvisVoceInPausa: true,
+  };
+  assert.deepEqual(rilevaCapacitaBrowser(fakeWinV2), {
+    appMac: true,
+    voceMac: true,
+    obsidianMac: true,
+    microfonoWeb: false,
+    voceInPausa: true,
+  });
 });
 
 test("riepilogoCapacita costruisce etichette chiare per stato locale, Mac e cloud", () => {

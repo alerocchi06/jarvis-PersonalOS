@@ -23,10 +23,15 @@ test("blocca i nomi file sensibili (documenti d'identità, banca, salute) e lasc
   assert.equal(eNomeFileSensibile("Appunti/Fisica1_CorpoRigido.md"), false);
 });
 
-test("estensioni supportate: pdf, office, pptx, testo e markdown sì; eseguibili e zip no", () => {
-  for (const ok of ["slide.pdf", "appunti.md", "note.txt", "relazione.docx", "lezione.pptx", "tabella.csv"]) {
+test("estensioni supportate: pdf, office, pptx, xlsx, testo e markdown sì; eseguibili e zip no", () => {
+  for (const ok of ["slide.pdf", "appunti.md", "note.txt", "relazione.docx", "lezione.pptx", "tabella.csv", "piano_esami.xlsx"]) {
     assert.equal(estensioneSupportata(ok), true, ok);
   }
+  assert.equal(eNomeFileSensibile("estratto_conto_2026.xlsx"), true);
+  assert.equal(eNomeFileSensibile("Università/piano_esami.xlsx"), false);
+  const excel = suggerisciPromptDocumento({ nome: "piano_esami.xlsx", cartella: "Università" });
+  assert.equal(excel.bot, "Archimede");
+  assert.match(excel.prompt, /tabella|totali/i);
   for (const no of ["foto.jpg", "archivio.zip", "app.dmg", "script.sh"]) {
     assert.equal(estensioneSupportata(no), false, no);
   }

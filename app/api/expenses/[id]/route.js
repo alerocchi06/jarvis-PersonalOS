@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { updateState, applyNetWorthDelta } from "@/lib/store";
+import { updateState, applyNetWorthDelta, readExpenseById, updateExpenseById, deleteExpenseById } from "@/lib/store";
 import { haFunzione } from "@/lib/app";
 
 // "kind" (spesa o entrata) si può cambiare solo dove le entrate sono attive (lib/app.js).
@@ -30,35 +30,24 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ error: "data non valida" }, { status: 400 });
     }
 
-    let updated = null;
-    await updateState((state) => {
-      const idx = (state.expenses || []).findIndex((e) => e.id === id);
-      if (idx === -1) return state;
-      const before = state.expenses[idx];
-      const patch = {};
-      for (const key of EDITABLE) if (key in body) patch[key] = body[key];
-      if ("amount" in patch && patch.amount != null) patch.amount = Number(patch.amount);
-      updated = { ...before, ...patch };
+    const before = await readExpenseById(id);
+    if (!before) return NextResponse.json({ error: "non trovata" }, { status: 404 });
 
-      let next = { ...state, expenses: state.expenses.map((e, i) => (i === idx ? updated : e)) };
-
-      // Il patrimonio segue la spesa: se cambia l'importo (tipicamente per
-      // correggere una stima non riconosciuta), si aggiusta della sola
-      // differenza — non si riapplica l'intero importo da capo. Una spesa
-      // segnata "solo resoconto" (affectsNetWorth: false) non l'ha mai
-      // toccato, quindi non lo tocca nemmeno ora.
-      if (updated.affectsNetWorth !== false && (("amount" in patch && updated.amount !== before.amount) || ("kind" in patch && updated.kind !== before.kind))) {
-        const delta = signedAmount(updated) - signedAmount(before);
-        if (delta !== 0) {
-          const label = updated.kind === "entrata" ? `Correzione entrata: ${updated.description}` : `Correzione spesa: ${updated.description}`;
-          next = applyNetWorthDelta(next, delta, label, "manuale");
-        }
-      }
-
-      return next;
-    });
-
+    const patch = {};
+    for (const key of EDITABLE) if (key in body) patch[key] = body[key];
+    if ("amount" in patch && patch.amount != null) patch.amount = Number(patch.amount);
+    const updated = await updateExpenseById(id, patch);
     if (!updated) return NextResponse.json({ error: "non trovata" }, { status: 404 });
+
+    // Il patrimonio segue la spesa: se cambia l'importo o il segno, si aggiusta della sola differenza.
+    if (updated.affectsNetWorth !== false && (("amount" in patch && updated.amount !== before.amount) || ("kind" in patch && updated.kind !== before.kind))) {
+      const delta = signedAmount(updated) - signedAmount(before);
+      if (delta !== 0) {
+        const label = updated.kind === "entrata" ? `Correzione entrata: ${updated.description}` : `Correzione spesa: ${updated.description}`;
+        await updateState((state) => applyNetWorthDelta(state, delta, label, "manuale"));
+      }
+    }
+
     return NextResponse.json({ expense: updated });
   } catch (error) {
     console.error("PATCH /api/expenses/[id] fallita:", error);
@@ -69,18 +58,12 @@ export async function PATCH(request, { params }) {
 export async function DELETE(request, { params }) {
   try {
     const { id } = await params;
-    await updateState((state) => {
-      const expense = (state.expenses || []).find((e) => e.id === id);
-      let next = { ...state, expenses: (state.expenses || []).filter((e) => e.id !== id) };
-      // Cancellare una spesa restituisce al patrimonio quanto le era stato
-      // tolto — a meno che non fosse "solo resoconto", che il patrimonio non
-      // l'ha mai visto.
-      if (expense?.amount != null && expense.affectsNetWorth !== false) {
-        const label = expense.kind === "entrata" ? `Entrata rimossa: ${expense.description}` : `Spesa rimossa: ${expense.description}`;
-        next = applyNetWorthDelta(next, -signedAmount(expense), label, "manuale");
-      }
-      return next;
-    });
+    const expense = await deleteExpenseById(id);
+    // Cancellare una spesa restituisce al patrimonio quanto le era stato tolto (anche se più vecchia di 365 giorni).
+    if (expense?.amount != null && expense.affectsNetWorth !== false) {
+      const label = expense.kind === "entrata" ? `Entrata rimossa: ${expense.description}` : `Spesa rimossa: ${expense.description}`;
+      await updateState((state) => applyNetWorthDelta(state, -signedAmount(expense), label, "manuale"));
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("DELETE /api/expenses/[id] fallita:", error);

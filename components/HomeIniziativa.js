@@ -5,17 +5,13 @@ import { APP } from "@/lib/app";
 import { getCurrentHour } from "@/lib/date";
 import { soloOra } from "@/lib/tempo";
 import {
-  LIVELLI_INIZIATIVA,
-  ETICHETTE_LIVELLO,
-  calcolaSilenzioFino,
   leggiStatoIniziativa,
   salvaStatoIniziativa,
   suggerimentiIniziativa,
 } from "@/lib/iniziativa";
 
-// Mark X · Iniziativa: riquadro discreto solo dentro la Home di Jarvis.
-// Nessuna chiamata AI, nessuna notifica esterna: usa i dati già caricati in Home,
-// rispetta i 3 livelli (Poco / Normale / Spento), il tasto Silenzio e le pause automatiche.
+// Mark X · Iniziativa: una sola riga ultra-discreta nella Home di Jarvis, SOLO quando
+// c'è un suggerimento davvero utile adesso. Nessun riquadro "Silenzio notturno" o vuoto.
 export default function HomeIniziativa({
   ok,
   oggi,
@@ -40,7 +36,6 @@ export default function HomeIniziativa({
 }) {
   const [pronto, setPronto] = useState(false);
   const [stato, setStato] = useState({ livello: "normale", silenzioFino: null, chiusiOggi: [], dataChiusi: null });
-  const [aperto, setAperto] = useState(false);
   const [orologio, setOrologio] = useState({ ora: null, adessoMs: null });
 
   useEffect(() => {
@@ -59,24 +54,6 @@ export default function HomeIniziativa({
     const pulito = { ...prossimo, dataChiusi: oggi || prossimo.dataChiusi || null };
     setStato(pulito);
     salvaStatoIniziativa(pulito);
-  }
-
-  function impostaLivello(livello) {
-    aggiornaStato({ ...stato, livello, silenzioFino: livello === "spento" ? null : stato.silenzioFino });
-  }
-
-  function attivaSilenzio(modalita) {
-    const adesso = Date.now();
-    const fino = calcolaSilenzioFino(modalita, adesso, oggi);
-    if (!fino) return;
-    aggiornaStato({ ...stato, silenzioFino: fino });
-    setAperto(false);
-  }
-
-  function togliSilenzio() {
-    const prossimoLivello = stato.livello === "spento" ? "normale" : stato.livello;
-    aggiornaStato({ ...stato, livello: prossimoLivello, silenzioFino: null });
-    setAperto(false);
   }
 
   function chiudiSpunto(chiave) {
@@ -116,93 +93,74 @@ export default function HomeIniziativa({
     soloOra,
   });
 
-  const finoTesto = silenzio.motivo === "manuale" && silenzio.fino
-    ? `fino alle ${soloOra(new Date(silenzio.fino).toISOString())}`
-    : null;
-  const intestazione = silenzio.silenzioso
-    ? `${silenzio.etichetta}${finoTesto ? ` · ${finoTesto}` : ""}`
-    : suggerimenti.length > 0
-      ? (stato.livello === "poco" ? "Spunto · Poco" : "Spunti")
-      : `Spunti · ${ETICHETTE_LIVELLO[stato.livello]}`;
+  // Nessun riquadro vuoto, nessun avviso "Silenzio notturno" e nessun pannello controlli in Home:
+  // compare solo una singola riga discreta quando c'è davvero uno spunto utile adesso.
+  if (silenzio.silenzioso || suggerimenti.length === 0) return null;
+
+  const s = suggerimenti[0];
 
   return (
-    <section className={`iniz${silenzio.silenzioso || suggerimenti.length === 0 ? " iniz-quieta" : ""}`} aria-label="Spunti di Jarvis">
-      <div className="iniz-testa">
-        <span className="iniz-titolo">{intestazione}</span>
-        <div className="iniz-comandi">
-          {(silenzio.motivo === "manuale" || silenzio.motivo === "spento") && (
-            <button type="button" className="iniz-btn" onClick={togliSilenzio}>Riattiva</button>
-          )}
-          <button
-            type="button"
-            className="iniz-btn"
-            aria-expanded={aperto}
-            onClick={() => setAperto((v) => !v)}
-          >
-            {aperto ? "Chiudi" : silenzio.silenzioso ? "Regola" : "Silenzio"}
-          </button>
-        </div>
-      </div>
-
-      {aperto && (
-        <div className="iniz-pannello" role="region" aria-label="Controlli spunti e silenzio">
-          <div className="iniz-riga-ctrl">
-            <span className="iniz-label">Frequenza</span>
-            <div className="iniz-gruppo" role="group" aria-label="Frequenza spunti">
-              {LIVELLI_INIZIATIVA.map((lv) => (
-                <button
-                  key={lv}
-                  type="button"
-                  className={`iniz-scelta${stato.livello === lv ? " attiva" : ""}`}
-                  aria-pressed={stato.livello === lv}
-                  onClick={() => impostaLivello(lv)}
-                >
-                  {ETICHETTE_LIVELLO[lv]}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="iniz-riga-ctrl">
-            <span className="iniz-label">Silenzio ora</span>
-            <div className="iniz-gruppo" role="group" aria-label="Silenzio temporaneo">
-              <button type="button" className="iniz-scelta" onClick={() => attivaSilenzio("2h")}>2 ore</button>
-              <button type="button" className="iniz-scelta" onClick={() => attivaSilenzio("domani")}>Fino a domani</button>
-              {silenzio.motivo === "manuale" && (
-                <button type="button" className="iniz-scelta attiva" onClick={togliSilenzio}>Togli</button>
-              )}
-            </div>
-          </div>
-
-          <p className="iniz-nota">Pausa automatica di notte (22–7), a lezione e durante gli impegni.</p>
-        </div>
+    <div
+      className="iniz-riga-unica"
+      role="status"
+      aria-label="Suggerimento di Jarvis"
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 10,
+        padding: "8px 12px",
+        margin: "6px 0",
+        borderRadius: 12,
+        background: "color-mix(in srgb, var(--bg-card) 72%, transparent)",
+        border: "1px solid var(--border)",
+        fontSize: "var(--fs-sm)",
+      }}
+    >
+      <span aria-hidden="true" style={{ fontSize: 14, flexShrink: 0 }}>{s.icona}</span>
+      <span style={{ flex: 1, minWidth: 0, color: "var(--text-dim)", lineHeight: 1.35 }}>{s.testo}</span>
+      {s.azione && (
+        <button
+          type="button"
+          onClick={() => eseguiAzione(s.azione)}
+          style={{
+            appearance: "none",
+            border: "1px solid var(--border-strong)",
+            background: "var(--bg-sunken)",
+            color: "var(--text)",
+            borderRadius: 999,
+            minHeight: 40,
+            padding: "6px 14px",
+            fontFamily: "inherit",
+            fontSize: "var(--fs-xs)",
+            fontWeight: 600,
+            cursor: "pointer",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {s.azione.etichetta}
+        </button>
       )}
-
-      {!silenzio.silenzioso && suggerimenti.length > 0 && (
-        <ul className="iniz-lista">
-          {suggerimenti.map((s) => (
-            <li key={s.chiave} className="iniz-voce">
-              <span className="iniz-icona" aria-hidden="true">{s.icona}</span>
-              <span className="iniz-testo">{s.testo}</span>
-              <span className="iniz-azioni">
-                {s.azione && (
-                  <button type="button" className="iniz-azione" onClick={() => eseguiAzione(s.azione)}>
-                    {s.azione.etichetta}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="iniz-chiudi"
-                  onClick={() => chiudiSpunto(s.chiave)}
-                  aria-label="Nascondi questo spunto per oggi"
-                >
-                  ✕
-                </button>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+      <button
+        type="button"
+        onClick={() => chiudiSpunto(s.chiave)}
+        aria-label="Nascondi per oggi"
+        title="Nascondi per oggi"
+        style={{
+          appearance: "none",
+          border: 0,
+          background: "transparent",
+          color: "var(--text-dim)",
+          minWidth: 40,
+          minHeight: 40,
+          borderRadius: 999,
+          cursor: "pointer",
+          fontSize: 13,
+          display: "inline-grid",
+          placeItems: "center",
+        }}
+      >
+        ✕
+      </button>
+    </div>
   );
 }

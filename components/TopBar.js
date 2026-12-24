@@ -11,7 +11,7 @@ import Personaggino from "./Personaggino";
 import { useAutoRefresh, TASKS_DUE_EVENT } from "@/lib/useAutoRefresh";
 import { useIsMobile } from "@/lib/useIsMobile";
 import { useTabScelta, TAB_DI_SERIE } from "@/lib/tabScelta";
-import { cachedFetch, clearPersisted } from "@/lib/fetchCache";
+import { cachedFetch, clearLogoutCache } from "@/lib/fetchCache";
 import { getPrivacyMode, setPrivacyMode, initPrivacyMode } from "@/lib/privacyMode";
 import { useWeather } from "@/lib/useWeather";
 import Ico from "./Ico";
@@ -277,7 +277,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
   // stesso foglio del telefono); in alto a destra della pagina gli stessi tasti del telefono (✦; su Oggi anche Calendario e Notifiche).
   const pc2 = struttura2 && isMobile === false;
   async function esci() {
-    clearPersisted();
+    clearLogoutCache();
     await fetch("/api/auth/logout", { method: "POST" });
     try { navigator.serviceWorker?.controller?.postMessage({ tipo: "pulisci" }); } catch {}
     window.location.href = "/login";
@@ -495,7 +495,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
         { id: "n-pasto", gruppo: "Azioni", etichetta: "Segna un pasto", icona: "🍽", hint: "scrivi cosa", chiavi: "cibo mangiato calorie", esegui: () => window.dispatchEvent(new CustomEvent("jarvis:focus-capture", { detail: { text: "Ho mangiato " } })) },
         { id: "privacy", gruppo: "Azioni", etichetta: privacyOn ? "Mostra soldi e salute" : "Nascondi soldi e salute", icona: privacyOn ? "👁" : "🙈", hint: "privacy", chiavi: "occhio sfoca", esegui: togglePrivacy },
         { id: "impostazioni", gruppo: "Azioni", etichetta: "Impostazioni", icona: "⚙", hint: "tasto ,", chiavi: "preferenze", esegui: () => onChangeScreen("settings") },
-        ...(haFunzione("agenti") ? AGENT_LIST.filter((a) => a.id !== "operativo").map((a) => ({ id: `ag-${a.id}`, gruppo: "Chiedi a un agente", etichetta: `Chiedi a ${a.nome}`, icona: a.icona, hint: "pannello a destra", chiavi: String(a.descrizione || ""), esegui: () => window.dispatchEvent(new CustomEvent("jarvis:open-mode", { detail: { agente: a.id } })) })) : []),
+        ...(haFunzione("agenti") ? AGENT_LIST.filter((a) => a.id !== "operativo" && (a.id !== "universita" || haFunzione("universita"))).map((a) => ({ id: `ag-${a.id}`, gruppo: "Chiedi a un agente", etichetta: `Chiedi a ${a.nome}`, icona: a.icona, hint: "pannello a destra", chiavi: String(a.descrizione || ""), esegui: () => window.dispatchEvent(new CustomEvent("jarvis:open-mode", { detail: { agente: a.id } })) })) : []),
       ] : []}
     />
     <nav className="app-tabbar">

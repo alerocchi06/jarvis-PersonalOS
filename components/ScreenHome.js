@@ -26,6 +26,7 @@ const CasaPixel = dynamic(() => import("./CasaPixel"), { ssr: false, loading: ()
 import { readHiddenCards } from "@/lib/hiddenCards";
 import { APP, haFunzione, pcJarvis } from "@/lib/app";
 import { BOT_MAC_PREDEFINITI, stanzaPerBot } from "@/lib/mausbotPonte";
+import { ROOMS } from "@/lib/casaPixel";
 import { useTelefono } from "@/lib/useTelefono";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import TitoloGrande from "./TitoloGrande";
@@ -114,11 +115,64 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
   // (6 dic 2026) la foto e la musica della casa sono state tolte su richiesta dell'utente
   const casaCanvas = useRef(null);
 
+  // Reazione in diretta di Casa Pixel quando Jarvis pensa, parla o ascolta dal vivo
+  const [voceCasa, setVoceCasa] = useState(null); // { stato: "pensa"|"parla"|"ascolta", stanza } | null
+  useEffect(() => {
+    function onVoceStato(e) {
+      const d = e?.detail;
+      if (!d || typeof d !== "object") return;
+      const st = d.stato;
+      const rawStanza = typeof d.agenteId === "string" && ROOMS[d.agenteId] ? d.agenteId : "generale";
+      if (st === "pensa" || st === "parla" || st === "ascolta") {
+        setVoceCasa({ stato: st, stanza: rawStanza });
+      } else {
+        setVoceCasa((prev) => {
+          if (prev && (prev.stato === "parla" || prev.stato === "pensa")) {
+            setFesta((f) => ({ ...f, [prev.stanza]: "done" }));
+            clearTimeout(festaTimer.current);
+            festaTimer.current = setTimeout(() => setFesta({}), 1200);
+          }
+          return null;
+        });
+      }
+    }
+    function onOrbSpeaking(e) {
+      if (e?.detail) {
+        setVoceCasa((prev) => prev || { stato: "parla", stanza: "generale" });
+      } else {
+        setVoceCasa((prev) => (prev?.stato === "parla" ? null : prev));
+      }
+    }
+    window.addEventListener("jarvis:voce-stato", onVoceStato);
+    window.addEventListener("jarvis:orb-speaking", onOrbSpeaking);
+    return () => {
+      window.removeEventListener("jarvis:voce-stato", onVoceStato);
+      window.removeEventListener("jarvis:orb-speaking", onOrbSpeaking);
+    };
+  }, []);
+
   // Toccare una stanza apre la Modalità Jarvis già rivolta a quell'agente; toccare un bot Mac apre su quel bot.
   const apriConAgente = (id) => window.dispatchEvent(new CustomEvent("jarvis:open-mode", { detail: { agente: id || null } }));
   const apriConBotMac = (nome) => window.dispatchEvent(new CustomEvent("jarvis:open-mode", { detail: { macBot: nome } }));
-  const statoCasa = macInfo?.occupato ? { ...festa, [stanzaPerBot(macInfo.occupato)]: "work" } : festa;
-  const bolleCasa = macInfo?.occupato ? { [stanzaPerBot(macInfo.occupato)]: `${macInfo.occupato} sul Mac…` } : {};
+  const statoCasa = {
+    ...festa,
+    ...(macInfo?.occupato ? { [stanzaPerBot(macInfo.occupato)]: "work" } : {}),
+    ...(voceCasa ? { [voceCasa.stanza]: "work" } : {}),
+  };
+  const bollaVoce = voceCasa
+    ? {
+        [voceCasa.stanza]:
+          voceCasa.stato === "pensa"
+            ? "Sto pensando…"
+            : voceCasa.stato === "parla"
+            ? "Sto parlando…"
+            : "Ti ascolto…",
+      }
+    : {};
+  const bolleCasa = {
+    ...(macInfo?.occupato ? { [stanzaPerBot(macInfo.occupato)]: `${macInfo.occupato} sul Mac…` } : {}),
+    ...bollaVoce,
+  };
   const botMacCasa = APP.id === "jarvis" ? (macInfo?.bots?.length ? macInfo.bots : BOT_MAC_PREDEFINITI) : [];
 
   const casaPixel = (

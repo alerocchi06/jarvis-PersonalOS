@@ -6,12 +6,15 @@
 //      2. esegue il motore ufficiale OpenCode (NVIDIA Nemotron 3 Ultra gratis + MCP sicuro di Jarvis) solo per quel turno;
 //      3. rimanda la risposta su Jarvis (che la consegna anche su WhatsApp) e libera subito memoria e batteria.
 //  • Esegue anche i comandi Mac classici (lib/macCommands.js).
+import { pianoEsamiLocale, richiestaPianoLocale } from "./pianoEsamiLocale.mjs";
+import { memoriaEsami } from "./memoriaEsami.mjs";
 import { execFile } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { execFor, validateMacCommand } from "../lib/macCommands.js";
-import { stanzaPerBot } from "../lib/mausbotPonte.js";
+import { stanzaPerBot, erroreBotMac } from "../lib/mausbotPonte.js";
+import { decidiDestinazione } from "../lib/politicaDestinazione.js";
 import { elencaTuttoSecondoCervello, preparaContestoDocumenti } from "./jarvis-docs.mjs";
 
 const POLL_QUIET_MS = 15000;
@@ -143,18 +146,46 @@ function parseOpencodeJson(stdout) {
   return fallback.join("\n\n").trim();
 }
 
-async function runMausbotJob({ bot: wantedName, testo }, cfg) {
+async function runMausbotJob({ bot: wantedName, testo, fonte }, cfg) {
+  let correzioni;
+  if (fonte === "jarvis" && /^archimede$/i.test(wantedName)) {
+    const memoria = memoriaEsami(join(homedir(), "Library", "Application Support", "Jarvis", "Studio"));
+    try {
+      const esito = memoria.rispondi(testo);
+      if (esito) return { ok: true, esito };
+      correzioni = memoria.leggi();
+    } catch {
+      return { ok: false, esito: "Non riesco ad accedere alle correzioni degli esami sul Mac." };
+    }
+  }
+  if (/^archimede$/i.test(wantedName) && richiestaPianoLocale(testo)) {
+    try {
+      return { ok: true, esito: await pianoEsamiLocale(testo, cfg?.docsDirs, correzioni, { proponi: fonte === "jarvis" }) };
+    } catch {
+      return { ok: false, esito: "Non riesco a leggere il piano esami sul Mac. Verifica che il file Excel sia disponibile." };
+    }
+  }
+  const decisioneBot = decidiDestinazione({ destinazione: "bot_mac", testo });
+  if (!decisioneBot.consentito) {
+    return { ok: false, esito: "Per privacy soldi, salute e dati sensibili restano dentro Jarvis e non vanno ai bot del Mac." };
+  }
   const target = loadLocalBot(wantedName);
   const botName = target?.name || wantedName;
   const eRicercaVolo = /\[VOLO:[a-zA-Z0-9_-]{4,80}\]/.test(String(testo || ""));
   const { testo: contestoDoc, nomi: nomiDoc } = eRicercaVolo
     ? { testo: "", nomi: [] }
-    : await preparaContestoDocumenti(testo, cfg?.docsDirs, { appleNotesFolders: cfg?.appleNotesFolders }).catch(() => ({ testo: "", nomi: [] }));
+    : await preparaContestoDocumenti(testo, cfg?.docsDirs, { appleNotesFolders: cfg?.appleNotesFolders, correzioni }).catch(() => ({ testo: "", nomi: [] }));
   if (nomiDoc.length) log(`Secondo Cervello: allego ${nomiDoc.join(", ")} per ${botName}.`);
   const promptParts = [
     `Sei ${botName}${target?.title ? ` (${target.title})` : ""}, uno dei bot personali di Mario.`,
     target?.soul ? `Segui esattamente queste istruzioni permanenti:\n${target.soul}` : "",
     "Contesto: Mario ti sta scrivendo da Jarvis/WhatsApp. Rispondi direttamente in italiano, chiaro e conciso. Puoi usare gli strumenti MCP di jarvis: task_aperti, calendario, piano_studio, universita, aggiungi_ripasso (per salvare flashcard/carte di ripasso dentro Jarvis con domanda e risposta!) e registra.",
+    /\b(?:appell[oi]|esam[ei])\b/i.test(testo) && /\banticip/i.test(testo)
+      ? "Per un appello anticipato usa anticipo_appello con la materia e i giorni indicati. Se mancano o le fonti sono discordanti chiedi chiarimenti. Cita la data originale in Università e la nuova data ipotizzata. Riporta solo gli spostamenti restituiti, le sessioni invariate e gli eventuali minuti mancanti. Se manca tempo chiedi quale limite cambiare. Se lo strumento non è disponibile dichiaralo. È una simulazione: non usare registra né proporre nuove sessioni con la riga di comando."
+      : fonte === "jarvis" && /\bsession[ie]\b/i.test(testo)
+      ? "Se ti chiedono due sessioni questa settimana e la materia è certa, scrivi su una riga separata «Sessioni di studio per: Analisi» sostituendo Analisi con la materia. Jarvis mostrerà gli orari, non indicarli tu. Se mancano voti o ci sono dubbi chiedi chiarimenti senza quella riga. Non usare registra."
+      : "Se ti chiedono sessioni di studio questa settimana, chiarisci prima gli eventuali dubbi sugli esami. Poi usa anteprima_studio. Se manca o fallisce, spiega che non puoi verificare gli orari. Usa solo le fasce restituite e mostra materia, data, ora di inizio e fine e calendario di destinazione. Specifica che nulla è salvato. Per queste proposte non usare registra.",
+    contestoDoc.startsWith("Piano esami") ? "Per ogni esame cita file, foglio e riga. Se il quadro è parziale dichiaralo. Usa le correzioni utente sul Mac come esito corrente, citando anche il valore originale. Per voti mancanti o discordanti senza correzione chiedi conferma prima di pianificare. Un voto vuoto non indica un esame da sostenere. Mostra solo una proposta, senza registrare nulla." : "",
     contestoDoc ? `Estratti dai documenti del Secondo Cervello sul Mac di Mario (usali direttamente per rispondere!):\n${contestoDoc}` : "",
     `Richiesta di Mario:\n${testo}`,
   ].filter(Boolean);
@@ -168,12 +199,11 @@ async function runMausbotJob({ bot: wantedName, testo }, cfg) {
     { timeout: BOT_REPLY_TIMEOUT_MS, cwd: safeCwd }
   );
   const reply = parseOpencodeJson(r.stdout);
-  if (reply) {
+  if (reply && r.ok) {
     const notaDoc = nomiDoc.length ? `\n\n📚 Fonti sul Mac: ${nomiDoc.join(", ")}` : "";
     return { ok: true, esito: `${reply}${notaDoc}`.slice(0, 3500) };
   }
-  if (!r.ok) return { ok: false, esito: `${botName} non è riuscito a rispondere (${r.esito.slice(0, 120)}).` };
-  return { ok: false, esito: `${botName} ha risposto vuoto — riprova tra un attimo.` };
+  return { ok: false, esito: erroreBotMac(botName, r) };
 }
 
 async function callJarvis(cfg, endpoint, body) {
@@ -229,14 +259,14 @@ async function main() {
       if (comando) {
         fastUntil = Date.now() + 2 * 60 * 1000;
         if (comando.comando === "mausbot") {
-          log(`Incarico per ${comando.bot || "bot"}: ${String(comando.testo || "").slice(0, 80)}`);
+          log(`Incarico per ${comando.bot || "bot"}`);
           await sendStatus(cfg, { occupato: comando.bot || "bot" });
           try {
             const r = await runMausbotJob(comando, cfg);
             log(r.ok ? `${comando.bot} ha risposto (${r.esito.length} caratteri).` : `Errore ${comando.bot}: ${r.esito}`);
             await callJarvis(cfg, "/api/mac/esito", { id: comando.id, ok: r.ok, esito: r.esito });
-          } catch (jobErr) {
-            const msg = String(jobErr?.message || "errore interno sul Mac").slice(0, 200);
+          } catch {
+            const msg = "Errore interno del bot sul Mac. Riprova tra poco.";
             log(`Errore imprevisto su ${comando.bot || "bot"}: ${msg}`);
             await callJarvis(cfg, "/api/mac/esito", { id: comando.id, ok: false, esito: msg }).catch(() => {});
           } finally {

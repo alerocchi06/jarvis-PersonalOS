@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import { CATEGORIE, NOMI } from "@/lib/bilancioOre";
 import InfoButton from "./InfoButton";
+import { avvisaNonSalvato } from "@/lib/avviso";
 
 // Il bilancio delle ore (5 dic 2026, lib/bilancioOre.js): quante ore volevi dare a studio, sport, amici e svago questa settimana, e
 // quante ne hai date davvero (solo il tempo certo: impegni passati con un orario, task chiusi con una durata). Nella Review
@@ -11,7 +12,7 @@ import InfoButton from "./InfoButton";
 export default function CardBilancioOre({ active = true }) {
   const [dati, setDati] = useState(null);
   const [modifica, setModifica] = useState(null);   // null | { studio: "20", … } mentre scrivi le ore volute
-  const carica = useCallback(() => fetch("/api/bilancio-ore").then((r) => (r.ok ? r.json() : null)).then((d) => d && setDati(d)), []);
+  const carica = useCallback(() => fetch("/api/bilancio-ore").then((r) => (r.ok ? r.json() : null)).then((d) => d && setDati(d)).catch(() => {}), []);
   useAutoRefresh(carica, 10 * 60000, active);
 
   async function salva(e) {
@@ -19,6 +20,7 @@ export default function CardBilancioOre({ active = true }) {
     const obiettivi = Object.fromEntries(Object.entries(modifica).filter(([, v]) => String(v).trim() !== "").map(([k, v]) => [k, Number(String(v).replace(",", "."))]));
     const r = await fetch("/api/bilancio-ore", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ obiettivi }) }).catch(() => null);
     if (r?.ok) { setModifica(null); carica(); }
+    else avvisaNonSalvato("il bilancio delle ore");
   }
 
   if (!dati) return null;

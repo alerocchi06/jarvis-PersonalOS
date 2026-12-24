@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "@/lib/auth";
-import { sendMessage, editMessageText, answerCallbackQuery, getFileUrl } from "@/lib/telegram";
+import { sendMessage, sendAudio, editMessageText, answerCallbackQuery, getFileUrl } from "@/lib/telegram";
+import { sintetizzaVoce, voceNeuraleConfigurata } from "@/lib/voceServer";
+import { vuoleRispostaVocale, preparaTestoAudioTelegram, estensioneDaMime } from "@/lib/telegramVoce";
 import { transcribeAudio } from "@/lib/transcribe";
 import { runCapture, fasciaFromUrgenza } from "@/lib/capture";
 import { isQuestion } from "@/lib/question";
@@ -124,7 +126,8 @@ async function handleMessage(message) {
   const chatId = message.chat.id;
 
   let text = message.text;
-  if (!text && message.voice) {
+  const daVocale = Boolean(!text && message.voice);
+  if (daVocale) {
     const fileUrl = await getFileUrl(message.voice.file_id);
     const audioRes = await fetchT(fileUrl);
     const buffer = Buffer.from(await audioRes.arrayBuffer());
@@ -180,9 +183,21 @@ async function handleMessage(message) {
       await sendMessage(chatId, notForGroup);
       return;
     }
+    const rispondiVoce = vuoleRispostaVocale({ daVocale, testo: text });
     let answer = "";
-    for await (const chunk of streamAgentAnswer(direct[2].trim(), { agentId: agent.id })) answer += chunk;
-    await sendMessage(chatId, `${agent.icona} ${agent.nome}\n\n${answer.trim().slice(0, 3900) || "Non ho una risposta."}`);
+    for await (const chunk of streamAgentAnswer(direct[2].trim(), { agentId: agent.id, voce: rispondiVoce })) answer += chunk;
+    const pulita = answer.trim();
+    await sendMessage(chatId, `${agent.icona} ${agent.nome}\n\n${pulita.slice(0, 3900) || "Non ho una risposta."}`);
+    if (rispondiVoce && pulita && voceNeuraleConfigurata()) {
+      const testoAudio = preparaTestoAudioTelegram(pulita);
+      if (testoAudio) {
+        const audio = await sintetizzaVoce(testoAudio, { maxChars: 900 }).catch(() => null);
+        if (audio?.buffer) {
+          const ext = estensioneDaMime(audio.mime);
+          await sendAudio(chatId, audio.buffer, { filename: `jarvis.${ext}`, mimeType: audio.mime, title: `${APP.nome} · ${agent.nome}` }).catch(() => {});
+        }
+      }
+    }
     return;
   }
 
@@ -300,10 +315,22 @@ async function handleMessage(message) {
       await sendMessage(chatId, notForGroup);
       return;
     }
+    const rispondiVoce = vuoleRispostaVocale({ daVocale, testo: text });
     let answer = "";
-    for await (const chunk of streamAgentAnswer(text.trim(), { agentId: agent.id })) answer += chunk;
+    for await (const chunk of streamAgentAnswer(text.trim(), { agentId: agent.id, voce: rispondiVoce })) answer += chunk;
+    const pulita = answer.trim();
     // Telegram accetta al massimo 4096 caratteri per messaggio.
-    await sendMessage(chatId, `${agent.icona} ${agent.nome}\n\n${answer.trim().slice(0, 3900) || "Non ho una risposta."}`);
+    await sendMessage(chatId, `${agent.icona} ${agent.nome}\n\n${pulita.slice(0, 3900) || "Non ho una risposta."}`);
+    if (rispondiVoce && pulita && voceNeuraleConfigurata()) {
+      const testoAudio = preparaTestoAudioTelegram(pulita);
+      if (testoAudio) {
+        const audio = await sintetizzaVoce(testoAudio, { maxChars: 900 }).catch(() => null);
+        if (audio?.buffer) {
+          const ext = estensioneDaMime(audio.mime);
+          await sendAudio(chatId, audio.buffer, { filename: `jarvis.${ext}`, mimeType: audio.mime, title: `${APP.nome} · ${agent.nome}` }).catch(() => {});
+        }
+      }
+    }
     return;
   }
 
@@ -482,6 +509,8 @@ async function replyForCapture(chatId, result) {
   await sendMessage(chatId, `→ ${label}: "${result.titolo}"${when}${documentHint}`, replyMarkup);
 }
 
+const callbackInCorso = new Set();
+
 async function handleCallbackQuery(callbackQuery) {
   // Nei callback_query il mittente sta in callback_query.from, non in
   // message.from — è un'insidia facile da sbagliare (Parte 4, A12).
@@ -511,64 +540,80 @@ async function handleCallbackQuery(callbackQuery) {
   // caso i pulsanti spariscono dal messaggio, così un secondo tocco non
   // registra due volte.
   if (action === "multi" && param1 && param2) {
-    const pending = await readPendingCapture(param2).catch(() => null);
-    const message = callbackQuery.message;
-    if (!pending || new Date(pending.expiresAt) < new Date()) {
-      await answerCallbackQuery(callbackQuery.id, "Non più valida");
-      if (message) await editMessageText(message.chat.id, message.message_id, `${message.text || ""}\n\n⏱ Scaduta — rimanda la nota.`);
+    const lockKey = `multi:${param2}`;
+    if (callbackInCorso.has(lockKey)) {
+      await answerCallbackQuery(callbackQuery.id, "Già in corso…");
       return;
     }
-    await deletePendingCapture(pending.id).catch(() => {});
-    if (param1 === "no") {
-      await answerCallbackQuery(callbackQuery.id, "Annullata");
-      if (message) await editMessageText(message.chat.id, message.message_id, `${message.text || ""}\n\n🗑 Annullata.`);
+    callbackInCorso.add(lockKey);
+    try {
+      const pending = await readPendingCapture(param2).catch(() => null);
+      const message = callbackQuery.message;
+      if (!pending || new Date(pending.expiresAt) < new Date()) {
+        await answerCallbackQuery(callbackQuery.id, "Non più valida");
+        if (message) await editMessageText(message.chat.id, message.message_id, `${message.text || ""}\n\n⏱ Scaduta — rimanda la nota.`);
+        return;
+      }
+      await deletePendingCapture(pending.id).catch(() => {});
+      if (param1 === "no") {
+        await answerCallbackQuery(callbackQuery.id, "Annullata");
+        if (message) await editMessageText(message.chat.id, message.message_id, `${message.text || ""}\n\n🗑 Annullata.`);
+        return;
+      }
+      await answerCallbackQuery(callbackQuery.id, param1 === "sep" ? "Registro…" : "Registro una sola…");
+      const chatId = message?.chat?.id ?? pending.telegramChatId;
+      if (message) {
+        await editMessageText(message.chat.id, message.message_id, `${message.text || ""}\n\n${param1 === "sep" ? `✅ Registrate ${pending.fragments.length} separate:` : "✅ Registrata come una sola:"}`);
+      }
+      const texts = param1 === "sep" ? pending.fragments : [pending.original];
+      for (const fragment of texts) {
+        await replyForCapture(chatId, await runCapture(fragment));
+      }
       return;
+    } finally {
+      callbackInCorso.delete(lockKey);
     }
-    await answerCallbackQuery(callbackQuery.id, param1 === "sep" ? "Registro…" : "Registro una sola…");
-    const chatId = message?.chat?.id ?? pending.telegramChatId;
-    if (message) {
-      await editMessageText(message.chat.id, message.message_id, `${message.text || ""}\n\n${param1 === "sep" ? `✅ Registrate ${pending.fragments.length} separate:` : "✅ Registrata come una sola:"}`);
-    }
-    const texts = param1 === "sep" ? pending.fragments : [pending.original];
-    for (const fragment of texts) {
-      await replyForCapture(chatId, await runCapture(fragment));
-    }
-    return;
   }
 
   if (action === "email" && param1 && param2) {
     const draftId = param2;
     const message = callbackQuery.message;
-    const draft = await readEmailDraft(draftId);
-
-    if (!draft) {
-      await answerCallbackQuery(callbackQuery.id, "Bozza non più disponibile");
+    const lockKey = `email:${draftId}`;
+    if (callbackInCorso.has(lockKey)) {
+      await answerCallbackQuery(callbackQuery.id, "Già in corso…");
       return;
     }
+    callbackInCorso.add(lockKey);
+    try {
+      const draft = await readEmailDraft(draftId);
 
-    if (param1 === "discard") {
-      await deleteEmailDraft(draftId);
-      await answerCallbackQuery(callbackQuery.id, "Annullata");
-      if (message) await editMessageText(message.chat.id, message.message_id, `${message.text || ""}\n\n🗑 Annullata`);
-      return;
-    }
-
-    if (param1 === "send") {
-      try {
-        await sendEmail({ to: draft.to, subject: draft.subject, body: draft.body });
-        await deleteEmailDraft(draftId);
-        await answerCallbackQuery(callbackQuery.id, "Mandata");
-        if (message) await editMessageText(message.chat.id, message.message_id, `${message.text || ""}\n\n✅ Mandata a ${draft.to}`);
-      } catch (e) {
-        await answerCallbackQuery(callbackQuery.id, "Invio fallito");
-        if (message) await editMessageText(message.chat.id, message.message_id, `${message.text || ""}\n\n⚠️ Invio fallito: ${e.message}`, {
-          inline_keyboard: [[
-            { text: "✅ Manda", callback_data: `email:send:${draftId}` },
-            { text: "🗑 Annulla", callback_data: `email:discard:${draftId}` },
-          ]],
-        });
+      if (!draft) {
+        await answerCallbackQuery(callbackQuery.id, "Bozza non più disponibile");
+        return;
       }
-      return;
+
+      if (param1 === "discard") {
+        await deleteEmailDraft(draftId);
+        await answerCallbackQuery(callbackQuery.id, "Annullata");
+        if (message) await editMessageText(message.chat.id, message.message_id, `${message.text || ""}\n\n🗑 Annullata`);
+        return;
+      }
+
+      if (param1 === "send") {
+        // Elimina la bozza PRIMA di inviare per impedire doppi invii da doppio tocco o retry Telegram.
+        await deleteEmailDraft(draftId);
+        try {
+          await sendEmail({ to: draft.to, subject: draft.subject, body: draft.body });
+          await answerCallbackQuery(callbackQuery.id, "Mandata");
+          if (message) await editMessageText(message.chat.id, message.message_id, `${message.text || ""}\n\n✅ Mandata a ${draft.to}`);
+        } catch (e) {
+          await answerCallbackQuery(callbackQuery.id, "Invio fallito");
+          if (message) await editMessageText(message.chat.id, message.message_id, `${message.text || ""}\n\n⚠️ Invio fallito: ${e.message}. Richiedi una nuova bozza per riprovare.`);
+        }
+        return;
+      }
+    } finally {
+      callbackInCorso.delete(lockKey);
     }
   }
 

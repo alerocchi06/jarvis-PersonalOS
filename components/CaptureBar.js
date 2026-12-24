@@ -8,6 +8,12 @@ import { ricordaDialogo, escludiDialogo, fattoConversazione, domandaPersonale, c
 import { isQuestion } from "@/lib/question";
 import { buildBookingMessage, buildWhatsAppUrl, normalizePhone, buildOpenTableUrl, buildMapsUrl, buildFlightSearchUrl, buildHotelSearchUrl, buildActivitiesSearchUrl } from "@/lib/booking";
 import { apriTurno, seguitoVoce, contestoVoce } from "@/lib/turnoMac";
+import { collegaVoceMacV2, creaCodaTestoVoce } from "@/lib/voceMacV2";
+import { testoRichiestaConferma, creaAttesaConferma } from "@/lib/voceConferma";
+import { applicaSeguitoMultiAzione } from "@/lib/dialogoMultiAzione";
+import { creaEsecutoreAzioniBarra } from "@/lib/captureAzioni";
+import { instradaTurnoVoce } from "@/lib/captureVoceGestore";
+import { statoBatteria } from "@/lib/batteriaMac";
 import { createSpeechStream, provaVoceLocale, speakSmart, stopSpeaking, unlockAudioPlayback } from "@/lib/speech";
 import VoiceLive from "@/components/VoiceLive";
 import { MOVABLE_DESTINATIONS, UNDOABLE_DESTINATIONS } from "@/lib/captureDestinations";
@@ -114,7 +120,21 @@ export default function CaptureBar() {
   const askAbortRef = useRef(null);
   const turnoRef = useRef(null);
   const [dialogoMac, setDialogoMac] = useState(false);
+  const [statoVoceMac, setStatoVoceMac] = useState("");
+  const [voceMacPronta, setVoceMacPronta] = useState(false);
+  const [menuVoceAperto, setMenuVoceAperto] = useState(false);
+  const menuVoceRef = useRef(null);
   const dialogoHistoryRef = useRef({ turns: [], fino: 0 });
+  const voceV2Ref = useRef(null);
+  const codaVoceV2Ref = useRef(null);
+  const turnoV2AttivoRef = useRef({ id: null, domanda: "", agenteId: "", lettura: "", storia: [], completata: false });
+  const confermaVocaleRef = useRef(null);
+  const multiCapturePromptRef = useRef(null);
+  const esecutoreAzioniRef = useRef(null);
+  if (!esecutoreAzioniRef.current) esecutoreAzioniRef.current = creaEsecutoreAzioniBarra();
+  const [attesaConfermaVoce, setAttesaConfermaVoce] = useState("");
+  const [batteriaMac, setBatteriaMac] = useState(null);
+  const [miniHudMac, setMiniHudMac] = useState(false);
 
   // Modalità mani libere ("Ehi Jarvis") — preferenza di questo telefono
   // (vedi ScreenSettings.js), non del profilo. statusRef e speakingRef
@@ -123,7 +143,10 @@ export default function CaptureBar() {
   // cambio di stato — ricrearlo ogni volta vorrebbe dire fermare e
   // riavviare il microfono ambientale in continuazione.
   const [handsFree, setHandsFree] = useState(APP.id === "jarvis");
-  const mac = typeof window !== "undefined" && APP.id === "jarvis" ? window.webkit?.messageHandlers?.jarvisMac : null;
+  const voceV2Ponte = typeof window !== "undefined" && APP.id === "jarvis" && window.jarvisVoceV2 === 1
+    ? window.webkit?.messageHandlers?.voceV2 || null
+    : null;
+  const mac = typeof window !== "undefined" && APP.id === "jarvis" && !voceV2Ponte ? window.webkit?.messageHandlers?.jarvisMac : null;
 
   // I suggerimenti dopo una cattura (prenota, voli, biglietto, sposta) non
   // devono restare lì all'infinito: dopo 20 secondi spariscono da soli, a
@@ -171,6 +194,8 @@ export default function CaptureBar() {
   useEffect(() => {
     function onKey(e) {
       if (e.key === "Escape") {
+        voceV2Ref.current?.ferma();
+        codaVoceV2Ref.current?.cancel();
         turnoRef.current?.fine();
         askAbortRef.current?.abort();
         stopSpeaking();
@@ -351,8 +376,8 @@ export default function CaptureBar() {
   useEffect(() => {
     if (!handsFree) { setSeguito(null); setInPausa(false); return; }
     function controlla() {
-      const sospeso = (!mac && document.hidden) || Boolean(document.querySelector(".live-overlay, .jm[role=dialog]"));
-      if (sospeso) { wakeStopRef.current(); setSeguito(null); }
+      const sospeso = (!mac && !voceV2Ponte && document.hidden) || Boolean(document.querySelector(".live-overlay, .jm[role=dialog]"));
+      if (sospeso) { wakeStopRef.current(); voceV2Ref.current?.ferma(); setSeguito(null); }
       setDialogo(sospeso);
     }
     controlla();
@@ -397,7 +422,183 @@ export default function CaptureBar() {
   }, [dialogo, inPausa, handsFree, status]);
   useEffect(() => () => turnoRef.current?.fine(), []);
 
-  const prontoAscolto = !dialogoMac && handsFree && !inPausa && status === "idle" && !text && !parlando && !dialogo;
+  useEffect(() => {
+    if (!menuVoceAperto) return undefined;
+    function onOutside(e) {
+      if (menuVoceRef.current && !menuVoceRef.current.contains(e.target)) setMenuVoceAperto(false);
+    }
+    function onEsc(e) {
+      if (e.key === "Escape") setMenuVoceAperto(false);
+    }
+    document.addEventListener("pointerdown", onOutside);
+    document.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("pointerdown", onOutside);
+      document.removeEventListener("keydown", onEsc);
+    };
+  }, [menuVoceAperto]);
+
+  const haVoceV2 = Boolean(voceV2Ponte);
+  useEffect(() => {
+    const ponte = typeof window !== "undefined" && APP.id === "jarvis" && window.jarvisVoceV2 === 1
+      ? window.webkit?.messageHandlers?.voceV2 || null
+      : null;
+    if (!ponte) { setVoceMacPronta(false); return undefined; }
+    setVoceMacPronta(true);
+    const conn = collegaVoceMacV2({
+      ponte,
+      eventi: window,
+      onStato: ({ stato }) => {
+        setStatoVoceMac(stato || "");
+        window.dispatchEvent(new CustomEvent("jarvis:orb-speaking", { detail: stato === "parla" }));
+        window.dispatchEvent(new CustomEvent("jarvis:orb-state", {
+          detail: stato === "pensa" ? "processing" : stato === "ascolta" ? "listening" : "idle",
+        }));
+        window.dispatchEvent(new CustomEvent("jarvis:voce-stato", {
+          detail: { stato: stato || "attesa", agenteId: turnoV2AttivoRef.current.agenteId || "generale" },
+        }));
+        setInPausa(stato === "pausa");
+        setDialogoMac(stato === "pensa" || stato === "parla" || stato === "ascolta");
+        if (stato === "attesa" || stato === "pausa") {
+          turnoV2AttivoRef.current = { id: null, domanda: "", agenteId: "", lettura: "", storia: [], completata: false };
+          dialogoHistoryRef.current = { turns: [], fino: 0 };
+        }
+      },
+      onParlato: ({ turnoId, testo }) => {
+        const cur = turnoV2AttivoRef.current;
+        if (!cur.id || cur.id !== turnoId || !testo) return;
+        cur.lettura = `${cur.lettura} ${testo}`.trim().slice(-700);
+      },
+      onFerma: ({ turnoId }) => {
+        const cur = turnoV2AttivoRef.current;
+        if (turnoId && cur.id && cur.id !== turnoId) return;
+        askAbortRef.current?.abort();
+        codaVoceV2Ref.current?.cancel();
+        codaVoceV2Ref.current = null;
+        if (cur.id && cur.agenteId && !cur.completata) {
+          dialogoHistoryRef.current = {
+            turns: contestoVoce(cur.storia, cur.domanda, cur.lettura, cur.agenteId),
+            fino: Date.now() + 10 * 60 * 1000,
+          };
+        }
+        setStatus("idle");
+      },
+      onDomanda: ({ turnoId, testo, continua }) => {
+        if (!turnoId || !testo) return;
+        if (document.querySelector(".live-overlay, .jm[role=dialog]")) {
+          conn.ferma();
+          return;
+        }
+        const attesa = confermaVocaleRef.current;
+        const multi = multiCapturePromptRef.current;
+        const prec = continua ? (turnoV2AttivoRef.current.domanda || dialogoHistoryRef.current.turns.at(-1)?.q || "") : "";
+        const instradamento = instradaTurnoVoce({
+          testo,
+          continua,
+          precedente: prec,
+          multiFragments: multi?.fragments || null,
+          confermaMeta: attesa?.meta || null,
+        });
+        if (instradamento.azione === "ignora") return;
+        if (instradamento.azione === "pausa") {
+          confermaVocaleRef.current = null;
+          setAttesaConfermaVoce("");
+          setMultiCapturePrompt(null);
+          conn.impostaPausa(true);
+          return;
+        }
+        if (instradamento.azione === "fine") {
+          conn.ferma();
+          return;
+        }
+        if (instradamento.azione === "multi-esegui") {
+          confermaVocaleRef.current = null;
+          setAttesaConfermaVoce("");
+          Promise.resolve(handleMultiCaptureConfirm(instradamento.fragments)).then((res) => {
+            if (res?.saltata) return;
+            const msg = res?.falliti?.length
+              ? (res.offline ? "Rete assente, riprova appena torni online." : "Alcune attività non si sono salvate.")
+              : (instradamento.tipoSeguito === "parziale" ? "Fatto, ho registrato solo quella scelta." : "Fatto, salvate tutte.");
+            inviaBreveVoceV2(turnoId, msg);
+          }).catch(() => {
+            inviaBreveVoceV2(turnoId, "Non sono riuscito a completare l'operazione.");
+          });
+          return;
+        }
+        if (instradamento.azione === "multi-annulla") {
+          confermaVocaleRef.current = null;
+          setAttesaConfermaVoce("");
+          setMultiCapturePrompt(null);
+          inviaBreveVoceV2(turnoId, "Va bene, annullato.");
+          return;
+        }
+        if (instradamento.azione === "conferma-si") {
+          confermaVocaleRef.current = null;
+          setAttesaConfermaVoce("");
+          Promise.resolve(attesa?.onConferma?.()).then(() => {
+            inviaBreveVoceV2(turnoId, attesa?.testoSi || "Fatto.");
+          }).catch(() => {
+            inviaBreveVoceV2(turnoId, "Non sono riuscito a completare l'operazione.");
+          });
+          return;
+        }
+        if (instradamento.azione === "conferma-no") {
+          confermaVocaleRef.current = null;
+          setAttesaConfermaVoce("");
+          attesa?.onAnnulla?.();
+          inviaBreveVoceV2(turnoId, attesa?.testoNo || "Va bene, annullato.");
+          return;
+        }
+        if (instradamento.chiudiSospesi) {
+          confermaVocaleRef.current = null;
+          setAttesaConfermaVoce("");
+          setMultiCapturePrompt(null);
+        }
+        setSeguito(null);
+        setText(instradamento.frase);
+        handleSendRef.current(instradamento.frase, true, Boolean(continua), turnoId);
+      },
+    });
+    voceV2Ref.current = conn;
+    return () => {
+      codaVoceV2Ref.current?.cancel();
+      codaVoceV2Ref.current = null;
+      voceV2Ref.current = null;
+      conn.scollega();
+    };
+  }, [haVoceV2]);
+
+  useEffect(() => {
+    const applica = (raw) => {
+      const s = statoBatteria(raw);
+      setBatteriaMac(s);
+      if (s?.allarme) document.documentElement.dataset.batteria = "critica";
+      else delete document.documentElement.dataset.batteria;
+    };
+    if (window.jarvisBatteria) applica(window.jarvisBatteria);
+    const onBat = (e) => applica(e?.detail || window.jarvisBatteria);
+    const onHud = (e) => setMiniHudMac(Boolean(e?.detail?.attivo));
+    window.addEventListener("jarvis:batteria-mac", onBat);
+    window.addEventListener("jarvis:mini-hud-mac", onHud);
+    return () => {
+      window.removeEventListener("jarvis:batteria-mac", onBat);
+      window.removeEventListener("jarvis:mini-hud-mac", onHud);
+      delete document.documentElement.dataset.batteria;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!miniHudMac) return;
+    const espanso = Boolean(answer || menuVoceAperto || multiCapturePrompt || movePrompt || emailDraft);
+    const medio = Boolean(resultLabel);
+    const altezza = espanso ? 256 : medio ? 104 : 64;
+    voceV2Ref.current?.ridimensionaHud?.(altezza);
+  }, [miniHudMac, answer, menuVoceAperto, multiCapturePrompt, movePrompt, emailDraft, resultLabel]);
+
+  multiCapturePromptRef.current = multiCapturePrompt;
+
+  const prontoAscolto = !voceV2Ponte && !dialogoMac && handsFree && !inPausa && status === "idle" && !text && !parlando && !dialogo;
+  const ascoltoMacV2Attivo = Boolean(voceV2Ponte && !inPausa && !dialogoMac && status === "idle" && !text && !dialogo);
   useEffect(() => {
     setAvvisoVoce("");
     if (!prontoAscolto) return;
@@ -493,6 +694,8 @@ export default function CaptureBar() {
       return;
     }
     if (status === "listening") return;
+    voceV2Ref.current?.ferma();
+    codaVoceV2Ref.current?.cancel();
     turnoRef.current?.fine();
     askAbortRef.current?.abort();
     stopSpeaking();
@@ -523,7 +726,15 @@ export default function CaptureBar() {
   }
 
   function toggleMic() {
-    if (inPausa) { setInPausa(false); return; }
+    if (voceV2Ref.current) {
+      voceV2Ref.current.impostaPausa(!inPausa);
+      setMenuVoceAperto(false);
+      return;
+    }
+    if (inPausa) {
+      setInPausa(false);
+      return;
+    }
     if (status === "listening") stopListening();
     else startListening();
   }
@@ -580,9 +791,41 @@ export default function CaptureBar() {
     } finally { setStatus("idle"); }
   }
 
-  async function handleSend(detto, ambientale = false, continua = false) {
+  function inviaBreveVoceV2(turnoId, testoBreve) {
+    if (!turnoId || !voceV2Ref.current) return false;
+    const coda = creaCodaTestoVoce({ inviaPezzo: (t) => voceV2Ref.current?.inviaFrase(turnoId, t) });
+    coda.push(testoBreve);
+    coda.finish();
+    voceV2Ref.current.fineRisposta(turnoId);
+    return true;
+  }
+
+  async function handleSend(detto, ambientale = false, continua = false, voceV2TurnoId = null) {
     const value = (typeof detto === "string" ? detto : text).trim();
-    if (!value || (status === "processing" && !continua)) return;
+    if (!value || (status === "processing" && !continua && !voceV2TurnoId)) return;
+    // Mark XII: seguito parziale anche scrivendo nella barra ("Solo la seconda alle nove")
+    if (!voceV2TurnoId && multiCapturePromptRef.current?.fragments?.length) {
+      const seguito = applicaSeguitoMultiAzione(multiCapturePromptRef.current.fragments, value);
+      if (seguito.tipo === "parziale" || seguito.tipo === "tutte") {
+        setText("");
+        await handleMultiCaptureConfirm(seguito.fragments);
+        return;
+      }
+      if (seguito.tipo === "annulla") {
+        setText("");
+        confermaVocaleRef.current = null;
+        setAttesaConfermaVoce("");
+        setMultiCapturePrompt(null);
+        setResultLabel("Annullato");
+        clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = setTimeout(() => setResultLabel(null), 2000);
+        return;
+      }
+      // Cambio argomento: chiude la multi-cattura senza eseguirla
+      confermaVocaleRef.current = null;
+      setAttesaConfermaVoce("");
+      setMultiCapturePrompt(null);
+    }
     const memoria = !ambientale && !continua && window.webkit?.messageHandlers?.memoriaMac && comandoMemoria(value);
     if (memoria) return usaMemoria(memoria);
     if (!ambientale && !continua && window.jarvisMemoriaIX && window.webkit?.messageHandlers?.memoriaMac) {
@@ -618,13 +861,17 @@ export default function CaptureBar() {
         setStatus("done");
         setText("");
         notifyCapture();
-        if (ambientale) speakSmart("Aggiunto alla lista della spesa. " + names.join(", "));
-        else speakSmart(`Added to the shopping list: ${names.join(", ")}.`, { lingua: "en" });
+        if (!inviaBreveVoceV2(voceV2TurnoId, "Aggiunto alla lista della spesa. " + names.join(", "))) {
+          if (ambientale) speakSmart("Aggiunto alla lista della spesa. " + names.join(", "));
+          else speakSmart(`Added to the shopping list: ${names.join(", ")}.`, { lingua: "en" });
+        }
       } catch {
         setResultLabel("Non sono riuscito ad aggiungere alla lista — riprova");
         setStatus("error");
-        if (ambientale) speakSmart("Non sono riuscito ad aggiornare la lista.");
-        else speakSmart("I couldn't add that to the list, try again.", { lingua: "en" });
+        if (!inviaBreveVoceV2(voceV2TurnoId, "Non sono riuscito ad aggiornare la lista.")) {
+          if (ambientale) speakSmart("Non sono riuscito ad aggiornare la lista.");
+          else speakSmart("I couldn't add that to the list, try again.", { lingua: "en" });
+        }
       }
       clearTimeout(resetTimerRef.current);
       resetTimerRef.current = setTimeout(() => {
@@ -642,8 +889,13 @@ export default function CaptureBar() {
       setAnswer(null);
       let acc = "";
       const storiaAttiva = Date.now() <= dialogoHistoryRef.current.fino ? dialogoHistoryRef.current.turns : [];
-      let turno, agenteId = "", lettura = "";
-      if (ambientale && mac && window.jarvisDialogoMac === 1) {
+      let turno, agenteId = "", lettura = "", codaV2 = null;
+      if (voceV2TurnoId && voceV2Ref.current) {
+        setText("");
+        codaV2 = creaCodaTestoVoce({ inviaPezzo: (t) => voceV2Ref.current?.inviaFrase(voceV2TurnoId, t) });
+        codaVoceV2Ref.current = codaV2;
+        turnoV2AttivoRef.current = { id: voceV2TurnoId, domanda: value, agenteId: "", lettura: "", storia: storiaAttiva, completata: false };
+      } else if (ambientale && mac && window.jarvisDialogoMac === 1) {
         wakeStopRef.current();
         setText("");
         setDialogoMac(true);
@@ -676,7 +928,7 @@ export default function CaptureBar() {
         });
         turnoRef.current = turno;
       }
-      const speaker = ambientale
+      const speaker = codaV2 || (ambientale
         ? createSpeechStream({
             lingua: "it",
             onFrase: testo => {
@@ -695,7 +947,7 @@ export default function CaptureBar() {
               }
             },
           })
-        : null;
+        : null);
       try {
         const res = await fetch("/api/ask", {
           method: "POST",
@@ -706,6 +958,12 @@ export default function CaptureBar() {
         if (!res.ok || !res.body) throw new Error("richiesta fallita");
         try { setAnswerAgent(decodeURIComponent(res.headers.get("X-Agente") || "") || null); } catch { setAnswerAgent(null); }
         agenteId = (res.headers.get("X-Agente-Id") || "").trim();
+        if (voceV2TurnoId && turnoV2AttivoRef.current.id === voceV2TurnoId) {
+          turnoV2AttivoRef.current.agenteId = agenteId;
+          window.dispatchEvent(new CustomEvent("jarvis:voce-stato", {
+            detail: { stato: "pensa", agenteId: agenteId || "generale" },
+          }));
+        }
 
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
@@ -749,6 +1007,11 @@ export default function CaptureBar() {
         }
         if (ambientale) {
           speaker?.finish();
+          if (voceV2TurnoId) {
+            if (codaVoceV2Ref.current === codaV2) codaVoceV2Ref.current = null;
+            if (turnoV2AttivoRef.current.id === voceV2TurnoId) turnoV2AttivoRef.current.completata = true;
+            voceV2Ref.current?.fineRisposta(voceV2TurnoId);
+          }
           return;
         }
         if (window.jarvisVoceInPausa) return;
@@ -769,8 +1032,10 @@ export default function CaptureBar() {
           .catch(() => { if (!ac.signal.aborted) speakSmart(finalAnswer); });
       } catch (err) {
         speaker?.cancel();
+        if (codaV2 && codaVoceV2Ref.current === codaV2) codaVoceV2Ref.current = null;
         if (ac.signal.aborted || err?.name === "AbortError") return;
         turno?.fine();
+        if (voceV2TurnoId) voceV2Ref.current?.errore(voceV2TurnoId, "errore rete");
         // A metà risposta il testo già arrivato resta: cancellarlo per
         // scriverci sopra un errore butterebbe via l'unica cosa utile.
         setAnswer(
@@ -799,6 +1064,17 @@ export default function CaptureBar() {
         if (Array.isArray(splitData.fragments) && splitData.fragments.length > 1) {
           setMultiCapturePrompt({ fragments: splitData.fragments, original: value });
           setStatus("idle");
+          const desc = `Ho capito ${splitData.fragments.length} cose diverse`;
+          const domanda = testoRichiestaConferma(desc);
+          confermaVocaleRef.current = {
+            meta: creaAttesaConferma({ descrizione: desc, ttlMs: 30000 }),
+            onConferma: () => handleMultiCaptureConfirm(splitData.fragments),
+            onAnnulla: () => setMultiCapturePrompt(null),
+            testoSi: "Fatto, salvate tutte.",
+            testoNo: "Va bene, non le ho salvate.",
+          };
+          setAttesaConfermaVoce("Di’ «sì» o «no»");
+          if (!inviaBreveVoceV2(voceV2TurnoId, domanda) && ambientale) speakSmart(domanda);
           return;
         }
       } catch {
@@ -807,10 +1083,10 @@ export default function CaptureBar() {
       }
     }
 
-    await runSingleCapture(value, ambientale);
+    await runSingleCapture(value, ambientale, voceV2TurnoId);
   }
 
-  async function runSingleCapture(value, ambientale = false) {
+  async function runSingleCapture(value, ambientale = false, voceV2TurnoId = null) {
     setStatus("processing");
     clearTimeout(undoTimerRef.current);
     setUndoState(null);
@@ -838,6 +1114,7 @@ export default function CaptureBar() {
         setResultLabel("📥 Salvato nel telefono — lo elaboro appena torna la rete");
         setStatus("done");
         setText("");
+        inviaBreveVoceV2(voceV2TurnoId, "Salvato sul dispositivo, lo elaboro appena torna la rete.");
         clearTimeout(resetTimerRef.current);
         resetTimerRef.current = setTimeout(() => {
           setStatus("idle");
@@ -866,7 +1143,8 @@ export default function CaptureBar() {
       } else {
         // Jarvis dice quando è incerto (dic 2026, idea 13): se il classificatore era poco sicuro lo scrive accanto alla
         // destinazione, anche quando non c'è un'alternativa in cui spostarla (allora c'è Annulla, o la si sposta dalla scheda).
-        const label = `→ ${DESTINATION_LABELS[data.destinazione] || data.destinazione}${data.sicurezza === "bassa" ? " · non ne sono sicuro" : ""}`;
+        const syncNota = data.destinazione === "calendario" && data.googleSync?.etichetta ? ` · ${data.googleSync.etichetta}` : "";
+        const label = `→ ${DESTINATION_LABELS[data.destinazione] || data.destinazione}${syncNota}${data.sicurezza === "bassa" ? " · non ne sono sicuro" : ""}`;
         setResultLabel(label);
         if (data.recordId && UNDOABLE_DESTINATIONS.includes(data.destinazione)) {
           clearTimeout(undoTimerRef.current);
@@ -886,10 +1164,13 @@ export default function CaptureBar() {
           void ricordaDialogo(value,getPrivacyMode());
         }
       }
-      if (ambientale) speakSmart(data.destinazione === "email"
+      const confermaIt = data.destinazione === "email"
         ? (data.trovato ? "Bozza pronta. Controllala prima di inviare." : "Non ho potuto preparare la bozza.")
-        : confermaParlata(data));
-      else if (spokenText) speakSmart(spokenText, { lingua: "en" });
+        : confermaParlata(data);
+      if (!inviaBreveVoceV2(voceV2TurnoId, confermaIt)) {
+        if (ambientale) speakSmart(confermaIt);
+        else if (spokenText) speakSmart(spokenText, { lingua: "en" });
+      }
       // L'evento è di un tipo che di solito ha un biglietto (concerto,
       // volo...) — lo chiediamo subito, mentre l'evento è ancora fresco
       // in mente, non più tardi da qualche altra parte dell'app.
@@ -960,19 +1241,33 @@ export default function CaptureBar() {
         MOVABLE_DESTINATIONS.includes(data.destinazione) &&
         MOVABLE_DESTINATIONS.includes(data.alternativa)
       ) {
-        setMovePrompt({
+        const movePayload = {
           text: value,
           oldDestinazione: data.destinazione,
           oldRecordId: data.recordId,
           newDestinazione: data.alternativa,
-        });
+        };
+        setMovePrompt(movePayload);
         setMoveStatus("idle");
+        if (ambientale || voceV2TurnoId) {
+          const desc = `Forse va in ${data.alternativa} invece di ${data.destinazione}`;
+          confermaVocaleRef.current = {
+            meta: creaAttesaConferma({ descrizione: desc, ttlMs: 30000 }),
+            onConferma: () => handleMoveConfirm(movePayload),
+            onAnnulla: () => setMovePrompt(null),
+            testoSi: `Spostato in ${data.alternativa}.`,
+            testoNo: `Perfetto, lo lascio in ${data.destinazione}.`,
+          };
+          setAttesaConfermaVoce(`Spostare in ${data.alternativa}? Di’ «sì» o «no»`);
+        }
       }
     } catch {
       setResultLabel("Non sono riuscito a salvarla — riprova");
       setStatus("error");
-      if (ambientale) speakSmart("Non sono riuscito a salvare.");
-      else speakSmart("I couldn't save that, try again.", { lingua: "en" });
+      if (!inviaBreveVoceV2(voceV2TurnoId, "Non sono riuscito a salvare.")) {
+        if (ambientale) speakSmart("Non sono riuscito a salvare.");
+        else speakSmart("I couldn't save that, try again.", { lingua: "en" });
+      }
     }
 
     clearTimeout(resetTimerRef.current);
@@ -1003,39 +1298,31 @@ export default function CaptureBar() {
     setTripPrompt(null);
   }
 
-  async function handleMultiCaptureConfirm() {
-    if (!multiCapturePrompt || multiCaptureStatus === "saving") return;
+  async function handleMultiCaptureConfirm(overrideFragments = null) {
+    const fragments = Array.isArray(overrideFragments) ? overrideFragments : multiCapturePrompt?.fragments;
+    if (!fragments?.length || multiCaptureStatus === "saving") return null;
+    confermaVocaleRef.current = null;
+    setAttesaConfermaVoce("");
     setMultiCaptureStatus("saving");
-    let count = 0;
-    const falliti = [];
-    // Una alla volta, mai in parallelo: ogni /api/capture fa un giro
-    // leggi-tutto-modifica-riscrivi-tutto su updateState() (vedi
-    // lib/store.js), non una scrittura atomica su una riga sola. Due
-    // fetch insieme leggerebbero lo stesso stato di partenza e l'ultima a
-    // tornare sovrascriverebbe quello che ha scritto la prima — esattamente
-    // il bug già preso una volta con i debiti (vedi applyDebtIncrement).
-    for (const fragment of multiCapturePrompt.fragments) {
-      const res = await fetch("/api/capture", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: fragment }),
-      }).catch(() => null);
-      if (res?.ok) count += 1;
-      else falliti.push(fragment);
-    }
+    const esito = await esecutoreAzioniRef.current.eseguiCattureInFila({ fragments });
     setMultiCaptureStatus("idle");
+    if (esito.saltata) return esito;
     setMultiCapturePrompt(null);
-    // Quelle non salvate tornano nella barra, così non si perdono e si possono rimandare: prima il "✅ 1 di 3" le buttava via.
-    setText(falliti.join(". "));
-    setResultLabel(`${falliti.length ? "⚠️" : "✅"} ${count} di ${multiCapturePrompt.fragments.length} registrate`);
-    setStatus(falliti.length ? "error" : "done");
-    if (falliti.length) avvisaNonSalvato(falliti.length === 1 ? "una cattura" : `${falliti.length} catture`);
-    if (count) notifyCapture();
+    // Quelle non salvate tornano nella barra, così non si perdono e si possono rimandare.
+    setText(esito.falliti.join(". "));
+    const labelEsito = esito.falliti.length
+      ? (esito.offline ? "⚠️ Rete assente — riprova quando torni online" : `⚠️ ${esito.count} di ${esito.totale} registrate`)
+      : (esito.totale === 1 ? "✅ 1 attività registrata" : `✅ ${esito.count} di ${esito.totale} registrate`);
+    setResultLabel(labelEsito);
+    setStatus(esito.falliti.length ? "error" : "done");
+    if (esito.falliti.length) avvisaNonSalvato(esito.falliti.length === 1 ? "una cattura" : `${esito.falliti.length} catture`);
+    if (esito.count) notifyCapture();
     clearTimeout(resetTimerRef.current);
     resetTimerRef.current = setTimeout(() => {
       setStatus("idle");
       setResultLabel(null);
-    }, 2200);
+    }, 2400);
+    return esito;
   }
 
   // "No, è una sola cosa" non butta via quello che hai detto — lo registra
@@ -1090,12 +1377,7 @@ export default function CaptureBar() {
     clearTimeout(undoTimerRef.current);
     setUndoState(null);
     try {
-      const res = await fetch("/api/capture/undo", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ destinazione: u.destinazione, recordId: u.recordId }),
-      });
-      if (!res.ok) throw new Error("annullamento fallito");
+      await esecutoreAzioniRef.current.annullaUltimaCattura({ destinazione: u.destinazione, recordId: u.recordId });
       setResultLabel("↩️ Annullato");
       notifyCapture();
       const rimuovi = comandoRimuoviMemoria(u.destinazione, u.recordId);
@@ -1111,16 +1393,14 @@ export default function CaptureBar() {
     resetTimerRef.current = setTimeout(() => setResultLabel(null), 2200);
   }
 
-  async function handleMoveConfirm() {
-    if (!movePrompt || moveStatus === "moving") return;
+  async function handleMoveConfirm(overridePayload = null) {
+    const payload = overridePayload && overridePayload.oldRecordId ? overridePayload : movePrompt;
+    if (!payload || moveStatus === "moving") return;
+    confermaVocaleRef.current = null;
+    setAttesaConfermaVoce("");
     setMoveStatus("moving");
     try {
-      const res = await fetch("/api/capture/move", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(movePrompt),
-      });
-      if (!res.ok) throw new Error("spostamento fallito");
+      await esecutoreAzioniRef.current.spostaCattura({ payload });
       setMoveStatus("done");
       notifyCapture();
       setTimeout(() => setMovePrompt(null), 1600);
@@ -1203,8 +1483,46 @@ export default function CaptureBar() {
     }
   }
 
-  const dotClass = status === "processing" ? "busy" : status === "error" ? "error" : "";
+  const dotClass =
+    status === "processing" || statoVoceMac === "pensa"
+      ? "busy"
+      : statoVoceMac === "parla"
+      ? "parla"
+      : statoVoceMac === "ascolta"
+      ? "ascolta"
+      : status === "error"
+      ? "error"
+      : "";
   const showChips = focused && !text && status === "idle" && !answer;
+  const classeVoceBarra = voceMacPronta && statoVoceMac ? ` voce-${statoVoceMac}` : "";
+  const etichettaVoceMac =
+    attesaConfermaVoce
+      ? attesaConfermaVoce
+      : statoVoceMac === "pensa"
+      ? "Sto pensando…"
+      : statoVoceMac === "parla"
+      ? "Sto parlando…"
+      : statoVoceMac === "ascolta"
+      ? "Ti ascolto…"
+      : statoVoceMac === "pausa" || inPausa
+      ? "Mic spento"
+      : "In ascolto";
+  const placeholderBarra =
+    statoVoceMac === "pensa"
+      ? "Sto pensando…"
+      : statoVoceMac === "parla"
+      ? "Sto parlando · interrompimi o di’ «fermati»"
+      : dialogoMac
+      ? "Ti ascolto · parla liberamente o di’ «fermati»"
+      : inPausa
+      ? "Microfono spento · clicca il microfono per riattivarlo"
+      : (prontoAscolto || ascoltoMacV2Attivo)
+      ? avvisoVoce || (seguito ? "Ti ascolto… («Approfondisci», «E domani?»)" : `Di’ «Ehi ${APP.nome}»…`)
+      : haFunzione("struttura2")
+      ? `Scrivi o parla a ${APP.nome}…`
+      : telefono
+      ? "Scrivi o parla…"
+      : "Scrivi o parla — es. «ho pagato 340 euro di commercialista»";
 
   // un tocco su un chip: la × di una pronta la toglie; "rendi pronta" la salva (la × accanto la scarta); gli altri riempiono la barra
   function usaChip(chip, target) {
@@ -1227,7 +1545,7 @@ export default function CaptureBar() {
   }
 
   return (
-    <div id="capture-bar" className={`${pulsing ? "pulse" : ""}${text.trim() ? " con-testo" : ""}`}>
+    <div id="capture-bar" className={`${pulsing ? "pulse" : ""}${text.trim() ? " con-testo" : ""}${classeVoceBarra}${batteriaMac?.allarme ? " batteria-critica" : ""}`}>
       {/* nuova struttura (5 dic 2026, come il prototipo): al posto del pallino la faccina di Jarvis, che dice lo stato con la sua classe */}
       {haFunzione("struttura2") ? <span className={`cb-faccia ${dotClass}`}><FacciaJarvis piccola /></span> : <span className={`status-dot ${dotClass}`}></span>}
       <input
@@ -1235,9 +1553,9 @@ export default function CaptureBar() {
         id="capture-input"
         type="text"
         aria-label="Cattura — scrivi o parla"
-        placeholder={dialogoMac ? "Ti ascolto · parla liberamente o di’ «stop»" : inPausa ? "In pausa · tocca il microfono" : prontoAscolto ? avvisoVoce || (seguito ? "Ti ascolto… («Approfondisci», «E domani?»)" : `Di’ «Ehi ${APP.nome}»…`) : haFunzione("struttura2") ? `Scrivi o parla a ${APP.nome}…` : telefono ? "Scrivi o parla…" : "Scrivi o parla — es. «ho pagato 340 euro di commercialista»"}
+        placeholder={placeholderBarra}
         value={text}
-        onChange={(e) => { turnoRef.current?.fine(); setText(e.target.value); }}
+        onChange={(e) => { voceV2Ref.current?.ferma(); turnoRef.current?.fine(); setText(e.target.value); }}
         onKeyDown={handleKeyDown}
         onFocus={() => { setSeguito(null); setFocused(true); }}
         onBlur={() => setFocused(false)}
@@ -1281,10 +1599,115 @@ export default function CaptureBar() {
       )}
       {prontoAscolto && avvisoVoce.startsWith("Eccomi") && <div className="sr-only" role="status">{avvisoVoce}</div>}
       <VoiceLive />
+      {batteriaMac?.allarme && (
+        <span className="cb-batteria-badge" role="status" title="Batteria del Mac sotto il 20%: collega il caricatore">
+          🔋 {batteriaMac.percentuale}%
+        </span>
+      )}
+      {miniHudMac && (
+        <button
+          type="button"
+          className="cb-hud-espandi"
+          onClick={() => voceV2Ref.current?.miniHud()}
+          title="Torna alla finestra completa (⌘⇧U)"
+          aria-label="Torna alla finestra completa"
+        >
+          ⤢
+        </button>
+      )}
+      {voceMacPronta && (
+        <div className="cb-voce-wrap" ref={menuVoceRef}>
+          {(statoVoceMac === "pensa" || statoVoceMac === "parla") && (
+            <button
+              type="button"
+              className="cb-voce-stop"
+              onClick={() => { voceV2Ref.current?.ferma(); codaVoceV2Ref.current?.cancel(); askAbortRef.current?.abort(); setStatus("idle"); }}
+              title="Ferma risposta (Esc)"
+            >
+              Ferma
+            </button>
+          )}
+          <button
+            type="button"
+            className={`cb-voce-pill ${statoVoceMac || (inPausa ? "pausa" : "attesa")}`}
+            aria-expanded={menuVoceAperto}
+            aria-haspopup="menu"
+            title="Controlli voce e Mac"
+            onClick={() => setMenuVoceAperto((v) => !v)}
+          >
+            {statoVoceMac === "parla" ? (
+              <span className="cb-onde" aria-hidden="true"><i /><i /><i /></span>
+            ) : (
+              <span className="cb-voce-dot" aria-hidden="true" />
+            )}
+            <span>{etichettaVoceMac}</span>
+          </button>
+          {menuVoceAperto && (
+            <div className="cb-voce-menu" role="menu" aria-label="Controlli voce sul Mac">
+              <div className="cb-voce-menu-titolo">Voce e Mac · v1.8.9</div>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => { voceV2Ref.current?.impostaPausa(!inPausa); setMenuVoceAperto(false); }}
+              >
+                <span>{inPausa ? "Riattiva microfono" : "Spegni microfono"}</span>
+                <span className="dim">{inPausa ? "Off" : "On"}</span>
+              </button>
+              {dialogoMac && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { voceV2Ref.current?.ferma(); codaVoceV2Ref.current?.cancel(); askAbortRef.current?.abort(); setStatus("idle"); setMenuVoceAperto(false); }}
+                >
+                  <span>Ferma risposta</span>
+                  <span className="dim">Esc</span>
+                </button>
+              )}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => { voceV2Ref.current?.riprova(); setMenuVoceAperto(false); }}
+              >
+                <span>Riprova microfono</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => { voceV2Ref.current?.prova(); setMenuVoceAperto(false); }}
+              >
+                <span>Prova voce locale</span>
+              </button>
+              <div className="cb-voce-menu-sep" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => { voceV2Ref.current?.miniHud(); setMenuVoceAperto(false); }}
+              >
+                <span>{miniHudMac ? "Esci da Mini-HUD vetro" : "Mini-HUD vetro"}</span>
+                <span className="dim">⌘⇧U</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => { voceV2Ref.current?.schermo(); setMenuVoceAperto(false); }}
+              >
+                <span>Freefall · Leggi schermo…</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => { voceV2Ref.current?.permessi(); setMenuVoceAperto(false); }}
+              >
+                <span>Permessi Mac…</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       <button
-        className={`mic-btn${status === "listening" || (prontoAscolto && avvisoVoce.includes("ascolto…")) ? " listening" : ""}${prontoAscolto && (!avvisoVoce || avvisoVoce.includes("ascolto…")) ? " hands-free" : ""}`}
-        aria-label={inPausa ? "Riprendi ascolto" : status === "listening" ? "Ferma la registrazione" : "Registra"}
-        title={inPausa ? "Riprendi ascolto" : prontoAscolto ? `Di’ «${APP.nome}» per iniziare` : "Registra"}
+        className={`mic-btn${status === "listening" || statoVoceMac === "ascolta" || (prontoAscolto && avvisoVoce.includes("ascolto…")) ? " listening" : ""}${(prontoAscolto && (!avvisoVoce || avvisoVoce.includes("ascolto…"))) || ascoltoMacV2Attivo ? " hands-free" : ""}`}
+        aria-label={voceMacPronta ? (inPausa ? "Riattiva microfono" : "Spegni microfono") : inPausa ? "Riprendi ascolto" : status === "listening" ? "Ferma la registrazione" : "Registra"}
+        title={voceMacPronta ? (inPausa ? "Clicca per riattivare il microfono" : "Clicca per spegnere il microfono") : inPausa ? "Riprendi ascolto" : (prontoAscolto || ascoltoMacV2Attivo) ? `Di’ «${APP.nome}» per iniziare` : "Registra"}
         onClick={toggleMic}
         type="button"
       >
@@ -1356,6 +1779,8 @@ export default function CaptureBar() {
         answer={answer}
         setAnswer={(val) => {
           if (!val) {
+            voceV2Ref.current?.ferma();
+            codaVoceV2Ref.current?.cancel();
             turnoRef.current?.fine();
             askAbortRef.current?.abort();
             stopSpeaking();

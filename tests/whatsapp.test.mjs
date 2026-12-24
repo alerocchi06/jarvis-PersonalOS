@@ -57,6 +57,13 @@ test("i comandi a parole", () => {
   assert.deepEqual(comandoDi("spesa latte, uova e pane"), { tipo: "spesa", cose: ["latte", "uova", "pane"] });
   assert.deepEqual(comandoDi("spesa"), { tipo: "spesa", cose: [] });
   assert.deepEqual(comandoDi("peso 82,4"), { tipo: "peso", kg: 82.4 });
+  assert.deepEqual(comandoDi("/incarichi"), { tipo: "incarichi" });
+  assert.deepEqual(comandoDi("tieni d'occhio"), { tipo: "incarichi" });
+  assert.deepEqual(comandoDi("ok intendevo incarichi, tipo tieni d’occhio"), { tipo: "incarichi" });
+  assert.deepEqual(comandoDi("tieni d'occhio i Coldplay"), { tipo: "tieni_docchio", cosa: "Coldplay" });
+  assert.deepEqual(comandoDi("aggiungi a tieni d'occhio Artista Esempio tour 2027"), { tipo: "tieni_docchio", cosa: "Artista Esempio tour 2027" });
+  assert.deepEqual(comandoDi("monitora Inter-Roma"), { tipo: "tieni_docchio", cosa: "Inter-Roma" });
+  assert.equal(comandoDi("task, chiedere a jarvis di tenere d'occhio i coldplay"), null, "un task esplicito non attiva il comando");
   assert.equal(comandoDi("oggi ho speso 10 euro"), null, "una frase che inizia con oggi non è il comando");
   assert.equal(comandoDi("ho fatto la spesa"), null);
 });
