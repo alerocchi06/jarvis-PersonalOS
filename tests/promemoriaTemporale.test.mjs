@@ -73,6 +73,27 @@ test("estraiPromemoriaAssoluto gestisce 'tra X minuti' e 'domani alle HH:MM'", (
   assert.ok(domani);
   assert.equal(Date.parse(domani.startIso), Date.parse("2026-12-25T10:30:00+01:00"));
   assert.equal(domani.cosa, "chiamare Marco");
+
+  const soloOra = estraiPromemoriaAssoluto("ricordami alle 18 di pagare la bolletta", adessoMs);
+  assert.ok(soloOra);
+  assert.equal(Date.parse(soloOra.startIso), Date.parse("2026-12-24T18:00:00+01:00"));
+  assert.equal(soloOra.cosa, "pagare la bolletta");
+
+  // Orario già passato oggi → scivola a domani
+  const passata = estraiPromemoriaAssoluto("ricordami alle 9 di prendere le chiavi", adessoMs);
+  assert.ok(passata);
+  assert.equal(Date.parse(passata.startIso), Date.parse("2026-12-25T09:00:00+01:00"));
+
+  // Ordine inverso
+  const invTra = estraiPromemoriaAssoluto("ricordami di spegnere il forno tra mezz'ora", adessoMs);
+  assert.ok(invTra);
+  assert.equal(Date.parse(invTra.startIso), adessoMs + 30 * 60_000);
+  assert.equal(invTra.cosa, "spegnere il forno");
+
+  const invOra = estraiPromemoriaAssoluto("ricordami di mandare il file domani alle 9:15", adessoMs);
+  assert.ok(invOra);
+  assert.equal(Date.parse(invOra.startIso), Date.parse("2026-12-25T09:15:00+01:00"));
+  assert.equal(invOra.cosa, "mandare il file");
 });
 
 test("promemoriaDaInviare filtra solo i promemoria scaduti e non ancora notificati", () => {

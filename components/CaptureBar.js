@@ -25,6 +25,7 @@ import { avviaAscolto, riconoscitoreMac } from "@/lib/ascoltoAmbientale";
 import { sembraCatturaParlata, confermaParlata } from "@/lib/siri";
 
 import { DESTINATION_LABELS, SPOKEN_DESTINATION_LABELS, quickChipsFor, sembraPiuCose } from "@/lib/captureTesti";
+import { PERSONALIZZA_STORAGE_KEY, abbinaComandoRapido, validaPersonalizza } from "@/lib/personalizzaUtente";
 import CaptureProposte from "@/components/CaptureProposte";
 
 
@@ -880,6 +881,21 @@ export default function CaptureBar() {
       }, 2200);
       return;
     }
+
+    // Comandi rapidi personalizzati (0 ms, zero rete/AI): funziona anche per frasi che non sono domande.
+    try {
+      const pzRaw = localStorage.getItem(PERSONALIZZA_STORAGE_KEY);
+      const pz = pzRaw ? validaPersonalizza(JSON.parse(pzRaw)) : null;
+      const rapido = abbinaComandoRapido(value, pz?.comandi);
+      if (rapido) {
+        setText("");
+        setStatus("idle");
+        setAnswerAgent("⚡ Comando rapido");
+        setAnswer(rapido.risposta);
+        if (ambientale) speakSmart(rapido.risposta);
+        return;
+      }
+    } catch {}
 
     if (continua || (ambientale ? !sembraCatturaParlata(value) : isQuestion(value))) {
       askAbortRef.current?.abort();
