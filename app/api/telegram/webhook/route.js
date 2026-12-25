@@ -307,9 +307,10 @@ async function handleMessage(message) {
   }
 
   // Comandi rapidi personalizzati dall'utente (0 ms, zero AI) prima di catture o agenti.
+  let personalizza = null;
   if (!inGroup) {
-    const pz = await readNoteDi(PERSONALIZZA_NOTE_KIND).then(parsePersonalizzaDaNote).catch(() => null);
-    const rapido = abbinaComandoRapido(text, pz?.comandi);
+    personalizza = await readNoteDi(PERSONALIZZA_NOTE_KIND).then(parsePersonalizzaDaNote).catch(() => null);
+    const rapido = abbinaComandoRapido(text, personalizza?.comandi);
     if (rapido) {
       await sendMessage(chatId, rapido.risposta.slice(0, 4000));
       return;
@@ -329,7 +330,7 @@ async function handleMessage(message) {
     }
     const rispondiVoce = vuoleRispostaVocale({ daVocale, testo: text });
     let answer = "";
-    for await (const chunk of streamAgentAnswer(text.trim(), { agentId: agent.id, voce: rispondiVoce })) answer += chunk;
+    for await (const chunk of streamAgentAnswer(text.trim(), { agentId: agent.id, voce: rispondiVoce, personalizza })) answer += chunk;
     const pulita = answer.trim();
     // Telegram accetta al massimo 4096 caratteri per messaggio.
     await sendMessage(chatId, `${agent.icona} ${agent.nome}\n\n${pulita.slice(0, 3900) || "Non ho una risposta."}`);

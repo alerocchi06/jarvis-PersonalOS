@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import InfoButton from "./InfoButton";
 import { IconSparkles } from "./icons";
+import { APP } from "@/lib/app";
 import { useDueTocchi } from "@/lib/dueTocchi";
 import { avvisaNonSalvato } from "@/lib/avviso";
 import {
@@ -29,7 +30,10 @@ export default function CardPersonalizza({ setTheme }) {
   const [rispostaCmd, setRispostaCmd] = useState("");
   const [salvato, setSalvato] = useState(false);
   const [errore, setErrore] = useState(null);
+  const salvatoTimerRef = useRef(null);
   const dueTocchi = useDueTocchi();
+
+  useEffect(() => () => clearTimeout(salvatoTimerRef.current), []);
 
   useEffect(() => {
     try {
@@ -82,6 +86,8 @@ export default function CardPersonalizza({ setTheme }) {
       return false;
     }
     setSalvato(true);
+    clearTimeout(salvatoTimerRef.current);
+    salvatoTimerRef.current = setTimeout(() => setSalvato(false), 2200);
     return true;
   }
 
@@ -160,9 +166,9 @@ export default function CardPersonalizza({ setTheme }) {
       <div className="card-head">
         <h3 className="card-title">
           <IconSparkles className="settings-title-icon" aria-hidden="true" />
-          Personalizza Jarvis
+          Personalizza {APP.nome}
           <InfoButton
-            label="Personalizza Jarvis"
+            label={`Personalizza ${APP.nome}`}
             text="Cambia colore, grandezza del testo, personalità e comandi rapidi senza rischiare di rompere nulla. Puoi tornare all'aspetto originale con un tocco."
           />
         </h3>
@@ -188,41 +194,45 @@ export default function CardPersonalizza({ setTheme }) {
         {errore && <p className="settings-error" role="alert">{errore}</p>}
       </form>
 
-      <span className="card-sub">Colore principale</span>
-      <div className="pz-accenti" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
-        {Object.values(ACCENTI).map((a) => {
-          const attivo = cfg.accento === a.id;
-          return (
-            <button
-              key={a.id}
-              type="button"
-              aria-pressed={attivo}
-              onClick={() => salvaConfig({ ...cfg, accento: a.id })}
-              className="refresh-btn"
-              style={{
-                minHeight: 40,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                borderColor: attivo ? "var(--accent)" : undefined,
-                fontWeight: attivo ? 600 : 400,
-              }}
-            >
-              <span
-                aria-hidden="true"
-                style={{
-                  width: 14,
-                  height: 14,
-                  borderRadius: 999,
-                  background: a.swatch,
-                  display: "inline-block",
-                }}
-              />
-              {a.nome}
-            </button>
-          );
-        })}
-      </div>
+      {APP.id === "jarvis" && (
+        <>
+          <span className="card-sub">Colore principale</span>
+          <div className="pz-accenti" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
+            {Object.values(ACCENTI).map((a) => {
+              const attivo = cfg.accento === a.id;
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  aria-pressed={attivo}
+                  onClick={() => salvaConfig({ ...cfg, accento: a.id })}
+                  className="refresh-btn"
+                  style={{
+                    minHeight: 40,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    borderColor: attivo ? "var(--accent)" : undefined,
+                    fontWeight: attivo ? 600 : 400,
+                  }}
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: 14,
+                      height: 14,
+                      borderRadius: 999,
+                      background: a.swatch,
+                      display: "inline-block",
+                    }}
+                  />
+                  {a.nome}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
 
       <span className="card-sub">Grandezza del testo</span>
       <div className="view-switch" style={{ width: "fit-content", marginBottom: 12 }}>

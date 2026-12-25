@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import dynamic from "next/dynamic";
 import CardIncarichi from "./CardIncarichi";
 import CardRicerche from "./CardRicerche";
-import CardCanale from "./CardCanale";
 import { haFunzione } from "@/lib/app";
 import { fraseIncarichi } from "@/lib/incarichiFrase";
 import TitoloGrande from "./TitoloGrande";
+
+const CardCanale = dynamic(() => import("./CardCanale"), { ssr: false });
 
 // Pagina a sé, raggiunta da una voce nella colonna laterale — solo
 // desktop (vedi TopBar.js e app/page.js): su telefono "Incarichi" resta

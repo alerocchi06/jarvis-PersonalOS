@@ -1,20 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import { cachedFetch } from "@/lib/fetchCache";
 import { getTodayKey } from "@/lib/date";
 import { fraseReview } from "@/lib/reviewFrase";
 import CardChiudiGiornata from "./CardChiudiGiornata";
 import CardSettimana from "./CardSettimana";
-import CardBilancioOre from "./CardBilancioOre";
-import CardLetture from "./CardLetture";
-import CardViaggi from "./CardViaggi";
-import CardDocumenti from "./CardDocumenti";
 import Ico from "./Ico";
 import { haFunzione } from "@/lib/app";
 import { avvisaNonSalvato } from "@/lib/avviso";
 import TitoloGrande from "./TitoloGrande";
+
+const CardBilancioOre = dynamic(() => import("./CardBilancioOre"), { ssr: false });
+const CardLetture = dynamic(() => import("./CardLetture"), { ssr: false });
+const CardViaggi = dynamic(() => import("./CardViaggi"), { ssr: false });
+const CardDocumenti = dynamic(() => import("./CardDocumenti"), { ssr: false });
 
 // Etichette libere su una nota (item 58) — stessa convenzione già usata
 // per i task (dependsOn, timeInfo in ScreenCRM.js): una riga finale nel
