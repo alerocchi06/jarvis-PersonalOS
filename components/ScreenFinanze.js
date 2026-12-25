@@ -1,20 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { notifyCapture, useAutoRefresh } from "@/lib/useAutoRefresh";
 import { cachedFetch } from "@/lib/fetchCache";
 import SoldiTesta from "./SoldiTesta";
-import CardObiettivi from "./CardObiettivi";
-import CardSpese from "./CardSpese";
-import CardBanca from "./CardBanca";
-import CardMercati from "./CardMercati";
 import { fractionDigits } from "@/lib/money";
 import { haFunzione, pcJarvis } from "@/lib/app";
-import RiepilogoSoldi from "./pc/RiepilogoSoldi";
 import TitoloGrande from "./TitoloGrande";
-import Pc3 from "./Pc3";
 import { useIsMobile } from "@/lib/useIsMobile";
 import { IconReceipt, IconBarChart, IconHandshake, IconFlag, IconTrendUp, IconPulse, IconDatabase } from "./icons";
+
+// Sotto-schede pesanti di Soldi caricate a richiesta per rendere istantanea l'apertura su iPhone.
+const CardObiettivi = dynamic(() => import("./CardObiettivi"), { ssr: false });
+const CardSpese = dynamic(() => import("./CardSpese"), { ssr: false });
+const CardBanca = dynamic(() => import("./CardBanca"), { ssr: false });
+const CardMercati = dynamic(() => import("./CardMercati"), { ssr: false });
+const RiepilogoSoldi = dynamic(() => import("./pc/RiepilogoSoldi"), { ssr: false });
+const Pc3 = dynamic(() => import("./Pc3"), { ssr: false });
 
 const HISTORY_ROW_LIMIT = 5;
 

@@ -1,21 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import PalestraLyfta from "./PalestraLyfta";
-import CardSonno from "./CardSonno";
+import dynamic from "next/dynamic";
 import { useTelefono } from "@/lib/useTelefono";
-import CardWatch from "./CardWatch";
-import CardNutrizione from "./CardNutrizione";
-import CardSalute from "./CardSalute";
 import CorpoRiassunto from "./CorpoRiassunto";
 import CorpoTesta from "./CorpoTesta";
-import CorpoAndamento from "./CorpoAndamento";
 import { haFunzione, pcJarvis } from "@/lib/app";
-import RiepilogoCorpo from "./pc/RiepilogoCorpo";
 import TitoloGrande from "./TitoloGrande";
 import VitaScelta from "./VitaScelta";
-import Pc3 from "./Pc3";
 import { useIsMobile } from "@/lib/useIsMobile";
+
+// Sotto-pagine pesanti di Corpo caricate solo quando aperte (su iPhone Cibo ha la sua scheda a parte).
+const PalestraLyfta = dynamic(() => import("./PalestraLyfta"), { ssr: false });
+const CardSonno = dynamic(() => import("./CardSonno"), { ssr: false });
+const CardWatch = dynamic(() => import("./CardWatch"), { ssr: false });
+const CardNutrizione = dynamic(() => import("./CardNutrizione"), { ssr: false });
+const CardSalute = dynamic(() => import("./CardSalute"), { ssr: false });
+const CorpoAndamento = dynamic(() => import("./CorpoAndamento"), { ssr: false });
+const RiepilogoCorpo = dynamic(() => import("./pc/RiepilogoCorpo"), { ssr: false });
+const Pc3 = dynamic(() => import("./Pc3"), { ssr: false });
 
 // Corpo (nov 2026, terza versione): le linguette stanno FISSE in alto, sempre visibili anche scorrendo — Oggi | Cibo | Sonno | Peso | Palestra —
 // e un tocco cambia vista, senza pagine che si aprono sopra e senza tasto indietro (la versione a pagine chiedeva troppi tocchi). "Oggi" ha la

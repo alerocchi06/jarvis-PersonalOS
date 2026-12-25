@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useAutoRefresh, notifyCapture } from "@/lib/useAutoRefresh";
 import { cachedFetch, clearPersisted } from "@/lib/fetchCache";
 import { useIsMobile } from "@/lib/useIsMobile";
@@ -17,11 +18,12 @@ import { APP, haFunzione } from "@/lib/app";
 import { avvisaNonSalvato } from "@/lib/avviso";
 import { bloccaTocchi } from "@/lib/toccoFantasma";
 import { useDueTocchi } from "@/lib/dueTocchi";
-import SettingsProfilo from "./SettingsProfilo";
-import SettingsAvvisi from "./SettingsAvvisi";
-import SettingsCollegamenti from "./SettingsCollegamenti";
-import SettingsDati from "./SettingsDati";
 import TitoloGrande from "./TitoloGrande";
+
+const SettingsProfilo = dynamic(() => import("./SettingsProfilo"), { ssr: false });
+const SettingsAvvisi = dynamic(() => import("./SettingsAvvisi"), { ssr: false });
+const SettingsCollegamenti = dynamic(() => import("./SettingsCollegamenti"), { ssr: false });
+const SettingsDati = dynamic(() => import("./SettingsDati"), { ssr: false });
 
 // Nome, ruolo, città, focus non avevano nessuna schermata dove
 // modificarli — solo il seed iniziale o una scrittura diretta poteva
