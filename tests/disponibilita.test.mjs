@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   eRichiestaDisponibilita,
+  eRichiestaDisponibilitaPura,
   giorniRichiestiDaTesto,
   calcolaDisponibilita,
   formattaDisponibilita,
@@ -13,6 +14,8 @@ test("eRichiestaDisponibilita riconosce frasi naturali e comando /libero", () =>
   assert.equal(eRichiestaDisponibilita("che buchi ho domani"), true);
   assert.equal(eRichiestaDisponibilita("disponibilità domani"), true);
   assert.equal(eRichiestaDisponibilita("ho speso 10 euro"), false);
+  assert.equal(eRichiestaDisponibilitaPura("Quando sono libero questa settimana?"), true);
+  assert.equal(eRichiestaDisponibilitaPura("Quando sono libero per pranzare con Marco?"), false);
   assert.equal(giorniRichiestiDaTesto("quando sono libero oggi"), 1);
   assert.equal(giorniRichiestiDaTesto("quando sono libero questa settimana"), 7);
 });
