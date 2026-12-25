@@ -14,7 +14,7 @@ import { buildPodcastBriefing } from "@/lib/briefing";
 import { ricordaDialogo } from "@/lib/memoriaChat";
 import { getPrivacyMode } from "@/lib/privacyMode";
 import { cleanText } from "@/lib/cleanText";
-import CasaPixel from "./CasaPixel";
+const CasaPixel = dynamic(() => import("./CasaPixel"), { ssr: false });
 import { CATALOGO, sanitizeArredo, aggiungi, togli, sbloccati } from "@/lib/casaArredo";
 import { getTodayKey } from "@/lib/date";
 import { leggiArredoRemoto, salvaArredoRemoto } from "@/lib/casaArredoSync";

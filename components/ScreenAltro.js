@@ -1,9 +1,10 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { IconBell, IconBook, IconNews, IconClipboardCheck, IconSettings, IconSparkles, IconTarget, IconPulse } from "./icons";
 import { useTabScelta, scegliTab, TAB_DI_SERIE } from "@/lib/tabScelta";
 import { APP, haFunzione } from "@/lib/app";
-import CardCanale from "./CardCanale";
+const CardCanale = dynamic(() => import("./CardCanale"), { ssr: false });
 import TitoloGrande from "./TitoloGrande";
 
 // Su telefono la barra in basso ha cinque posti: le schermate meno usate

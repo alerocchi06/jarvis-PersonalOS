@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import CardNutrizione from "./CardNutrizione";
 import TitoloGrande from "./TitoloGrande";
 import VitaScelta from "./VitaScelta";
-import Pc3 from "./Pc3";
+const Pc3 = dynamic(() => import("./Pc3"), { ssr: false });
 import { useIsMobile } from "@/lib/useIsMobile";
 import { haFunzione } from "@/lib/app";
 import { IconBook, IconFork, IconReceipt } from "./icons";

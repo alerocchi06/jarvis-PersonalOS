@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useAutoRefresh, notifyCapture, notifyTasksDue } from "@/lib/useAutoRefresh";
 import { bloccaTocchi } from "@/lib/toccoFantasma";
 import { celebrate } from "@/lib/celebrate";
@@ -14,18 +15,20 @@ import Ico from "./Ico";
 import { FASCE, PERIODI, DRAG_THRESHOLD_PX, EDGE_SCROLL_ZONE_PX, EDGE_SCROLL_MAX_SPEED, VIEW_STORAGE_KEY, scrollTabIntoView, fmtClock, groupByPerson, lastActivityByPerson, fmtSilence, checklistItems, dependsOnFrom, noteWithDependsOn, timeInfoFrom, noteWithTimeInfo, daysUntilBirthday, birthdayLabel, groupByProject } from "@/lib/crmHelpers";
 import { TaskCard, FocusMinutes, PersonField } from "./crmParts";
 import { avvisaNonSalvato } from "@/lib/avviso";
-import RimandaScelta from "./RimandaScelta";
-import CardListeCondivise from "./CardListeCondivise";
-import CardPrestiti from "./CardPrestiti";
-import CardPattiPersi from "./CardPattiPersi";
-import TaskPannello from "./TaskPannello";
-import TaskVistaPersone from "./TaskVistaPersone";
 import TitoloGrande from "./TitoloGrande";
 import TaskRiquadri, { RIQUADRI } from "./TaskRiquadri";
-import Pc3 from "./Pc3";
 import { useIsMobile } from "@/lib/useIsMobile";
 import { IconUser, IconFolder, IconCalendar, IconLink, IconClipboardCheck } from "./icons";
 import { haFunzione, pcJarvis } from "@/lib/app";
+
+// Sotto-viste e pannelli pesanti di Task caricati a richiesta per velocizzare l'apertura su iPhone.
+const RimandaScelta = dynamic(() => import("./RimandaScelta"), { ssr: false });
+const CardListeCondivise = dynamic(() => import("./CardListeCondivise"), { ssr: false });
+const CardPrestiti = dynamic(() => import("./CardPrestiti"), { ssr: false });
+const CardPattiPersi = dynamic(() => import("./CardPattiPersi"), { ssr: false });
+const TaskPannello = dynamic(() => import("./TaskPannello"), { ssr: false });
+const TaskVistaPersone = dynamic(() => import("./TaskVistaPersone"), { ssr: false });
+const Pc3 = dynamic(() => import("./Pc3"), { ssr: false });
 
 export default function ScreenCRM({ active, focusTaskId, focusPerson }) {
   const [tasks, setTasks] = useState([]);
