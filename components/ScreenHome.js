@@ -95,9 +95,11 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
     if (!active) return undefined;
     const leggi = () => Promise.all([cachedFetch("/api/sport", { ttlMs: 10 * 60000 }).catch(() => null), cachedFetch("/api/people", { ttlMs: 30 * 60000 }).catch(() => [])])
       .then(([sport, people]) => setExtraCasa({ sport, persone: (Array.isArray(people) ? people : people?.people || []).map((p) => p?.name).filter(Boolean) }));
-    leggi();
+    // Piccolo ritardo (120 ms): lascia passare prima i dati critici della Home ed evita
+    // chiamate inutili quando si apre l'app direttamente su un'altra schermata (?screen=...).
+    const t = setTimeout(leggi, 120);
     const id = setInterval(leggi, 30 * 60000);
-    return () => clearInterval(id);
+    return () => { clearTimeout(t); clearInterval(id); };
   }, [active]);
   useEffect(() => {
     if (!active || APP.id !== "jarvis") return undefined;
@@ -216,8 +218,11 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
   const [f1, setF1] = useState(null);
   const f1Voluta = haFunzione("f1") && !hiddenCards.includes("f1");
   useEffect(() => {
-    if (!active || !f1Voluta) return;
-    cachedFetch("/api/f1", { ttlMs: 30 * 60000 }).then((d) => setF1(d || null)).catch(() => {});
+    if (!active || !f1Voluta) return undefined;
+    const t = setTimeout(() => {
+      cachedFetch("/api/f1", { ttlMs: 30 * 60000 }).then((d) => setF1(d || null)).catch(() => {});
+    }, 120);
+    return () => clearTimeout(t);
   }, [active, f1Voluta]);
   // a campionato fermo il riquadro sparisce e torna da solo un mese prima che ricominci (lib/f1Stagione.js)
   const conF1 = f1Voluta && !campionatoFermo(f1, getTodayKey(), PAUSA_F1);

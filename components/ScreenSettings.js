@@ -149,15 +149,23 @@ export default function ScreenSettings({ active }) {
     fetch("/api/system/api-costs").then((r) => r.json()).then(setApiCosts).catch(() => {});
     fetch("/api/system/voice-memory-usage").then((r) => r.json()).then(setVoiceMemoryUsage).catch(() => {});
   }, [cat, searching]);
+  const ristorantiLetti = useRef(false);
+  useEffect(() => {
+    if ((cat !== "collegamenti" && !searching) || ristorantiLetti.current || !haFunzione("restoo")) return;
+    ristorantiLetti.current = true;
+    fetch("/api/restaurants", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (Array.isArray(d)) setRestaurants(d); })
+      .catch(() => {});
+  }, [cat, searching]);
   useEffect(() => {
     try { setLastBackup(localStorage.getItem(BACKUP_KEY)); } catch {}
   }, []);
-  // Item 60: "da quanto usi Jarvis" — piano, non cambia mai da un giro
-  // all'altro (un'ora basta e avanza).
+  // Item 60: "da quanto usi Jarvis" — letto solo aprendo Profilo o cercando, non al primo ingresso in Impostazioni.
   const [usageStats, setUsageStats] = useState(null);
   useAutoRefresh(() => {
     cachedFetch("/api/usage-stats", { ttlMs: 60 * 60 * 1000 }).then(setUsageStats).catch(() => {});
-  }, 60 * 60 * 1000, active);
+  }, 60 * 60 * 1000, active && (cat === "profilo" || searching));
   // Ripristino da un file scaricato con "⬇ Scarica backup": due passi, mai
   // uno solo — il file si legge e si mostra cosa contiene ("pending"),
   // solo un secondo tocco esplicito lo manda davvero al server
@@ -359,12 +367,6 @@ export default function ScreenSettings({ active }) {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (Array.isArray(d)) setLinks(d); })
       .catch(() => {});
-    if (haFunzione("restoo")) {
-      fetch("/api/restaurants", { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => { if (Array.isArray(d)) setRestaurants(d); })
-        .catch(() => {});
-    }
     // Le impostazioni le cambia solo chi le sta guardando: rileggerle
     // ogni 90 secondi serviva a niente (e leggeva il profilo intero,
     // dieta compresa). Ogni dieci minuti, e comunque dopo ogni salvataggio.
