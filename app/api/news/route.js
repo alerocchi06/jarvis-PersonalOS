@@ -11,8 +11,10 @@ async function scarica({ url, fonte, filtro, max = 12 }) {
   return filtra(leggiRss(await r.text(), 60, fonte), filtro).slice(0, max);
 }
 
-export async function GET() {
-  const sezioni = await Promise.all(SEZIONI.map(async (s) => {
+export async function GET(request) {
+  const compatto = new URL(request.url).searchParams.get("compatto") === "1";
+  const listaSezioni = compatto ? SEZIONI.filter((s) => s.id === "generali") : SEZIONI;
+  const sezioni = await Promise.all(listaSezioni.map(async (s) => {
     const esiti = await Promise.allSettled(s.feed.map((f) => scarica(f)));
     // un elenco per argomento (Inter, F1, Mercati...): ognuno è una rubrica; per le altre sezioni uno solo
     const rubriche = new Map();
@@ -22,7 +24,8 @@ export async function GET() {
       if (!rubriche.has(tema)) rubriche.set(tema, []);
       rubriche.get(tema).push(e.value.map((v) => ({ ...v, tema: tema || null })));
     });
-    const voci = [...rubriche.values()].flatMap((elenchi) => unisci(elenchi, s.id === "generali" ? 24 : s.id === "interessi" ? 6 : 20));
+    const maxVoci = compatto ? 6 : (s.id === "generali" ? 24 : s.id === "interessi" ? 6 : 20);
+    const voci = [...rubriche.values()].flatMap((elenchi) => unisci(elenchi, maxVoci));
     return { id: s.id, etichetta: s.etichetta, voci };
   }));
   return NextResponse.json({ sezioni, aggiornato: new Date().toISOString() }, { headers: { "Cache-Control": "no-store" } });

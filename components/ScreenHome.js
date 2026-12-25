@@ -109,10 +109,10 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
       cachedFetch("/api/mausbot", { ttlMs: 50000 }).then((d) => { if (alive && d) setMacInfo(d); }).catch(() => {});
     };
     const suVisibile = () => { if (!document.hidden) leggiMac(); };
-    leggiMac();
+    const t = setTimeout(leggiMac, 120);
     const id = setInterval(leggiMac, 60000);
     document.addEventListener("visibilitychange", suVisibile);
-    return () => { alive = false; clearInterval(id); document.removeEventListener("visibilitychange", suVisibile); };
+    return () => { alive = false; clearTimeout(t); clearInterval(id); document.removeEventListener("visibilitychange", suVisibile); };
   }, [active]);
   const vita = dati.ok ? vitaCasa({ tasks: dati.task, esami: dati.uni?.exams || [], eventi: dati.eventi, persone: extraCasa.persone, sport: extraCasa.sport, oggi: getTodayKey() }) : null;
 

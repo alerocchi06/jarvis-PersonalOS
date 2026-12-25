@@ -93,7 +93,8 @@ export default function CardNews({ active, compatta = false, onApri }) {
   const carica = useCallback(async () => {
     setCaricando(true);
     try {
-      const r = await fetch("/api/news", { cache: "no-store" });
+      const url = compatta ? "/api/news?compatto=1" : "/api/news";
+      const r = await fetch(url, { cache: "no-store" });
       if (!r.ok) throw new Error("http");
       setDati(await r.json());
       setErrore(false);
@@ -102,9 +103,14 @@ export default function CardNews({ active, compatta = false, onApri }) {
     } finally {
       setCaricando(false);
     }
-  }, []);
+  }, [compatta]);
 
-  useEffect(() => { if (active && !dati && !caricando && !errore) carica(); }, [active, dati, caricando, errore, carica]);
+  useEffect(() => {
+    if (!active || dati || caricando || errore) return undefined;
+    if (!compatta) { carica(); return undefined; }
+    const t = setTimeout(carica, 120);
+    return () => clearTimeout(t);
+  }, [active, compatta, dati, caricando, errore, carica]);
 
   const sezioni = dati?.sezioni || [];
   const corrente = sezioni.find((s) => s.id === sezione) || sezioni[0];
