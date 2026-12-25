@@ -7,6 +7,7 @@ import { setMyCommands } from "@/lib/telegram";
 // avvio. Protetta come ogni altra rotta dal cancello globale (proxy.js).
 const COMMANDS = [
   { command: "oggi", description: "Impegni e task di oggi" },
+  { command: "libero", description: "Quando sono libero (senza dettagli privati)" },
   { command: "settimana", description: "Riepilogo della settimana" },
   { command: "umore", description: "Segna come è andata la giornata" },
   { command: "peso", description: "Segna il peso di oggi" },
