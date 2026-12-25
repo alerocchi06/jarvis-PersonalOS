@@ -2,7 +2,7 @@ import { NextResponse, after } from "next/server";
 import { verifyAction, consumaTokenAzione } from "@/lib/actionToken";
 import { runCapture } from "@/lib/capture";
 import { UNDOABLE } from "@/lib/captureUndo";
-import { enqueueMacCommand, updateState, applyNetWorthDelta, applyDebtIncrement, readDailyLog, updateDailyLog } from "@/lib/store";
+import { enqueueMacCommand, updateState, updateProfile, readAppointmentsLight, deleteAppointmentById, applyNetWorthDelta, applyDebtIncrement, readDailyLog, updateDailyLog } from "@/lib/store";
 import { syncDebtToPeer } from "@/lib/link";
 import { eseguiAutomazioni } from "@/lib/automazioniEsegui";
 import { validatePiano } from "@/lib/piano";
@@ -58,7 +58,7 @@ export async function POST(request) {
       }
       // il piano resta come MISSIONE (obiettivo + passi): l'avanzamento si vede guardando i task completati
       const missione = nuovaMissione({ titolo: piano.titolo, passi });
-      if (missione) await updateState((st) => ({ ...st, profile: { ...st.profile, university: { ...(st.profile.university || {}), missioni: aggiungiMissione(st.profile.university?.missioni, missione) } } })).catch((e) => console.error("missione non salvata:", e?.message || e));
+      if (missione) await updateProfile((prev) => ({ ...prev, university: { ...(prev.university || {}), missioni: aggiungiMissione(prev.university?.missioni, missione) } })).catch((e) => console.error("missione non salvata:", e?.message || e));
       return NextResponse.json({ ok: fatti > 0, esito: fatti === piano.frasi.length ? `Piano «${piano.titolo}»: registrati tutti i ${fatti} passi.` : `Piano «${piano.titolo}»: registrati ${fatti} passi su ${piano.frasi.length}.` }, { status: fatti > 0 ? 200 : 500 });
     }
     if (action.kind === "completa_task" && typeof action.args?.id === "string") {
@@ -70,12 +70,12 @@ export async function POST(request) {
     if (action.kind === "modifica_giorno_studio") {
       // Ricontrollato qui sul piano di adesso: il gettone è firmato, ma il piano può essere cambiato nel frattempo.
       let esito = null;
-      await updateState((st) => {
-        const uni = st.profile.university || {};
+      await updateProfile((prev) => {
+        const uni = prev.university || {};
         const v = validaModificaGiorno(action.args, uni.studyPlan, esamiPerMateria(uni.studyPlan?.materie || [], uni.exams, getTodayKey()));
-        if (v.errore) { esito = { errore: v.errore }; return st; }
+        if (v.errore) { esito = { errore: v.errore }; return prev; }
         esito = { ok: `Studio del ${v.giorno} aggiornato.` };
-        return { ...st, profile: { ...st.profile, university: { ...uni, studyPlan: applicaModificaGiorno(uni.studyPlan, v) } } };
+        return { ...prev, university: { ...uni, studyPlan: applicaModificaGiorno(uni.studyPlan, v) } };
       });
       if (esito?.errore) return NextResponse.json({ error: esito.errore }, { status: 400 });
       return NextResponse.json({ ok: true, esito: esito.ok });
@@ -104,13 +104,13 @@ export async function POST(request) {
     if (action.kind === "sposta_giorno_studio") {
       const oggi = getTodayKey();
       let esito = null;
-      await updateState((st) => {
-        const uni = st.profile.university || {};
+      await updateProfile((prev) => {
+        const uni = prev.university || {};
         const esami = esamiPerMateria(uni.studyPlan?.materie || [], uni.exams, oggi);
         const v = validaSpostaGiornoStudio(action.args, uni.studyPlan, esami, oggi);
-        if (v.errore) { esito = { errore: v.errore }; return st; }
+        if (v.errore) { esito = { errore: v.errore }; return prev; }
         esito = { ok: `Studio spostato dal ${v.da} al ${v.a}.` };
-        return { ...st, profile: { ...st.profile, university: { ...uni, studyPlan: potaTracce(v.plan, oggi) } } };
+        return { ...prev, university: { ...uni, studyPlan: potaTracce(v.plan, oggi) } };
       });
       if (esito?.errore) return NextResponse.json({ error: esito.errore }, { status: 400 });
       return NextResponse.json({ ok: true, esito: esito.ok });
@@ -227,14 +227,10 @@ export async function POST(request) {
           if (!g.ok) return NextResponse.json({ error: g.motivo === "permesso" ? "Serve ricollegare Google Calendar nelle Impostazioni." : "Non sono riuscito a cancellare l'evento su Google Calendar." }, { status: g.motivo === "permesso" ? 403 : 500 });
           return NextResponse.json({ ok: true, esito: `Evento cancellato da Google Calendar: ${a.titolo || "appuntamento"}.` });
         }
-        let target = null;
-        await updateState((st) => {
-          const list = st.appointments || [];
-          target = list.find((x) => x.id === a.jarvisId) || null;
-          if (!target) return st;
-          return { ...st, appointments: list.filter((x) => x.id !== a.jarvisId) };
-        });
+        const list = await readAppointmentsLight();
+        const target = list.find((x) => x.id === a.jarvisId) || null;
         if (!target) return NextResponse.json({ error: "Quell'appuntamento non c'è più." }, { status: 404 });
+        await deleteAppointmentById(target.id);
         if (target.appleEventUrl) after(() => deleteAppleCalendarEvent(target.appleEventUrl));
         const g = await deleteGoogleCalendarEvent(target);
         return NextResponse.json({ ok: true, esito: g.ok ? `Appuntamento cancellato da Jarvis e Google Calendar: ${target.title}.` : `Appuntamento cancellato da Jarvis: ${target.title}.` });

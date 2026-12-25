@@ -1,6 +1,6 @@
 import { NextResponse, after } from "next/server";
 import { preparaCache } from "@/lib/shoppingList";
-import { updateState, readProfile, salvaDietaSpesa } from "@/lib/store";
+import { updateProfile, readProfile, salvaDietaSpesa } from "@/lib/store";
 import { extractDietPlan } from "@/lib/dietScan";
 import { validateImagePayload } from "@/lib/imageUpload";
 
@@ -37,23 +37,23 @@ export async function POST(request) {
     return NextResponse.json({ error: "non sono riuscito a leggere questa scheda — riprova con foto più nitide o con un file diverso" }, { status: 502 });
   }
 
-  const updated = await updateState((state) => {
+  const profile = await updateProfile((prev) => {
     // Se la dieta specifica un target d'acqua, l'abitudine "Acqua" segue —
     // niente più un obiettivo a bicchieri scelto a caso, ma le bottiglie
     // vere che servono per arrivarci (bottleSizeLiters, modificabile in
     // Abitudini). Tocca solo quell'abitudine, e solo se la scheda dà
     // davvero un numero — altrimenti resta quello che c'era.
     const habits = dietPlan.target.waterLiters
-      ? state.profile.habits.map((h) => {
+      ? prev.habits.map((h) => {
           if (h.id !== "acqua" || h.type !== "counter") return h;
           const bottleSizeLiters = h.bottleSizeLiters || 0.5;
           return { ...h, bottleSizeLiters, goal: Math.max(1, Math.round(dietPlan.target.waterLiters / bottleSizeLiters)) };
         })
-      : state.profile.habits;
+      : prev.habits;
     // L'obiettivo di calorie dell'app segue la scheda nuova: prima restava quello vecchio e i conti (barra, "ancora disponibili") sbagliavano.
     const kcal = Math.round(Number(dietPlan.target?.kcal));
-    const calorieGoal = Number.isFinite(kcal) && kcal > 0 ? kcal : state.profile.calorieGoal;
-    return { ...state, profile: { ...state.profile, dietPlan, habits, calorieGoal } };
+    const calorieGoal = Number.isFinite(kcal) && kcal > 0 ? kcal : prev.calorieGoal;
+    return { ...prev, dietPlan, habits, calorieGoal };
   });
 
   // La dieta è nuova: si leggono subito i suoi pasti, in sottofondo, così "Genera lista della spesa" è poi immediato.
@@ -68,7 +68,7 @@ export async function POST(request) {
     }
   });
 
-  return NextResponse.json({ dietPlan: updated.profile.dietPlan, habits: updated.profile.habits, calorieGoal: updated.profile.calorieGoal });
+  return NextResponse.json({ dietPlan: profile.dietPlan, habits: profile.habits, calorieGoal: profile.calorieGoal });
 }
 
 export async function DELETE() {

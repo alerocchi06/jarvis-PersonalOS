@@ -10,19 +10,22 @@ import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import Ico from "./Ico";
 import { useTelefono } from "@/lib/useTelefono";
 import { useIsMobile } from "@/lib/useIsMobile";
-import Pc3 from "./Pc3";
-import RiepilogoUni from "./pc/RiepilogoUni";
+import dynamic from "next/dynamic";
 import PianoStudioCard from "./PianoStudioCard";
-import InterrogazioneCard from "./InterrogazioneCard";
-import RipassoCard from "./RipassoCard";
-import AppuntiCard from "./AppuntiCard";
-import CardLezioneAudio from "./CardLezioneAudio";
-import CardLaboratorioFisica from "./CardLaboratorioFisica";
-import ImportaPiano from "./ImportaPiano";
 import { suCopiaFresca } from "@/lib/universitaSalva";
 import TitoloGrande from "./TitoloGrande";
 import { IconClipboardCheck, IconCap } from "./icons";
 import { haFunzione, pcJarvis } from "@/lib/app";
+
+// Sotto-schede e viste desktop caricate a richiesta per rendere istantanea l'apertura di Università su iPhone.
+const Pc3 = dynamic(() => import("./Pc3"), { ssr: false });
+const RiepilogoUni = dynamic(() => import("./pc/RiepilogoUni"), { ssr: false });
+const InterrogazioneCard = dynamic(() => import("./InterrogazioneCard"), { ssr: false });
+const RipassoCard = dynamic(() => import("./RipassoCard"), { ssr: false });
+const AppuntiCard = dynamic(() => import("./AppuntiCard"), { ssr: false });
+const CardLezioneAudio = dynamic(() => import("./CardLezioneAudio"), { ssr: false });
+const CardLaboratorioFisica = dynamic(() => import("./CardLaboratorioFisica"), { ssr: false });
+const ImportaPiano = dynamic(() => import("./ImportaPiano"), { ssr: false });
 
 // Solo-Jarvis (come i biglietti o Restoo): l'orario delle lezioni è
 // personale a chi studia, non ha senso in Profilo2. Vive in un solo campo
