@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readProfile, updateState } from "@/lib/store";
+import { readProfile, updateProfile } from "@/lib/store";
 import { getTeamFixtures, getRoundFixtures, getLeaguePastEvents, getLeagueNextEvents, getLeagueTable, searchTeams } from "@/lib/sportsdb";
 import { getEspnTeamSnapshot } from "@/lib/espn";
 import { getOpenFootballRound, getOpenFootballNextMatch, isSameTeam } from "@/lib/openfootball";
@@ -232,18 +232,12 @@ export async function POST(request) {
     leagueId: body.leagueId || null,
     badge: body.badge || null,
   };
-  const updated = await updateState((state) => ({
-    ...state,
-    profile: { ...state.profile, favoriteTeam: team },
-  }));
+  const profile = await updateProfile({ favoriteTeam: team });
 
-  return NextResponse.json({ team: updated.profile.favoriteTeam });
+  return NextResponse.json({ team: profile.favoriteTeam });
 }
 
 export async function DELETE() {
-  const updated = await updateState((state) => ({
-    ...state,
-    profile: { ...state.profile, favoriteTeam: null },
-  }));
-  return NextResponse.json({ team: updated.profile.favoriteTeam });
+  const profile = await updateProfile({ favoriteTeam: null });
+  return NextResponse.json({ team: profile.favoriteTeam });
 }

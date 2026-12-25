@@ -512,8 +512,7 @@ button, .app-tabbar, #topbar nav, .ios-segmented { -webkit-user-select: none; us
 #card-sport .sport-tab small { font-size: var(--fs-2xs); }
 /* Palestra: i campi hanno nomi per esteso; l'esercizio occupa una riga intera. */
 /* Spese: i tre totali sempre su una riga, le note sotto; la tendina come le altre. */
-#card-spese .expense-totals { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: space-between; gap: 8px 12px; }
-#card-spese .expense-totals b { font-size: 20px; white-space: nowrap; }
+/* (consolidato in 05-dieta-spese-mercati.css per evitare conflitto display flex/grid) */
 #card-spese .expense-notes { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-xs); color: var(--text-dim); }
 #card-spese .expense-notes .expense-vs { display: block; margin: 0; }
 #card-spese .expense-notes .expense-pace { display: block; margin: 0; }

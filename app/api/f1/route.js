@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readProfile, updateState } from "@/lib/store";
+import { readProfile, updateProfile } from "@/lib/store";
 import { getNextRace, getLastRaceResult, getConstructorStandings, getTeamDrivers } from "@/lib/f1";
 
 export async function GET() {
@@ -35,18 +35,12 @@ export async function POST(request) {
   if (!body?.id || !body?.name) return NextResponse.json({ error: "serve una scuderia" }, { status: 400 });
 
   const team = { id: body.id, name: body.name };
-  const updated = await updateState((state) => ({
-    ...state,
-    profile: { ...state.profile, favoriteF1Team: team },
-  }));
+  const profile = await updateProfile({ favoriteF1Team: team });
 
-  return NextResponse.json({ team: updated.profile.favoriteF1Team });
+  return NextResponse.json({ team: profile.favoriteF1Team });
 }
 
 export async function DELETE() {
-  const updated = await updateState((state) => ({
-    ...state,
-    profile: { ...state.profile, favoriteF1Team: null },
-  }));
-  return NextResponse.json({ team: updated.profile.favoriteF1Team });
+  const profile = await updateProfile({ favoriteF1Team: null });
+  return NextResponse.json({ team: profile.favoriteF1Team });
 }

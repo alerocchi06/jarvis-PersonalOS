@@ -15,7 +15,7 @@ import { summarizeAgents, formatAgentsText } from "@/lib/agentStats";
 import { buildOpenTableUrl, buildMapsUrl, buildFlightSearchUrl, buildHotelSearchUrl, buildActivitiesSearchUrl } from "@/lib/booking";
 import { removeCaptureRecord, UNDOABLE } from "@/lib/captureUndo";
 import {
-  updateState,
+  updateTaskById,
   createEmailDraft,
   readEmailDraft,
   deleteEmailDraft,
@@ -538,10 +538,7 @@ async function handleCallbackQuery(callbackQuery) {
     const taskId = param1;
     const urgenza = param2;
     const fascia = fasciaFromUrgenza(urgenza);
-    await updateState((state) => ({
-      ...state,
-      tasks: state.tasks.map((t) => (t.id === taskId ? { ...t, fascia } : t)),
-    }));
+    await updateTaskById(taskId, { fascia });
     await answerCallbackQuery(callbackQuery.id, `Spostato a: ${URGENCY_LABELS[urgenza] || urgenza}`);
     return;
   }

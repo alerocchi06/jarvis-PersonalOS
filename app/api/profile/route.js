@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { haFunzione } from "@/lib/app";
 import { validaElenco } from "@/lib/automazioni";
-import { readProfile, updateState } from "@/lib/store";
+import { readProfile, updateProfile } from "@/lib/store";
 import { readStreakDetails } from "@/lib/streak";
 
 // ?light=1: senza dieta e lista della spesa (vedi PROFILE_LIGHT_COLUMNS in
@@ -61,11 +61,8 @@ export async function PATCH(request) {
   }
 
   try {
-    const updated = await updateState((state) => ({
-      ...state,
-      profile: { ...state.profile, ...patch },
-    }));
-    return NextResponse.json({ profile: updated.profile });
+    const profile = await updateProfile(patch);
+    return NextResponse.json({ profile });
   } catch (error) {
     console.error("scrittura profilo fallita:", error);
     return NextResponse.json({ error: error.message || "scrittura fallita" }, { status: 500 });

@@ -3,16 +3,19 @@
 import { campionatoFermo, PAUSA_F1, PAUSA_CALCIO } from "@/lib/f1Stagione";
 import { useEffect, useRef, useState } from "react";
 import { reazioniCasa } from "@/lib/casaReazioni";
-import CardCalendario from "./CardCalendario";
-import CardDailyPlanner from "./CardDailyPlanner";
-import CardNews from "./CardNews";
-import CardSport from "./CardSport";
-import CardAbitudini from "./CardAbitudini";
-import CardF1 from "./CardF1";
 import dynamic from "next/dynamic";
+import CardNews from "./CardNews";
 import HomeRiquadri from "./HomeRiquadri";
 import MiniTask from "./MiniTask";
 import HomeMercati from "./HomeMercati";
+
+// Schede pesanti o solo-desktop/foglio: caricate a richiesta per alleggerire il primo avvio su iPhone.
+const CardCalendario = dynamic(() => import("./CardCalendario"), { ssr: false });
+const CardDailyPlanner = dynamic(() => import("./CardDailyPlanner"), { ssr: false });
+const CardSport = dynamic(() => import("./CardSport"), { ssr: false });
+const CardAbitudini = dynamic(() => import("./CardAbitudini"), { ssr: false });
+const CardF1 = dynamic(() => import("./CardF1"), { ssr: false });
+const Pc3 = dynamic(() => import("./Pc3"), { ssr: false });
 import { useHomeDati } from "@/lib/useHomeDati";
 import { getCurrentHour, getTodayKey } from "@/lib/date";
 import { faseDelGiorno, prossimoPastoDaFare } from "@/lib/homeFase";
@@ -30,7 +33,6 @@ import { ROOMS } from "@/lib/casaPixel";
 import { useTelefono } from "@/lib/useTelefono";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import TitoloGrande from "./TitoloGrande";
-import Pc3 from "./Pc3";
 import { useIsMobile } from "@/lib/useIsMobile";
 import { useWeather } from "@/lib/useWeather";
 import { IconRepeat, IconTrophy, IconFlag } from "./icons";

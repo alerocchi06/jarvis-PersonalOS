@@ -2,9 +2,10 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { IconSettings, IconHeart, IconEye, IconEyeOff, IconSearch, IconHome, IconList, IconPulse, IconClipboardCheck, IconBook, IconTarget, IconSparkles, IconBell, IconNews, IconFork, IconSun, IconWallet, IconChecklist, IconCap, IconCalendar } from "./icons";
+import dynamic from "next/dynamic";
 import FoglioProfilo from "./FoglioProfilo";
 import FacciaJarvis from "./FacciaJarvis";
-import PaletteComandi from "./PaletteComandi";
+const PaletteComandi = dynamic(() => import("./PaletteComandi"), { ssr: false });
 import { AGENT_LIST } from "@/lib/agents";
 import { FUORI_BARRA } from "@/lib/scorciatoie";
 import Personaggino from "./Personaggino";
