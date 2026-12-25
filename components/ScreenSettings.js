@@ -136,27 +136,19 @@ export default function ScreenSettings({ active }) {
     setHiddenCards(readHiddenCards());
   }
 
-  // Spazio Supabase usato — letto una volta all'apertura di Impostazioni,
-  // non un giro periodico (vedi app/api/system/db-size).
+  // Spazio Supabase, costi AI e voce: si leggono solo aprendo "Dati e backup" o cercando, non al primo ingresso in Impostazioni.
   const [dbSize, setDbSize] = useState(null);
-  useEffect(() => {
-    fetch("/api/system/db-size").then((r) => r.json()).then(setDbSize).catch(() => {});
-  }, []);
-
-  // Costo stimato delle chiamate al modello con ricerca web ("tieni
-  // d'occhio", "cercami") — nato dalla sera in cui i test hanno esaurito
-  // il credito Anthropic senza nessun modo di vederlo in anticipo.
   const [apiCosts, setApiCosts] = useState(null);
   const [showApiCosts, setShowApiCosts] = useState(false);
-  useEffect(() => {
-    fetch("/api/system/api-costs").then((r) => r.json()).then(setApiCosts).catch(() => {});
-  }, []);
-  // Voce (ElevenLabs, tetto mensile): stessa idea di apiCosts qui sopra,
-  // farlo vedere prima che diventi un problema, non dopo.
   const [voiceMemoryUsage, setVoiceMemoryUsage] = useState(null);
+  const datiLetti = useRef(false);
   useEffect(() => {
+    if ((cat !== "dati" && !searching) || datiLetti.current) return;
+    datiLetti.current = true;
+    fetch("/api/system/db-size").then((r) => r.json()).then(setDbSize).catch(() => {});
+    fetch("/api/system/api-costs").then((r) => r.json()).then(setApiCosts).catch(() => {});
     fetch("/api/system/voice-memory-usage").then((r) => r.json()).then(setVoiceMemoryUsage).catch(() => {});
-  }, []);
+  }, [cat, searching]);
   useEffect(() => {
     try { setLastBackup(localStorage.getItem(BACKUP_KEY)); } catch {}
   }, []);
@@ -850,10 +842,10 @@ export default function ScreenSettings({ active }) {
       )}
 
       <div ref={catsRef} className={aSchede ? "imp-chiuse" : undefined} onClick={aSchede ? apriChiudi : undefined} onKeyDown={aSchede ? apriChiudi : undefined}>
-        <SettingsProfilo cat={cat} chooseOrbMode={chooseOrbMode} form={form} handleSubmit={handleSubmit} handsFree={handsFree} hiddenCards={hiddenCards} orbMode={orbMode} saveError={saveError} savedAt={savedAt} saving={saving} searching={searching} setForm={setForm} setHandsFree={setHandsFree} setTheme={setTheme} theme={theme} toggleCardHidden={toggleCardHidden} usageStats={usageStats} />
-        <SettingsAvvisi active={active} cat={cat} handleDisablePush={handleDisablePush} handleEnablePush={handleEnablePush} handleToggleMealReminders={handleToggleMealReminders} handleToggleMedicineReminders={handleToggleMedicineReminders} handleToggleMorningBriefing={handleToggleMorningBriefing} handleToggleVacation={handleToggleVacation} handleToggleWeeklySummary={handleToggleWeeklySummary} handleToggleWeightReminder={handleToggleWeightReminder} handleVacationUntilChange={handleVacationUntilChange} isMobile={isMobile} profile={profile} pushError={pushError} pushStatus={pushStatus} searching={searching} />
-        <SettingsCollegamenti EXTERNAL_LINKS={EXTERNAL_LINKS} active={active} cat={cat} connectedLinks={connectedLinks} dueTocchi={dueTocchi} googleAuthMessage={googleAuthMessage} googleBusy={googleBusy} googleValido={googleValido} handleAcceptCode={handleAcceptCode} handleAddRestaurant={handleAddRestaurant} handleDeleteRestaurant={handleDeleteRestaurant} handleDisconnectGoogle={handleDisconnectGoogle} handleGenerateInvite={handleGenerateInvite} handleSaveTicketQuery={handleSaveTicketQuery} handleToggleLiberoAlerts={handleToggleLiberoAlerts} handleToggleTicketAlerts={handleToggleTicketAlerts} handleUnlink={handleUnlink} invite={invite} linkBusy={linkBusy} linkError={linkError} newRestaurantName={newRestaurantName} newRestaurantPhone={newRestaurantPhone} newRestaurantUrl={newRestaurantUrl} pasteCode={pasteCode} pasteUrl={pasteUrl} profile={profile} restaurantBusy={restaurantBusy} restaurantError={restaurantError} restaurants={restaurants} searching={searching} setNewRestaurantName={setNewRestaurantName} setNewRestaurantPhone={setNewRestaurantPhone} setNewRestaurantUrl={setNewRestaurantUrl} setPasteCode={setPasteCode} setPasteUrl={setPasteUrl} setTicketQueryDraft={setTicketQueryDraft} ticketQueryDraft={ticketQueryDraft} />
-        <SettingsDati BACKUP_KEY={BACKUP_KEY} apiCosts={apiCosts} cancelRestore={cancelRestore} cat={cat} confirmRestore={confirmRestore} copieAuto={copieAuto} dbSize={dbSize} handleRestoreFilePicked={handleRestoreFilePicked} lastBackup={lastBackup} restoreError={restoreError} restorePreview={restorePreview} restoreResult={restoreResult} restoreStep={restoreStep} searching={searching} setLastBackup={setLastBackup} setShowApiCosts={setShowApiCosts} setTipsOpen={setTipsOpen} showApiCosts={showApiCosts} tipsOpen={tipsOpen} voiceMemoryUsage={voiceMemoryUsage} />
+        {(searching || cat === "profilo") && <SettingsProfilo cat={cat} chooseOrbMode={chooseOrbMode} form={form} handleSubmit={handleSubmit} handsFree={handsFree} hiddenCards={hiddenCards} orbMode={orbMode} saveError={saveError} savedAt={savedAt} saving={saving} searching={searching} setForm={setForm} setHandsFree={setHandsFree} setTheme={setTheme} theme={theme} toggleCardHidden={toggleCardHidden} usageStats={usageStats} />}
+        {(searching || cat === "avvisi") && <SettingsAvvisi active={active} cat={cat} handleDisablePush={handleDisablePush} handleEnablePush={handleEnablePush} handleToggleMealReminders={handleToggleMealReminders} handleToggleMedicineReminders={handleToggleMedicineReminders} handleToggleMorningBriefing={handleToggleMorningBriefing} handleToggleVacation={handleToggleVacation} handleToggleWeeklySummary={handleToggleWeeklySummary} handleToggleWeightReminder={handleToggleWeightReminder} handleVacationUntilChange={handleVacationUntilChange} isMobile={isMobile} profile={profile} pushError={pushError} pushStatus={pushStatus} searching={searching} />}
+        {(searching || cat === "collegamenti") && <SettingsCollegamenti EXTERNAL_LINKS={EXTERNAL_LINKS} active={active} cat={cat} connectedLinks={connectedLinks} dueTocchi={dueTocchi} googleAuthMessage={googleAuthMessage} googleBusy={googleBusy} googleValido={googleValido} handleAcceptCode={handleAcceptCode} handleAddRestaurant={handleAddRestaurant} handleDeleteRestaurant={handleDeleteRestaurant} handleDisconnectGoogle={handleDisconnectGoogle} handleGenerateInvite={handleGenerateInvite} handleSaveTicketQuery={handleSaveTicketQuery} handleToggleLiberoAlerts={handleToggleLiberoAlerts} handleToggleTicketAlerts={handleToggleTicketAlerts} handleUnlink={handleUnlink} invite={invite} linkBusy={linkBusy} linkError={linkError} newRestaurantName={newRestaurantName} newRestaurantPhone={newRestaurantPhone} newRestaurantUrl={newRestaurantUrl} pasteCode={pasteCode} pasteUrl={pasteUrl} profile={profile} restaurantBusy={restaurantBusy} restaurantError={restaurantError} restaurants={restaurants} searching={searching} setNewRestaurantName={setNewRestaurantName} setNewRestaurantPhone={setNewRestaurantPhone} setNewRestaurantUrl={setNewRestaurantUrl} setPasteCode={setPasteCode} setPasteUrl={setPasteUrl} setTicketQueryDraft={setTicketQueryDraft} ticketQueryDraft={ticketQueryDraft} />}
+        {(searching || cat === "dati") && <SettingsDati BACKUP_KEY={BACKUP_KEY} apiCosts={apiCosts} cancelRestore={cancelRestore} cat={cat} confirmRestore={confirmRestore} copieAuto={copieAuto} dbSize={dbSize} handleRestoreFilePicked={handleRestoreFilePicked} lastBackup={lastBackup} restoreError={restoreError} restorePreview={restorePreview} restoreResult={restoreResult} restoreStep={restoreStep} searching={searching} setLastBackup={setLastBackup} setShowApiCosts={setShowApiCosts} setTipsOpen={setTipsOpen} showApiCosts={showApiCosts} tipsOpen={tipsOpen} voiceMemoryUsage={voiceMemoryUsage} />}
       </div>
     </section>
   );
