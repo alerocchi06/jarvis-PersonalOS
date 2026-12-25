@@ -11,13 +11,19 @@ All notable milestones of **Jarvis — Personal OS**.
   - Natural-language Stylist with deterministic rules plus validated free-LLM fallback for open-ended style requests.
 - **Gemini Charon TTS with Privacy Shield (`lib/voceCharon.js`, `lib/voceServer.js`, `lib/speech.js`)**:
   - Optional Google Gemini TTS (`Charon` voice) with PCM-to-WAV conversion and strict privacy gating (sensitive money/health/mail phrases never leave to free-tier Google TTS).
-- **Telegram Voice Replies & One-Tap Chat Forwarding (`lib/telegramVoce.js`, `lib/telegram.js`, `app/api/inoltra/route.js`, `components/CaptureProposte.js`)**:
-  - Incoming Telegram voice notes (or explicit audio requests) receive both text and synthesized audio replies; web answers include a one-tap **Invia in chat** button to WhatsApp/Telegram.
+- **Telegram & WhatsApp Voice Replies + One-Tap Chat Forwarding (`lib/telegramVoce.js`, `lib/telegram.js`, `lib/whatsappGiro.js`, `app/api/inoltra/route.js`, `components/CaptureProposte.js`)**:
+  - Incoming Telegram and WhatsApp voice notes (or explicit audio requests) receive both text and synthesized audio replies; web answers include a one-tap **Invia in chat** button to WhatsApp/Telegram.
+- **Hands-Free Photo Mode for Smart Glasses / WhatsApp (`lib/fotoOcchiali.js`, `lib/siriScreenshot.js`, `lib/whatsappGiro.js`)**:
+  - Photos sent to WhatsApp (including from Ray-Ban Meta Gen 2) are privately analyzed on Claude to auto-log meals (with kcal/macros + voice reply), save whiteboard/slide notes to Memory, read receipts, capture events, or answer visual questions with a spoken voice note.
+- **Zero-Token Availability («Quando sono libero?» / `/libero`, `lib/disponibilita.js`)**:
+  - Computes privacy-safe free calendar slots in 0 tokens across App, WhatsApp, and Telegram without ever exposing private event titles.
+- **Mobile Ergonomics & Performance Overhaul**:
+  - Eliminated iOS Safari auto-zoom on inputs (`font-size >= 16px`), added native swipe-down dismissal on the profile sheet, ensured ≥40px touch targets, lazy-loaded heavy sub-views across all main screens, and replaced 19 full-state DB writes with single-table targeted operations.
 - **Event-Dependent Timed Reminders (`lib/promemoriaTemporale.js`, `lib/promemoriaServer.js`, `app/api/appointments/[id]/route.js`, `app/api/cron/voli/route.js`)**:
   - Natural reminders linked to calendar events (*"ricordami un'ora prima di..."*) that trigger automatic 15-minute cron alerts and cascade automatically when the parent event is moved or deleted.
 - **Full Roadmap Mark XIV → Mark XX**:
   - Backup pre-flight validation, study session & exam planning helpers, interactive Physics Lab & verifiable audio lectures, personal tools, device continuity, profile collaboration, browser New Tab (`/nuova-scheda`), and Italian dictation helpers.
-- **1,204 unit tests passing** across the full suite.
+- **1,207 unit tests passing** across the full suite.
 
 ## [1.2.2] — 2026-12-19
 
