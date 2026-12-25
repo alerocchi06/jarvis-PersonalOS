@@ -34,6 +34,7 @@ import {
   readNoteDi,
 } from "@/lib/store";
 import { PERSONALIZZA_NOTE_KIND, parsePersonalizzaDaNote, abbinaComandoRapido } from "@/lib/personalizzaUtente";
+import { eRichiestaDisponibilita, giorniRichiestiDaTesto, calcolaDisponibilita, formattaDisponibilita } from "@/lib/disponibilita";
 import { sendEmail } from "@/lib/mailer";
 import { getTodayKey, getDateKey } from "@/lib/date";
 import { fetchT } from "@/lib/fetchTimeout";
@@ -315,6 +316,19 @@ async function handleMessage(message) {
       await sendMessage(chatId, rapido.risposta.slice(0, 4000));
       return;
     }
+  }
+
+  if (!inGroup && eRichiestaDisponibilita(text)) {
+    const [ical, propri] = await Promise.all([
+      getCalendarEvents().catch(() => ({ events: [] })),
+      readAppointmentsLight().catch(() => []),
+    ]);
+    const giorni = calcolaDisponibilita([...(ical.events || []), ...(propri || [])], {
+      giorni: giorniRichiestiDaTesto(text),
+      timeZone: process.env.USER_TIMEZONE || "Europe/Rome",
+    });
+    await sendMessage(chatId, formattaDisponibilita(giorni).replace(/\*/g, "").slice(0, 4000));
+    return;
   }
 
   // Una domanda ("quanto ho speso questo mese?") vuole una risposta, non
