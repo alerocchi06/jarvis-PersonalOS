@@ -6,11 +6,12 @@ import { getTodayKey } from "@/lib/date";
 // niente modello, niente scrittura (Parte 5.6). Le medie contano solo i
 // giorni con almeno un pasto registrato — un giorno senza dati è un giorno
 // in cui non hai registrato, non un giorno in cui non hai mangiato.
-export async function GET() {
+export async function GET(request) {
   try {
-
+    const rawDays = Number(new URL(request.url).searchParams.get("days"));
+    const days = Number.isFinite(rawDays) && rawDays >= 1 && rawDays <= 30 ? Math.floor(rawDays) : 30;
     const todayKey = getTodayKey();
-    const fromKey = new Date(Date.parse(`${todayKey}T12:00:00Z`) - 29 * 86400000).toISOString().slice(0, 10);
+    const fromKey = new Date(Date.parse(`${todayKey}T12:00:00Z`) - (days - 1) * 86400000).toISOString().slice(0, 10);
 
     // Solo pasti e salute: abitudini e medicine di 30 giorni non servono qui.
     const logs = await readDailyLogs(fromKey, todayKey, { columns: "date,meals,health" });

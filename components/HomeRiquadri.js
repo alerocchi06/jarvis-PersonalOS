@@ -66,9 +66,12 @@ export default function HomeRiquadri({ dati, onChangeScreen, onApriGiornata, sot
   // il sonno di stanotte per i tre numeri di Oggi (solo nuova struttura): /api/health, già in memoria se Corpo o Cibo l'hanno letto
   const [sonno, setSonno] = useState(null);
   useEffect(() => {
-    if (!haFunzione("struttura2") || !oggi) return;
+    if (!haFunzione("struttura2") || !oggi) return undefined;
     const ieri = new Date(Date.parse(`${oggi}T12:00:00Z`) - 86400000).toISOString().slice(0, 10);
-    cachedFetch("/api/health", { ttlMs: 10 * 60000 }).then((h) => setSonno(sonnoRecente(h?.rows, oggi, ieri))).catch(() => {});
+    const t = setTimeout(() => {
+      cachedFetch("/api/health?days=2", { ttlMs: 10 * 60000 }).then((h) => setSonno(sonnoRecente(h?.rows, oggi, ieri))).catch(() => {});
+    }, 120);
+    return () => clearTimeout(t);
   }, [oggi]);   // il giro del mattino: una volta al giorno, chiuso con un tocco (parte chiuso per non lampeggiare)
   useEffect(() => {
     setPrivato(getPrivacyMode());
