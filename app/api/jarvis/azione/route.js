@@ -2,7 +2,7 @@ import { NextResponse, after } from "next/server";
 import { verifyAction, consumaTokenAzione } from "@/lib/actionToken";
 import { runCapture } from "@/lib/capture";
 import { UNDOABLE } from "@/lib/captureUndo";
-import { enqueueMacCommand, updateState, updateProfile, readAppointmentsLight, deleteAppointmentById, applyNetWorthDelta, applyDebtIncrement, readDailyLog, updateDailyLog } from "@/lib/store";
+import { enqueueMacCommand, updateState, updateProfile, readAppointmentsLight, addAppointment, readAppointmentById, updateAppointmentById, deleteAppointmentById, applyNetWorthDelta, applyDebtIncrement, readDailyLog, updateDailyLog } from "@/lib/store";
 import { syncDebtToPeer } from "@/lib/link";
 import { eseguiAutomazioni } from "@/lib/automazioniEsegui";
 import { validatePiano } from "@/lib/piano";
@@ -192,12 +192,10 @@ export async function POST(request) {
           createdAt: new Date().toISOString(),
           outdoor: false,
         };
-        let doppio = null;
-        await updateState((st) => {
-          doppio = trovaDoppio(st.appointments, appointment.title, appointment.start);
-          return doppio ? st : { ...st, appointments: [...(st.appointments || []), appointment] };
-        });
+        const existing = await readAppointmentsLight();
+        const doppio = trovaDoppio(existing, appointment.title, appointment.start);
         if (doppio) return NextResponse.json({ ok: true, esito: `C'era già in calendario: ${doppio.title}.` });
+        await addAppointment(appointment);
         const g = await pushGoogleCalendarEvent({ id: appointment.id, title: appointment.title, start: appointment.start, end: appointment.end });
         return NextResponse.json({ ok: true, esito: g.ok ? `Appuntamento aggiunto su Jarvis e Google Calendar: ${appointment.title}.` : `Appuntamento aggiunto su Jarvis: ${appointment.title}.` });
       }
@@ -207,15 +205,12 @@ export async function POST(request) {
           if (!g.ok) return NextResponse.json({ error: g.motivo === "permesso" ? "Serve ricollegare Google Calendar nelle Impostazioni." : "Non sono riuscito ad aggiornare l'evento su Google Calendar." }, { status: g.motivo === "permesso" ? 403 : 500 });
           return NextResponse.json({ ok: true, esito: `Evento spostato su Google Calendar: ${a.titolo || "appuntamento"}.` });
         }
-        let before = null;
-        let updated = null;
-        await updateState((st) => {
-          const list = st.appointments || [];
-          const idx = list.findIndex((x) => x.id === a.jarvisId);
-          if (idx === -1) return st;
-          before = list[idx];
-          updated = { ...before, title: a.titolo || before.title, start: new Date(a.start).toISOString(), end: new Date(a.end).toISOString() };
-          return { ...st, appointments: list.map((x, i) => (i === idx ? updated : x)) };
+        const before = await readAppointmentById(a.jarvisId);
+        if (!before) return NextResponse.json({ error: "Quell'appuntamento non c'è più." }, { status: 404 });
+        const updated = await updateAppointmentById(before.id, {
+          title: a.titolo || before.title,
+          start: new Date(a.start).toISOString(),
+          end: new Date(a.end).toISOString(),
         });
         if (!updated) return NextResponse.json({ error: "Quell'appuntamento non c'è più." }, { status: 404 });
         const g = await updateGoogleCalendarEvent({ id: updated.id, title: updated.title, start: updated.start, end: updated.end, oldTitle: before.title, oldStart: before.start });
