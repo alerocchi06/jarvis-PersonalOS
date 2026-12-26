@@ -26,6 +26,7 @@ const AppuntiCard = dynamic(() => import("./AppuntiCard"), { ssr: false });
 const CardLezioneAudio = dynamic(() => import("./CardLezioneAudio"), { ssr: false });
 const CardLaboratorioFisica = dynamic(() => import("./CardLaboratorioFisica"), { ssr: false });
 const ImportaPiano = dynamic(() => import("./ImportaPiano"), { ssr: false });
+const CardFocusRapido = dynamic(() => import("./CardFocusRapido"), { ssr: false });
 
 // Solo-Jarvis (come i biglietti o Restoo): l'orario delle lezioni è
 // personale a chi studia, non ha senso in Profilo2. Vive in un solo campo
@@ -681,7 +682,10 @@ export default function ScreenUniversita({ active }) {
           )}
         </div>
 
-        <div className="uni-parte" hidden={nasc("piano")}><PianoStudioCard university={university} persist={persist} subjects={subjects} colorOf={(subject) => subjectColorVar(subject, subjects, university.subjectColors)} /></div>
+        <div className="uni-parte" hidden={nasc("piano")}>
+          <CardFocusRapido />
+          <PianoStudioCard university={university} persist={persist} subjects={subjects} colorOf={(subject) => subjectColorVar(subject, subjects, university.subjectColors)} />
+        </div>
         <div className="uni-parte" hidden={nasc("studio")}>
           <InterrogazioneCard university={university} persist={persist} subjects={subjects} />
           <CardLezioneAudio university={university} persist={persist} subjects={subjects} />
