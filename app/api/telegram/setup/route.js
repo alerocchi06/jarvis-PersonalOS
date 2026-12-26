@@ -12,6 +12,8 @@ const COMMANDS = [
   { command: "spese", description: "Spese e budget del mese" },
   { command: "debiti", description: "Debiti e crediti in sospeso" },
   { command: "calorie", description: "Calorie e macro mangiati oggi" },
+  { command: "abitudini", description: "Abitudini e acqua di oggi" },
+  { command: "prestiti", description: "Chi ha le mie cose e cosa restituire" },
   { command: "esami", description: "Prossimi esami e conto alla rovescia" },
   { command: "settimana", description: "Riepilogo della settimana" },
   { command: "umore", description: "Segna come è andata la giornata" },

@@ -32,17 +32,9 @@ import {
   recordTelegramUpdateId,
   addShoppingListItem,
   readNoteDi,
-  readExpensesSince,
-  readDailyLog,
-  readDebts,
 } from "@/lib/store";
 import { PERSONALIZZA_NOTE_KIND, parsePersonalizzaDaNote, abbinaComandoRapido } from "@/lib/personalizzaUtente";
-import { eRichiestaDisponibilita, giorniRichiestiDaTesto, calcolaDisponibilita, formattaDisponibilita } from "@/lib/disponibilita";
-import { eRichiestaSpeseMese, calcolaRiepilogoSpeseMese, formattaRiepilogoSpese } from "@/lib/riepilogoSpese";
-import { eRichiestaEsami, preparaProssimiEsami, formattaEsami } from "@/lib/riepilogoEsami";
-import { eRichiestaSera, componiRiepilogoSera } from "@/lib/riepilogoSera";
-import { eRichiestaDebiti, preparaRiepilogoDebiti, formattaRiepilogoDebiti } from "@/lib/riepilogoDebiti";
-import { eRichiestaNutrizioneOggi, componiRiepilogoNutrizione } from "@/lib/riepilogoNutrizione";
+import { provaRispostaDiretta } from "@/lib/rispostaDirettaServer";
 import { sendEmail } from "@/lib/mailer";
 import { getTodayKey, getDateKey } from "@/lib/date";
 import { fetchT } from "@/lib/fetchTimeout";
@@ -326,74 +318,12 @@ async function handleMessage(message) {
     }
   }
 
-  if (!inGroup && eRichiestaDisponibilita(text)) {
-    const [ical, propri] = await Promise.all([
-      getCalendarEvents().catch(() => ({ events: [] })),
-      readAppointmentsLight().catch(() => []),
-    ]);
-    const giorni = calcolaDisponibilita([...(ical.events || []), ...(propri || [])], {
-      giorni: giorniRichiestiDaTesto(text),
-      timeZone: process.env.USER_TIMEZONE || "Europe/Rome",
-    });
-    await sendMessage(chatId, formattaDisponibilita(giorni).replace(/\*/g, "").slice(0, 4000));
-    return;
-  }
-
-  if (!inGroup && eRichiestaSpeseMese(text)) {
-    const oggiKey = getTodayKey();
-    const inizioMese = `${oggiKey.slice(0, 8)}01T00:00:00.000Z`;
-    const [expenses, profilo] = await Promise.all([
-      readExpensesSince(inizioMese).catch(() => []),
-      readProfile({ light: true }).catch(() => ({})),
-    ]);
-    await sendMessage(chatId, formattaRiepilogoSpese(calcolaRiepilogoSpeseMese(expenses, { oggiKey, budgets: profilo.expenseBudgets || {} })).replace(/\*/g, "").slice(0, 4000));
-    return;
-  }
-
-  if (!inGroup && eRichiestaEsami(text)) {
-    const profilo = await readProfile().catch(() => ({}));
-    const esami = preparaProssimiEsami(profilo.university?.exams || [], { oggiKey: getTodayKey(), timeZone: process.env.USER_TIMEZONE || "Europe/Rome" });
-    await sendMessage(chatId, formattaEsami(esami).replace(/\*/g, "").slice(0, 4000));
-    return;
-  }
-
-  if (!inGroup && eRichiestaSera(text)) {
-    const oggiKey = getTodayKey();
-    const da2g = new Date(Date.now() - 2 * 86400000).toISOString();
-    const [tasks, dailyLog, expenses, ical, propri, profilo] = await Promise.all([
-      readTasksForList().catch(() => []),
-      readDailyLog(oggiKey).catch(() => null),
-      readExpensesSince(da2g).catch(() => []),
-      getCalendarEvents().catch(() => ({ events: [] })),
-      readAppointmentsLight().catch(() => []),
-      readProfile({ light: true }).catch(() => ({})),
-    ]);
-    await sendMessage(chatId, componiRiepilogoSera({
-      oggiKey,
-      tasks,
-      dailyLog,
-      expenses,
-      events: [...(ical.events || []), ...(propri || [])],
-      calorieGoal: profilo.calorieGoal || null,
-      timeZone: process.env.USER_TIMEZONE || "Europe/Rome",
-    }).replace(/\*/g, "").slice(0, 4000));
-    return;
-  }
-
-  if (!inGroup && eRichiestaDebiti(text)) {
-    const debts = await readDebts().catch(() => []);
-    await sendMessage(chatId, formattaRiepilogoDebiti(preparaRiepilogoDebiti(debts)).replace(/\*/g, "").slice(0, 4000));
-    return;
-  }
-
-  if (!inGroup && eRichiestaNutrizioneOggi(text)) {
-    const oggiKey = getTodayKey();
-    const [dailyLog, profilo] = await Promise.all([
-      readDailyLog(oggiKey).catch(() => null),
-      readProfile({ light: true }).catch(() => ({})),
-    ]);
-    await sendMessage(chatId, componiRiepilogoNutrizione({ dailyLog, calorieGoal: profilo.calorieGoal || null }).replace(/\*/g, "").slice(0, 4000));
-    return;
+  if (!inGroup) {
+    const diretta = await provaRispostaDiretta(text, { markdown: false, disponibilitaAmpia: true }).catch(() => null);
+    if (diretta) {
+      await sendMessage(chatId, diretta.testo.slice(0, 4000));
+      return;
+    }
   }
 
   // Una domanda ("quanto ho speso questo mese?") vuole una risposta, non
