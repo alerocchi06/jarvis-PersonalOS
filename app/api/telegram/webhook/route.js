@@ -34,12 +34,15 @@ import {
   readNoteDi,
   readExpensesSince,
   readDailyLog,
+  readDebts,
 } from "@/lib/store";
 import { PERSONALIZZA_NOTE_KIND, parsePersonalizzaDaNote, abbinaComandoRapido } from "@/lib/personalizzaUtente";
 import { eRichiestaDisponibilita, giorniRichiestiDaTesto, calcolaDisponibilita, formattaDisponibilita } from "@/lib/disponibilita";
 import { eRichiestaSpeseMese, calcolaRiepilogoSpeseMese, formattaRiepilogoSpese } from "@/lib/riepilogoSpese";
 import { eRichiestaEsami, preparaProssimiEsami, formattaEsami } from "@/lib/riepilogoEsami";
 import { eRichiestaSera, componiRiepilogoSera } from "@/lib/riepilogoSera";
+import { eRichiestaDebiti, preparaRiepilogoDebiti, formattaRiepilogoDebiti } from "@/lib/riepilogoDebiti";
+import { eRichiestaNutrizioneOggi, componiRiepilogoNutrizione } from "@/lib/riepilogoNutrizione";
 import { sendEmail } from "@/lib/mailer";
 import { getTodayKey, getDateKey } from "@/lib/date";
 import { fetchT } from "@/lib/fetchTimeout";
@@ -374,6 +377,22 @@ async function handleMessage(message) {
       calorieGoal: profilo.calorieGoal || null,
       timeZone: process.env.USER_TIMEZONE || "Europe/Rome",
     }).replace(/\*/g, "").slice(0, 4000));
+    return;
+  }
+
+  if (!inGroup && eRichiestaDebiti(text)) {
+    const debts = await readDebts().catch(() => []);
+    await sendMessage(chatId, formattaRiepilogoDebiti(preparaRiepilogoDebiti(debts)).replace(/\*/g, "").slice(0, 4000));
+    return;
+  }
+
+  if (!inGroup && eRichiestaNutrizioneOggi(text)) {
+    const oggiKey = getTodayKey();
+    const [dailyLog, profilo] = await Promise.all([
+      readDailyLog(oggiKey).catch(() => null),
+      readProfile({ light: true }).catch(() => ({})),
+    ]);
+    await sendMessage(chatId, componiRiepilogoNutrizione({ dailyLog, calorieGoal: profilo.calorieGoal || null }).replace(/\*/g, "").slice(0, 4000));
     return;
   }
 

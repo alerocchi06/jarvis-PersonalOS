@@ -10,6 +10,8 @@ const COMMANDS = [
   { command: "sera", description: "Riepilogo veloce della giornata" },
   { command: "libero", description: "Quando sono libero (senza dettagli privati)" },
   { command: "spese", description: "Spese e budget del mese" },
+  { command: "debiti", description: "Debiti e crediti in sospeso" },
+  { command: "calorie", description: "Calorie e macro mangiati oggi" },
   { command: "esami", description: "Prossimi esami e conto alla rovescia" },
   { command: "settimana", description: "Riepilogo della settimana" },
   { command: "umore", description: "Segna come è andata la giornata" },
