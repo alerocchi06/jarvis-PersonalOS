@@ -240,7 +240,7 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
       <section id="screen-home" className={`screen${active ? " active" : ""}`}>
         <TitoloGrande>Oggi</TitoloGrande>
         <Pc3 attivo={pc3} indice={pc3 && (
-          <HomeRiquadri dati={dati} onChangeScreen={onChangeScreen} onApriGiornata={() => setAperta("giornata")} parte="agenda" sotto={(
+          <HomeRiquadri active={active} dati={dati} onChangeScreen={onChangeScreen} onApriGiornata={() => setAperta("giornata")} parte="agenda" sotto={(
           <div className="corpo-righe oggi2-altre" role="list" aria-label="Altre schede">
             {altre.map((r) => (
               <button key={r.id} type="button" role="listitem" className="corpo-riga" onClick={() => setAperta(r.id)}>
@@ -258,7 +258,7 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
           {meteo && <span className="oggi2-data-meteo" aria-label={`Meteo: ${meteo.temp} gradi, ${meteo.label}, minima ${meteo.min}, massima ${meteo.max}`}><span aria-hidden="true">{meteo.icon}</span> {meteo.temp}° {meteo.label} · {meteo.min}°/{meteo.max}°</span>}
         </p>
         {casaPixel}
-        <HomeRiquadri dati={dati} onChangeScreen={onChangeScreen} onApriGiornata={() => setAperta("giornata")} parte={pc3 ? "fumetto" : "tutto"} sotto={!pc3 && (
+        <HomeRiquadri active={active} dati={dati} onChangeScreen={onChangeScreen} onApriGiornata={() => setAperta("giornata")} parte={pc3 ? "fumetto" : "tutto"} sotto={!pc3 && (
           <div className="corpo-righe oggi2-altre" role="list" aria-label="Altre schede">
             {altre.map((r) => (
               <button key={r.id} type="button" role="listitem" className="corpo-riga" onClick={() => setAperta(r.id)}>
@@ -294,7 +294,7 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
       {/* nuova struttura (5 dic 2026): la casa apre Oggi, subito sotto il titolo */}
       {haFunzione("struttura2") && casaPixel}
       {haFunzione("miniTask") && <MiniTask />}
-      <HomeRiquadri dati={dati} onChangeScreen={onChangeScreen} />
+      <HomeRiquadri active={active} dati={dati} onChangeScreen={onChangeScreen} />
       {haFunzione("mercatiHome") && <HomeMercati active={active} onChangeScreen={onChangeScreen} />}
 
       {!haFunzione("struttura2") && casaPixel}
