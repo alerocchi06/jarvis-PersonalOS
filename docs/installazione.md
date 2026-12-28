@@ -2,6 +2,8 @@
 
 Questa guida spiega passo per passo come replicare **ogni singolo pezzo** di Jarvis su una macchina nuova: app web, database Supabase, deploy su Vercel, sveglie automatiche (check-in voli ogni 15 minuti, offerte, ricerche), **app nativa Mac 1.8.9**, **ponte Mac per i bot AI locali**, **scorciatoia Mac "chiedi su ciò che ho sullo schermo"**, **Secondo Cervello documentale (inclusi Excel `.xlsx`) + Note di Apple**, **estensione Raycast**, **WhatsApp**, **Telegram**, **Gmail/Calendari**, voce (inclusa Gemini Charon), notifiche Push, scorciatoie iPhone, **Widget Scriptable**, **IA locale di casa** e **Tavily**.
 
+Al primo accesso scegli se mostrare Università, calcio e Formula 1 e quali notizie seguire, inclusi tennis e mercati. Trovi le scelte anche in **Impostazioni → Profilo → Modifica interessi**. Si salvano per il tuo utente e si aggiornano sugli altri dispositivi alla riapertura. Nascondere Università conserva dati e avvisi. Se chiudi senza salvare, Jarvis ripropone la scelta all’apertura successiva.
+
 > **🤖 Non sai programmare? Fallo installare alla tua AI (1 copia-incolla)**
 > Apri questa cartella in **Claude Code**, **Antigravity**, **Cursor**, **OpenCode** o **Codex** e incolla questo messaggio:
 >

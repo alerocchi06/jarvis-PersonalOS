@@ -263,14 +263,15 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
   // (TitoloGrande.js) esce scorrendo, il suo nome compare al centro della barra, come la barra di navigazione di iOS.
   const titoliGrandi = haFunzione("titoli") && isMobile === true;
   const nomeSchermata = haFunzione("struttura2") && (activeScreen === "cibo" || activeScreen === "corpo") ? "Vita" : TUTTE_LE_SCHERMATE.find((s) => s.id === activeScreen)?.label || "";
-  const terzo = SCREENS.find((s) => s.id === tabScelta) || SCREENS.find((s) => s.id === TAB_DI_SERIE);
+  const visibili = SCREENS.filter(s => !s.funzione || haFunzione(s.funzione));
+  const terzo = visibili.find((s) => s.id === tabScelta) || SCREENS.find((s) => s.id === TAB_DI_SERIE);
   // nuova struttura (struttura2, 5 dic 2026): Oggi · Task · Cibo · Soldi · Corpo; il resto sta nel foglio del profilo (FoglioProfilo.js)
   const struttura2 = haFunzione("struttura2");
   // (6 dic 2026, scelta dell'utente sul brainstorming: "la terza proposta di Gemini") Oggi · Task · Uni · Soldi · Vita. Uni è Università;
   // Vita non è una schermata: è Cibo + Corpo, con la scelta Alimentazione / Salute in cima (VitaScelta.js); si apre sull'ultima usata.
   const VITA = { id: "vita", label: "Vita", Icon: IconHeart };
   const barra = struttura2
-    ? ["home", "crm", "universita", "finanze", "vita"].map((id) => (id === "vita" ? VITA : SCREENS.find((s) => s.id === id))).filter(Boolean)
+    ? ["home", "crm", "universita", "finanze", "vita"].map((id) => (id === "vita" ? VITA : visibili.find((s) => s.id === id))).filter(Boolean)
     : SCREENS.filter((s) => !s.desktopOnly).map((s) => (s.id === TAB_DI_SERIE ? terzo : s)).filter(Boolean);
   const conFoglio = struttura2 && isMobile === true;
   // (6 dic 2026, "con la stessa logica e stile ricrea completamente la versione pc") sul computer la barra in basso diventa la barra
@@ -464,7 +465,7 @@ export default function TopBar({ activeScreen, onChangeScreen, onOpenTask }) {
         </button>
       </div>
     </div>
-    {(conFoglio || pc2) && <FoglioProfilo aperto={foglioAperto} onClose={() => setFoglioAperto(false)} onChangeScreen={onChangeScreen} available={SCREENS.map((x) => x.id)} nome={userName} iniziali={initials} privacyOn={privacyOn} onTogglePrivacy={togglePrivacy} onEsci={pc2 ? esci : null} />}
+    {(conFoglio || pc2) && <FoglioProfilo aperto={foglioAperto} onClose={() => setFoglioAperto(false)} onChangeScreen={onChangeScreen} available={visibili.map((x) => x.id)} nome={userName} iniziali={initials} privacyOn={privacyOn} onTogglePrivacy={togglePrivacy} onEsci={pc2 ? esci : null} />}
     {pc2 && (
       <div className="pc2-attrezzi pc3-strumenti" role="toolbar" aria-label="Barra degli strumenti">
         <span className="pc3-titolo">

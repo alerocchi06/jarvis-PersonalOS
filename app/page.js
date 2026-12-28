@@ -1,12 +1,13 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import SceltaInteressi from "@/components/SceltaInteressi";
 import TopBar, { SCREENS, vociBarraPc } from "@/components/TopBar";
 import { azioneTasto } from "@/lib/scorciatoie";
 import JarvisHome from "@/components/ScreenHome";
 import Profilo2Home from "@/components/profilo2/ScreenHomeProfilo2";
-import { APP, haFunzione, impostaPcVecchio } from "@/lib/app";
+import { APP, haFunzione, impostaInteressiVisibili, impostaPcVecchio } from "@/lib/app";
 import { bloccaTocchi, installaGuardiaTocchi } from "@/lib/toccoFantasma";
 import { installaScrittureInFila } from "@/lib/scrittureInFila";
 
@@ -73,6 +74,12 @@ export default function Home() {
   // La Modalità Jarvis (schermo intero): si apre dal pulsante in alto, da ⌘J o da un evento.
   // (6 dic 2026) sul computer la nuova struttura è spenta (lib/app.js, impostaPcVecchio): si decide dopo il primo disegno e, se si passa da
   // una larghezza all'altra (finestra ridimensionata, tablet girato), si ridisegna tutto con l'epoca nuova
+  const [interessi, setInteressi] = useState(null);
+  const applicaInteressi = useCallback((scelte) => {
+    impostaInteressiVisibili(scelte);
+    setInteressi(scelte);
+    if (!scelte.universita) setActiveScreen(s => s === "universita" ? "home" : s);
+  }, []);
   const [epoca, setEpoca] = useState(0);
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 901px)");
@@ -241,6 +248,7 @@ export default function Home() {
   useEffect(() => installaScrittureInFila({ dopoScrittura: notifyCapture }), []);
 
   function activateScreen(screen) {
+    if (screen === "universita" && !haFunzione(screen)) return;
     // un secondo tocco ravvicinato non deve cadere sulla pagina che sta per aprirsi (un articolo di News, un campo…)
     bloccaTocchi();
     setActiveScreen(screen);
@@ -404,6 +412,8 @@ export default function Home() {
   }, []);
 
   return (
+    <>
+    {APP.id === "jarvis" && appReady && <SceltaInteressi applica={applicaInteressi} />}
     <Fragment key={epoca}>
       {/* Solo per screen reader — le vere "intestazioni" visive sono nel
           logo del TopBar, ma senza un h1 chi naviga per intestazioni non
@@ -418,14 +428,14 @@ export default function Home() {
         <ScreenHome active={activeScreen === "home"} onOpenTask={handleOpenTask} onChangeScreen={activateScreen} />
         {mountedScreens.has("corpo") && <ScreenCorpo active={activeScreen === "corpo"} />}
         {haFunzione("struttura2") && mountedScreens.has("cibo") && <ScreenCibo active={activeScreen === "cibo"} />}
-        {mountedScreens.has("altro") && <ScreenAltro active={activeScreen === "altro"} available={SCREENS.map((x) => x.id)} onChangeScreen={activateScreen} />}
+        {mountedScreens.has("altro") && <ScreenAltro active={activeScreen === "altro"} available={SCREENS.filter(x => !x.funzione || haFunzione(x.funzione)).map((x) => x.id)} onChangeScreen={activateScreen} />}
         {mountedScreens.has("crm") && <ScreenCRM active={activeScreen === "crm"} focusTaskId={focusTaskId} focusPerson={focusPerson} />}
         {haFunzione("universita") && mountedScreens.has("universita") && <ScreenUniversita active={activeScreen === "universita"} />}
         {mountedScreens.has("finanze") && <ScreenFinanze active={activeScreen === "finanze"} />}
         {mountedScreens.has("review") && <ScreenReview active={activeScreen === "review"} onOpenPerson={handleOpenPerson} />}
         {mountedScreens.has("settings") && <ScreenSettings active={activeScreen === "settings"} />}
         {haFunzione("incarichi") && mountedScreens.has("incarichi") && <ScreenIncarichi active={activeScreen === "incarichi"} />}
-        {haFunzione("news") && mountedScreens.has("news") && <ScreenNews active={activeScreen === "news"} />}
+        {haFunzione("news") && mountedScreens.has("news") && <ScreenNews key={JSON.stringify(interessi)} active={activeScreen === "news"} />}
         {haFunzione("notifiche") && mountedScreens.has("notifiche") && <ScreenNotifiche active={activeScreen === "notifiche"} onChangeScreen={activateScreen} />}
         {haFunzione("agenti") && mountedScreens.has("agenti") && <ScreenAgenti active={activeScreen === "agenti"} />}
         {haFunzione("agenti") && jarvisModeOpen && <JarvisMode initialAgent={jarvisAgente} initialMacBot={jarvisMacBot} lato={jarvisLato} onClose={() => setJarvisModeOpen(false)} />}
@@ -446,5 +456,6 @@ export default function Home() {
         </div>
       )}
     </Fragment>
+    </>
   );
 }

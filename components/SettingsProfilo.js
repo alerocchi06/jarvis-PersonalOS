@@ -6,7 +6,7 @@ import EsciOvunque from "./EsciOvunque";
 import CardDizionario from "./CardDizionario";
 import CardPersonalizza from "./CardPersonalizza";
 import { IconEye, IconPalette, IconSettings, IconUser } from "./icons";
-import { APP, haFunzione } from "@/lib/app";
+import { APP, haFunzione, mostraCalcio } from "@/lib/app";
 import { clearLogoutCache } from "@/lib/fetchCache";
 
 // La sezione «Profilo e aspetto» delle Impostazioni. Solo la parte che si vede: stato e azioni restano in components/ScreenSettings.js
@@ -200,11 +200,18 @@ export default function SettingsProfilo({ cat, chooseOrbMode, form, handleSubmit
           </div>
         </div>
 
+        {APP.id === "jarvis" && (
+          <div className="card c6">
+            <h3 className="card-title">Università e interessi</h3>
+            <p className="dim" style={{ margin: "10px 0" }}>Scegli quali sezioni e notizie vedere sui tuoi dispositivi.</p>
+            <button type="button" className="refresh-btn" style={{ minHeight: 44 }} onClick={() => window.dispatchEvent(new Event("jarvis:interessi"))}>Modifica interessi</button>
+          </div>
+        )}
         <CardPersonalizza setTheme={setTheme} />
 
         <CardDizionario />
 
-        <div className="card c6" id="card-settings-home-cards">
+        {(mostraCalcio() || haFunzione("f1")) && <div className="card c6" id="card-settings-home-cards">
           <div className="card-head">
             <h3 className="card-title">
               <IconEye className="settings-title-icon" aria-hidden="true" />
@@ -213,12 +220,12 @@ export default function SettingsProfilo({ cat, chooseOrbMode, form, handleSubmit
             </h3>
           </div>
           <div className="settings-toggle-list">
-            <label className="settings-toggle">
+            {mostraCalcio() && <label className="settings-toggle">
               <div>
                 <span className="settings-toggle-label">Sport</span>
               </div>
               <input type="checkbox" checked={!hiddenCards.includes("sport")} onChange={() => toggleCardHidden("sport")} />
-            </label>
+            </label>}
             {haFunzione("f1") && (
               <label className="settings-toggle">
                 <div>
@@ -228,7 +235,7 @@ export default function SettingsProfilo({ cat, chooseOrbMode, form, handleSubmit
               </label>
             )}
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );

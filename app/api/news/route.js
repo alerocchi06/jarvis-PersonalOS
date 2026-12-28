@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { SEZIONI, leggiRss, filtra, unisci } from "@/lib/news";
+import { APP } from "@/lib/app";
+import { readNoteDi } from "@/lib/store";
+import { PERSONALIZZA_NOTE_KIND, parsePersonalizzaDaNote } from "@/lib/personalizzaUtente";
+import { sezioniPerInteressi, SEZIONI, leggiRss, filtra, unisci } from "@/lib/news";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +16,12 @@ async function scarica({ url, fonte, filtro, max = 12 }) {
 
 export async function GET(request) {
   const compatto = new URL(request.url).searchParams.get("compatto") === "1";
-  const listaSezioni = compatto ? SEZIONI.filter((s) => s.id === "generali") : SEZIONI;
+  let interessi;
+  if (!compatto && APP.id === "jarvis") {
+    const note = await readNoteDi(PERSONALIZZA_NOTE_KIND);
+    interessi = parsePersonalizzaDaNote(note).interessi;
+  }
+  const listaSezioni = compatto ? SEZIONI.filter((s) => s.id === "generali") : sezioniPerInteressi(interessi);
   const sezioni = await Promise.all(listaSezioni.map(async (s) => {
     const esiti = await Promise.allSettled(s.feed.map((f) => scarica(f)));
     // un elenco per argomento (Inter, F1, Mercati...): ognuno è una rubrica; per le altre sezioni uno solo

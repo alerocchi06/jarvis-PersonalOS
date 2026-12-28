@@ -27,7 +27,7 @@ import { cachedFetch } from "@/lib/fetchCache";
 // La casa si scarica a parte (disegno e movimento pesano): intanto un segnaposto della stessa misura, senza salti di pagina.
 const CasaPixel = dynamic(() => import("./CasaPixel"), { ssr: false, loading: () => <div className="casa casa-attesa" aria-hidden="true" /> });
 import { readHiddenCards } from "@/lib/hiddenCards";
-import { APP, haFunzione, pcJarvis } from "@/lib/app";
+import { APP, haFunzione, mostraCalcio, pcJarvis } from "@/lib/app";
 import { BOT_MAC_PREDEFINITI, stanzaPerBot } from "@/lib/mausbotPonte";
 import { ROOMS } from "@/lib/casaPixel";
 import { useTelefono } from "@/lib/useTelefono";
@@ -89,18 +89,19 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
 
   // La casa vive dei tuoi dati (dic 2026, lib/casaVita.js): sport e persone si leggono dalla cache condivisa (la scheda Sport
   // legge già /api/sport), una volta all'apertura della Home e poi ogni 30 minuti; il resto viene da useHomeDati.
+  const calcio = mostraCalcio();
   const [extraCasa, setExtraCasa] = useState({ sport: null, persone: [] });
   const [macInfo, setMacInfo] = useState(null);
   useEffect(() => {
     if (!active) return undefined;
-    const leggi = () => Promise.all([cachedFetch("/api/sport", { ttlMs: 10 * 60000 }).catch(() => null), cachedFetch("/api/people", { ttlMs: 30 * 60000 }).catch(() => [])])
+    const leggi = () => Promise.all([calcio ? cachedFetch("/api/sport", { ttlMs: 10 * 60000 }).catch(() => null) : null, cachedFetch("/api/people", { ttlMs: 30 * 60000 }).catch(() => [])])
       .then(([sport, people]) => setExtraCasa({ sport, persone: (Array.isArray(people) ? people : people?.people || []).map((p) => p?.name).filter(Boolean) }));
     // Piccolo ritardo (120 ms): lascia passare prima i dati critici della Home ed evita
     // chiamate inutili quando si apre l'app direttamente su un'altra schermata (?screen=...).
     const t = setTimeout(leggi, 120);
     const id = setInterval(leggi, 30 * 60000);
     return () => { clearTimeout(t); clearInterval(id); };
-  }, [active]);
+  }, [active, calcio]);
   useEffect(() => {
     if (!active || APP.id !== "jarvis") return undefined;
     let alive = true;
@@ -226,7 +227,7 @@ export default function ScreenHome({ active, onOpenTask, onChangeScreen }) {
   }, [active, f1Voluta]);
   // a campionato fermo il riquadro sparisce e torna da solo un mese prima che ricominci (lib/f1Stagione.js)
   const conF1 = f1Voluta && !campionatoFermo(f1, getTodayKey(), PAUSA_F1);
-  const conSport = !hiddenCards.includes("sport") && !campionatoFermo(extraCasa.sport, getTodayKey(), PAUSA_CALCIO);
+  const conSport = calcio && !hiddenCards.includes("sport") && !campionatoFermo(extraCasa.sport, getTodayKey(), PAUSA_CALCIO);
   if (s2) {
     // Abitudini, Sport, F1 (6 dic 2026, rifatte su richiesta dell'utente): righe come quelle di Corpo, con l'iconcina colorata e a destra
     // il dato che conta (abitudini fatte oggi, la prossima partita, il prossimo Gran Premio). Un tocco apre la scheda intera in un foglio.

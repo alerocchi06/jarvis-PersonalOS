@@ -89,7 +89,8 @@ export async function POST(request) {
       riepilogo = esito.riepilogo;
       if (esito.tema) tema = esito.tema;
     } else if (body.config && typeof body.config === "object") {
-      prossimo = validaPersonalizza(body.config);
+      // Il pannello dello stile può essere rimasto aperto durante la scelta degli interessi.
+      prossimo = validaPersonalizza({ ...body.config, interessi: corrente.interessi });
     } else {
       prossimo = unisciPersonalizza(corrente, body);
     }
