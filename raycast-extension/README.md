@@ -7,7 +7,7 @@ Invio. Stessa barra di cattura dell'app — Jarvis smista da solo dove va
 
 ## Perché esiste un'eccezione al JavaScript-only del resto del repo
 
-Il resto di Jarvis è JavaScript per regola di casa (vedi CLAUDE.md).
+Il resto di Jarvis è JavaScript per regola di casa (vedi `AGENTS.md`).
 Raycast impone TypeScript e la sua toolchain (`ray build`/`ray develop`):
 questa cartella è volutamente fuori dall'app Next.js — un progetto a sé,
 mai importato da `app/`, `components/` o `lib/`.

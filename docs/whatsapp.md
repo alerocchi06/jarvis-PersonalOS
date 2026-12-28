@@ -7,10 +7,19 @@ La strada **Twilio** resta pronta più sotto come alternativa di riserva.
 
 ## Cosa sa fare Jarvis su WhatsApp
 
-- **Catture naturali (testo o vocale):** «ho speso 12 euro di pizza», «devo chiamare Marco», «domani alle 15 dentista» → finiscono nel posto giusto da sole.
+- **Catture naturali (testo o vocale):** «ho speso 12 euro di pizza», «devo chiamare Marco», «domani alle 15 dentista», «ricordami tra 2 ore di…» → finiscono nel posto giusto da sole.
 - **Domande:** «che lezioni ho domani?», «quanto ho speso questo mese?» → risponde con i tuoi dati.
-- **Comandi rapidi:**
+- **Comandi rapidi istantanei (0 token AI, risposta diretta dai dati):**
   - `oggi` → riepilogo della giornata (impegni e task)
+  - `/sera` → riepilogo veloce della sera
+  - `/libero` → fasce libere senza esporre titoli di impegni privati
+  - `/spese` → spese e budget del mese
+  - `/debiti` → debiti e crediti in sospeso
+  - `/calorie` → calorie e macro mangiati oggi
+  - `/abitudini` → abitudini e acqua di oggi
+  - `/prestiti` → chi ha le mie cose e cosa restituire
+  - `/esami` → prossimi esami e conto alla rovescia
+  - `/incarichi` (o `tieni d'occhio <cosa>`) → incarichi attivi di monitoraggio
   - `/podcast` → mini-podcast vocale del mattino inviato come vera nota vocale audio WhatsApp (include anche eventuali voli di oggi/domani ed esami vicini)
   - `/voli` (o `voli`, `check-in`) → prossimi voli con terminal, PNR, stato/orario apertura check-in e link diretto
   - `spesa` / `spesa latte, uova` → legge o aggiunge alla lista della spesa
@@ -18,6 +27,9 @@ La strada **Twilio** resta pronta più sotto come alternativa di riserva.
   - `/agenti` → mostra la lista live dei bot AI attivi sul Mac e come chiamarli (es. `Archimede: …`, `Clover: …`)
   - `/doc` (o `doc`, `/file`, `/documenti`) → mostra i documenti indicizzati nel Secondo Cervello sul Mac (`~/Jarvis-Documenti`)
   - `aiuto` → elenco comandi
+- **Risposta vocale automatica & foto (ideale per cuffie e Ray-Ban Meta):**
+  - Se mandi un **vocale** (o chiedi di risponderti a voce), Jarvis risponde anche con una **nota vocale audio** (usando la catena TTS configurata, inclusa la voce Gemini Charon con scudo privacy).
+  - Se mandi una **foto** di un **piatto**, di una **lavagna/appunti**, o di una **scena**, Jarvis la analizza e può risponderti anche a voce.
 - **Screenshot di chat e messaggi inoltrati → Calendario:** se mandi uno screenshot di una conversazione (es. un appuntamento preso su WhatsApp) o inoltri un messaggio con data/ora, Jarvis estrae l'appuntamento e lo salva direttamente in calendario.
 - **Notifiche di Jarvis su WhatsApp:** tutte le notifiche di Jarvis (promemoria, avvisi automatici, risposte dei bot Mac, regole AI) vengono recapitate anche su WhatsApp.
   > **Trucco per la finestra gratuita di 24 ore di Meta:** Meta lascia mandare messaggi gratuiti illimitati per 24 ore dopo ogni tuo messaggio. Con un Comando Rapido (iOS Shortcuts) che invia automaticamente `oggi` ogni mattina alle 9, la finestra resta sempre aperta e ricevi sia il piano della giornata sia tutte le notifiche gratis.
@@ -70,7 +82,7 @@ Su **vercel.com** → progetto **jarvis** → **Settings → Environment Variabl
 | `WHATSAPP_VERIFY_TOKEN` | la parola di verifica del passo 4 |
 | `WHATSAPP_MIO_NUMERO` | il **tuo** numero WhatsApp col prefisso, solo cifre: es. `393331234567` |
 
-Poi ripubblica Jarvis (`npm run pubblica -- jarvis`).
+Poi ripubblica Jarvis su Vercel (redeploy dell'ambiente Production).
 
 ## 6. Collega il webhook su Meta
 

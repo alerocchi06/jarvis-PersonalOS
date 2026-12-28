@@ -13,7 +13,7 @@
 ![MCP](https://img.shields.io/badge/Safe%20MCP-%3Fsicuro%3D1-f2a93b)
 ![License](https://img.shields.io/badge/license-Apache%202.0-blue)
 
-[**Installa su Mac**](desktop-mac/README.md) · [**Quick Start**](#-quick-start) · [**Installation Guide (IT)**](docs/installazione.md) · [**Architecture**](#%EF%B8%8F-architecture--privacy-firewall) · [**WhatsApp Guide**](docs/whatsapp.md) · [**Mac Bots & Second Brain**](mac-companion/README.md) · [**Changelog**](CHANGELOG.md)
+[**Installa su Mac**](desktop-mac/README.md) · [**Quick Start**](#-quick-start) · [**Installation Guide (IT)**](docs/installazione.md) · [**External Apps**](#-every-external-app--companion) · [**WhatsApp Guide**](docs/whatsapp.md) · [**Mac Bots & Second Brain**](mac-companion/README.md) · [**Raycast**](raycast-extension/README.md) · [**Changelog**](CHANGELOG.md)
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Falerocchi06%2Fjarvis-PersonalOS)
 
@@ -23,7 +23,7 @@
 
 [Scarica l’installatore per Mac](https://github.com/alerocchi06/jarvis-PersonalOS/releases/download/mac-v1.2.0/Installa-Mac.zip) · [Guida e compilazione dai sorgenti](desktop-mac/README.md)
 
-Dopo aver configurato il tuo sito HTTPS, apri lo ZIP ed esegui `Installa.command` (oppure compila dai sorgenti alla **1.7.4** con `bash desktop-mac/Installa.command`). Scegli il nome dell’app e il tuo indirizzo: avrai richiamo vocale sul Mac, voce locale Kokoro, dialogo continuo, lettura schermo **Freefall** (ScreenCaptureKit + Apple Vision OCR + comandi con conferma), archivio memoria locale **Obsidian** (`~/Jarvis-Memoria`) e configurazione unica dei permessi al primo avvio. Richiede Apple Silicon e macOS 14 o successivo. La firma è locale (con opzione di firma persistente) e macOS potrebbe chiedere conferma alla prima apertura.
+Dopo aver configurato il tuo sito HTTPS, apri lo ZIP ed esegui `Installa.command` (oppure compila dai sorgenti alla **1.8.9** con `bash desktop-mac/Installa.command`). Scegli il nome dell’app e il tuo indirizzo: avrai **VoceMotore v2** con cancellazione eco hardware Apple, voce locale Kokoro, **Mini-HUD vetro** (`⌘⇧U`), allarme batteria Mac (`< 20%`), dialogo continuo, lettura schermo **Freefall** (ScreenCaptureKit + Apple Vision OCR + comandi con conferma), archivio memoria locale **Obsidian** (`~/Jarvis-Memoria`) e configurazione unica dei permessi al primo avvio. Richiede Apple Silicon e macOS 14 o successivo. La firma è locale (con opzione di firma persistente) e macOS potrebbe chiedere conferma alla prima apertura.
 
 
 ---
@@ -92,6 +92,27 @@ flowchart LR
 
 ---
 
+## 🧩 Every External App & Companion
+
+Everything in public Jarvis can be recreated from scratch with step-by-step guides — every module outside the core web app is **100% optional** and opt-in:
+
+| Component | What it adds | Where & how to set it up |
+|---|---|---|
+| **Core Web App + Supabase + Vercel** | Full Personal OS (13 screens), 9 AI agents, adaptive Home, Pixel House, Personalize Jarvis, Focus Timer, Pendulum Lab | [docs/installazione.md — Steps 1–5](docs/installazione.md#1-requisiti) |
+| **Free Frequent Schedulers (`pg_cron`)** | Flight check-in alerts every 15m, offer watcher, background deep research | [docs/installazione.md — Step 6](docs/installazione.md#6-sveglie-frequenti-gratis-su-supabase-pg_cron-voli-offerte-ricerche) |
+| **Native Mac App (`1.8.9`)** | Wake word, VoceMotore v2 + Kokoro local voice, Mini-HUD (`⌘⇧U`), battery alert, Freefall screen OCR, Obsidian vault (`~/Jarvis-Memoria`) | [desktop-mac/README.md](desktop-mac/README.md) · [Step 12](docs/installazione.md#12-app-nativa-mac-189-desktop-mac) |
+| **Headless Mac AI Bots + Safe MCP** | Zero-idle-battery OpenCode CLI bots connected via locked-down `?sicuro=1` MCP | [mac-companion/README.md](mac-companion/README.md) · [Step 7](docs/installazione.md#7-ponte-mac-per-i-bot-ai-locali-jarvis-mausbotmjs--mcp-sicuro) |
+| **Mac Screen Shortcut** | Global shortcut (`⌘⇧J`) to capture any screen region & ask Jarvis (Anthropic-only) | [docs/installazione.md — Step 7.7](docs/installazione.md#77-scorciatoia-globale-sul-mac-chiedi-a-jarvis-su-ciò-che-hai-sullo-schermo-jarvis-schermomjs) |
+| **Second Brain (`~/Jarvis-Documenti`)** | Local PDF, Word/RTF/ODT, PowerPoint, **Excel (`.xlsx`)**, Markdown & opt-in Apple Notes with privacy firewall | [mac-companion/README.md](mac-companion/README.md) · [Step 8](docs/installazione.md#8-secondo-cervello-sul-mac-jarvis-documenti--note-di-apple) |
+| **Raycast Extension** | Instant macOS capture bar using `API_SECRET` | [raycast-extension/README.md](raycast-extension/README.md) · [Step 13](docs/installazione.md#13-estensione-raycast-raycast-extension) |
+| **WhatsApp Cloud API (Meta / Twilio)** | Captures, 0-token commands, `/podcast` voice note, auto voice replies, Ray-Ban Meta photos (meals/whiteboards/scenes), all notifications | [docs/whatsapp.md](docs/whatsapp.md) · [Step 9](docs/installazione.md#9-whatsapp-cloud-api-meta--mini-podcast-vocale-podcast) |
+| **Telegram Bot** | Full command menu (`/api/telegram/setup`), 0-token instant commands, auto voice replies | [docs/installazione.md — Step 14](docs/installazione.md#14-bot-telegram-con-menu-comandi-e-risposte-vocali) |
+| **Gmail, Google & Apple Calendars** | Ticket/flight detection, two-way calendar sync, iCal merge, CalDAV writing | [docs/installazione.md — Step 10](docs/installazione.md#10-gmail-calendari-google-apple-icalcaldav-e-voli-automatici) |
+| **Voice TTS, Push, iOS Shortcuts, Widget** | Cartesia / Deepgram / Azure / **Gemini Charon** TTS, Web Push (VAPID), `/api/siri` (`SIRI_TOKEN`), Scriptable iPhone Widget (`/api/widget/script`) | [docs/installazione.md — Step 11](docs/installazione.md#11-voce-neurale-notifiche-push-ios-shortcuts-e-altri-moduli-opzionali) |
+| **Local-First Home AI & Tavily** | Optional Ollama / MLX / LM Studio (`LOCAL_LLM_URL`, `LOCAL_LLM_PRIVATE=1`) + Tavily web-search fallback (`TAVILY_API_KEY`) | [docs/installazione.md — Step 15](docs/installazione.md#15-ia-locale-di-casa-tavily-e-widget-iphone) |
+
+---
+
 ## ✨ What's in the Box
 
 - **Local-First Home AI Engine (Optional Ollama / MLX / LM Studio):**
@@ -100,16 +121,21 @@ flowchart LR
 - **Contextual Home Initiative (Mark X — Zero Noise, Zero LLM on Load):**
   - Discreet in-Home **Spunti** card driven purely by already-loaded local data (upcoming events, overdue tasks, nearby exams, diet meals, rain forecast, FSRS flashcards, hydration, evening habits).
   - 3 frequency levels (**Poco / Normale / Spento**), one-tap **Silenzio** (2 hours or until tomorrow at 08:00), automatic quiet pauses at night (22–7) and during active classes/events, and full Privacy Mode respect.
-- **Native Mac App 1.7.4 — Voice, Screen & Local Obsidian Memory (Mark VII · VIII · IX):**
-  - **Voice & Continuous Dialogue (Mark VII):** local wake word, on-device Kokoro voice (`desktop-mac/voce_locale.py`), instant barge-in interruption, and 6-turn short-term conversation context.
+- **Native Mac App 1.8.9 — Voice, Mini-HUD, Screen & Local Obsidian Memory (Mark VII · VIII · IX):**
+  - **Voice & Continuous Dialogue (Mark VII):** local wake word, **VoceMotore v2** (Apple hardware echo cancellation), on-device Kokoro voice (`desktop-mac/voce_locale.py`), **Mini-HUD vetro** (`⌘⇧U`), Mac battery warning (`< 20%`), instant barge-in interruption, and 6-turn short-term conversation context.
   - **Freefall Screen Assistant (Mark VIII):** select any window via `ScreenCaptureKit`, extract text on-device with Apple Vision OCR, optionally ask Anthropic only after explicit confirmation (`/api/schermo`), and run Accessibility UI actions with mandatory 30s-expiring confirmation.
   - **Local Obsidian Memory (Mark IX):** structured local vault (`~/Jarvis-Memoria`: Preferences, Memories, Tasks, Events), `id_jarvis` deduplication, privacy-shielded automatic memory with contradiction checks, source-cited answers on confirmed excerpts (`/api/memoria-locale`), and one-tap save note from reply.
 - **Universal Capture (Text, Voice, Photo, WhatsApp, Telegram, iOS Shortcuts):** Type or speak naturally (*"spent 40€ on gas"*, *"weight 82.4"*, *"dentist Thursday at 3pm"*) — automatically routed into 9 structured destinations (tasks, people, money, nutrition, health, goals, memory, debts, calendar) with 8-second Undo.
-- **WhatsApp Cloud API + Morning Voice Podcast (`/podcast`):**
-  - Full two-way assistant on WhatsApp (captures, questions, voice notes, `oggi`, `spesa`, `peso`, `/agenti`, `/doc`).
+- **Instant 0-Token Commands (Web, WhatsApp & Telegram):** `/libero`, `/spese`, `/esami`, `/sera`, `/debiti`, `/calorie`, `/abitudini`, `/prestiti` — answered directly from your data in milliseconds with zero LLM calls (privacy-safe: `/libero` never exposes private event titles).
+- **WhatsApp Cloud API + Telegram + Ray-Ban Meta Voice/Photo Flow:**
+  - Full two-way assistant on WhatsApp & Telegram (captures, questions, voice notes, **auto voice replies**, **0-token commands**, `/agenti`, `/doc`, `/incarichi`).
+  - Send **photos of meals, whiteboards/notes, or scenes** (ideal with Ray-Ban Meta glasses) → get concise spoken replies back!
   - **All Jarvis notifications delivered to WhatsApp** (free inside Meta's 24h window).
   - **`/podcast`** synthesizes a crisp spoken daily briefing (events, tasks, upcoming exams) and sends it as a **real WhatsApp voice note**!
   - **Forward any chat message or send a chat screenshot** → Jarvis extracts the appointment and saves it straight to your calendar.
+- **Personalize Jarvis & Smart Timed Reminders:**
+  - Safe style/tone presets, personality controls, and custom quick commands in Settings without startup flash.
+  - Natural-language timed reminders linked to calendar events (moving or deleting an event cascades updates/removals automatically).
 - **Jarvis Mode (`⌘J`) & Live Pixel-Art House:**
   - 9 specialized internal agents (Money, Health, Mail, Planner, Study, People, Interests, Sport, General) + Executor with two-tap confirmation.
   - Real-time neural Italian/English voice with automatic TTS failover (Cartesia / Deepgram Aura-2 / Azure Speech), smoother sentence chunking, and live WebRTC voice mode.
@@ -117,7 +143,7 @@ flowchart LR
 - **Headless Mac AI Bots + Screen Assistant + PDF Second Brain (Optional):**
   - Zero-GUI LaunchAgent (`mac-companion/jarvis-mausbot.mjs`) wakes up on demand (**0% idle battery**).
   - **Ask Jarvis about your screen (`mac-companion/jarvis-schermo.mjs`)**: bind a global macOS shortcut (`⌘+Shift+J`) to capture any screen region and ask Jarvis about a slide, exercise, or error — zero Electron app running in the background, strictly on Anthropic for privacy.
-  - **Full-text passage search** inside local PDFs (Apple PDFKit <100ms), Word/RTF/ODT, PowerPoint (`.pptx`), Markdown/text, and opt-in **Apple Notes** folders (`mac-companion/jarvis-docs.mjs`).
+  - **Full-text passage search** inside local PDFs (Apple PDFKit <100ms), Word/RTF/ODT, PowerPoint (`.pptx`), **Excel (`.xlsx` with cell coordinates & sheet ordering)**, Markdown/text, and opt-in **Apple Notes** folders (`mac-companion/jarvis-docs.mjs`).
   - Bots can summarize slides and save **FSRS spaced-repetition flashcards** straight into Jarvis (`aggiungi_ripasso`).
 - **Smart Flight Tracking & Check-In Alerts:**
   - Automatically detects flights from **Gmail confirmations (outbound & return)**, **captures/WhatsApp/screenshots**, **Trips**, and **external Apple/Google iCal calendars** (recognizing 25+ airlines & flight prefixes like `W4`, `FR`, `AZ`, `U2`).
@@ -132,7 +158,7 @@ flowchart LR
   - **Money:** net worth snapshots, expenses with self-learning categories, budgets, debts, market watchlist, optional PSD2 open-banking sync.
   - **Health & Body:** habits, water, weight, sleep, workouts (Lyfta sync), anatomical muscle map, medicines.
   - **Tasks & Unified Calendar:** merges iCal/Apple/Google calendars, editable appointments synced to Google Calendar, overlap warnings, travel time via OpenStreetMap, pre-computed free slots.
-  - **Study:** adaptive study plan, FSRS flashcards, exam countdown, automatic **crunch-week alerts** (2+ exams within 7 days, zero LLM calls), pluggable university timetable adapter.
+  - **Study:** adaptive study plan, FSRS flashcards, exam countdown, **Focus Timer (15/25/50m)**, interactive **Pendulum Physics Lab** with two-point chart calibration & report export, automatic **crunch-week alerts** (2+ exams within 7 days, zero LLM calls), pluggable university timetable adapter.
   - **Security:** single-password login with rate limiting, sliding sessions invalidated on password change, strict CSP with nonces, Supabase RLS with no public policies, constant-time secret verification on every webhook/cron/MCP route.
 
 ---
@@ -168,11 +194,11 @@ cp .env.example .env.local   # fill in the "Required" block
 ## 🧪 Testing Without Touching Real Data
 
 ```bash
-npm test               # 910 pure unit tests (~3s, zero server or DB required)
+npm test               # 1,215 pure unit tests (~8s, zero server or DB required)
 npm run prova:dati     # seeds an isolated fake user "prova" (refuses any other user)
 npm run dev:prova      # dev server on :3005 with USER_ID=prova
 npm run e2e:prova      # live e2e checks (API routes + 390px mobile browser)
-npm run qualita        # 12 screens × phone/desktop × dark/light: overflow, tap targets <40px, contrast <4.5:1
+npm run qualita        # 13 screens × phone/desktop × dark/light: overflow, tap targets <40px, contrast <4.5:1
 ```
 
 ---
@@ -192,6 +218,6 @@ Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Not affiliat
 <details>
 <summary><b>🇮🇹 In breve (italiano)</b></summary>
 
-Jarvis è un **Personal OS self-hosted** (Next.js 16 + Supabase) dove scrivi, parli o mandi screenshot (da web, iPhone, WhatsApp o Telegram) e tutto finisce nel posto giusto: task, calendario, soldi, cibo, salute, studio, persone, viaggi e memoria. Include **9 agenti AI interni**, una **Casa Pixel viva**, **bot AI locali sul Mac** (0% batteria a riposo) con **Secondo Cervello documentale** (ricerca dentro PDF, Office e Note Apple + flashcard FSRS automatiche), **riconoscimento voli e avvisi check-in intelligenti** (da Gmail, catture e calendario Apple/Google iCal, con paracadute cloud se il Mac è spento), **briefing vocale `/podcast` su WhatsApp**, **motore di automazioni AI in italiano**, **app nativa Mac 1.7.4 (voce, schermo Freefall, memoria Obsidian)**, **motore AI locale opzionale (Ollama/MLX) con circuit breaker**, **spunti contestuali discreti in Home con modalità Silenzio** e **1.044 test automatici** con rigida separazione privacy. Vedi la [guida completa all'installazione](docs/installazione.md).
+Jarvis è un **Personal OS self-hosted** (Next.js 16 + Supabase) dove scrivi, parli o mandi screenshot/foto (da web, iPhone, WhatsApp, Telegram o Ray-Ban Meta) e tutto finisce nel posto giusto: task, calendario, soldi, cibo, salute, studio, persone, viaggi e memoria. Include **9 agenti AI interni**, una **Casa Pixel viva**, **comandi istantanei a 0 token** (`/libero`, `/spese`, `/esami`, `/sera`, `/debiti`, `/calorie`, `/abitudini`, `/prestiti`), **Personalizza Jarvis**, **promemoria a orario collegati al calendario**, **bot AI locali sul Mac** (0% batteria a riposo) con **Secondo Cervello documentale** (PDF, Office, **Excel `.xlsx`** e Note Apple + flashcard FSRS), **riconoscimento voli e avvisi check-in intelligenti**, **briefing vocale `/podcast` e risposte vocali automatiche su WhatsApp/Telegram**, **motore di automazioni AI in italiano**, **app nativa Mac 1.8.9 (VoceMotore v2, Mini-HUD `⌘⇧U`, Freefall, memoria Obsidian)**, **estensione Raycast**, **widget iPhone Scriptable**, **IA locale opzionale (Ollama/MLX)** + ripiego **Tavily**, **Timer Focus e Laboratorio Pendolo** in Università e **1.215 test automatici** con rigida separazione privacy. Vedi la [guida completa all'installazione](docs/installazione.md).
 
 </details>

@@ -43,3 +43,9 @@ Il diario collega le note aggiornate per data. Le schede collegate usano i nomi 
 Su Mac, nella Home e in modalità Jarvis, il testo dell’utente può lasciare fino a due ricordi per turno dopo la risposta. Il motore usa il confronto semantico italiano di NaturalLanguage e controlli grammaticali locali. Non invia altro testo a servizi di estrazione, non usa le risposte del modello come fonte e non richiede un servizio sempre attivo. La conversazione normale continua a usare i servizi di Jarvis. Il primo utilizzo può richiedere più tempo per caricare il modello italiano.
 
 Sono escluse dall’analisi automatica le richieste in modalità Privacy, le frasi riconosciute come sensibili, le citazioni, gli esempi e le ipotesi riconoscibili. Per escludere un messaggio puoi scrivere «non memorizzare». Per escludere tutti i salvataggi automatici disattiva Memoria automatica dal menu del Mac. Le regole possono sbagliare e non coprono tutte le espressioni. Il classificatore valuta ciascun messaggio separatamente. Per correggere o eliminare un fatto apri Memoria dalla Home. Per garantire il salvataggio di un fatto importante usa la funzione esplicita «Ricordati che…».
+
+## 1.8.9 · VoceMotore v2, Mini-HUD vetro e batteria Mac
+- **VoceMotore v2 + scudo audio (`AudioSicuro.m`):** cancellazione eco hardware Apple (`VoiceProcessingIO`), gestione più fluida di pause microfono e richieste multiple, voce locale Kokoro (`voce_locale.py`) più rapida su Apple Silicon.
+- **Mini-HUD vetro (`⌘⇧U` / menu «Mini-HUD vetro»):** finestra flottante compatta in alto al centro che si espande solo quando mostra risposte o menu.
+- **Allarme batteria Mac (`IOKit.ps`):** comunica al sito la percentuale di batteria e segnala lo stato di carica / batteria bassa (`< 20%`).
+- **Verifica locale dopo compilazione:** usa `bash desktop-mac/verifica.sh` dalla radice del progetto.

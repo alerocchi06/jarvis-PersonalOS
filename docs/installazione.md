@@ -1,6 +1,6 @@
 # Guida completa all'installazione di Jarvis (da zero)
 
-Questa guida spiega passo per passo come replicare **ogni singolo pezzo** di Jarvis su una macchina nuova: app web, database Supabase, deploy su Vercel, sveglie automatiche (check-in voli ogni 15 minuti, offerte, ricerche), **ponte Mac per i bot AI locali**, **scorciatoia Mac "chiedi su ciò che ho sullo schermo"**, **Secondo Cervello documentale + Note di Apple**, **WhatsApp**, **Gmail/Calendari**, voce, notifiche Push e scorciatoie iPhone.
+Questa guida spiega passo per passo come replicare **ogni singolo pezzo** di Jarvis su una macchina nuova: app web, database Supabase, deploy su Vercel, sveglie automatiche (check-in voli ogni 15 minuti, offerte, ricerche), **app nativa Mac 1.8.9**, **ponte Mac per i bot AI locali**, **scorciatoia Mac "chiedi su ciò che ho sullo schermo"**, **Secondo Cervello documentale (inclusi Excel `.xlsx`) + Note di Apple**, **estensione Raycast**, **WhatsApp**, **Telegram**, **Gmail/Calendari**, voce (inclusa Gemini Charon), notifiche Push, scorciatoie iPhone, **Widget Scriptable**, **IA locale di casa** e **Tavily**.
 
 > **🤖 Non sai programmare? Fallo installare alla tua AI (1 copia-incolla)**
 > Apri questa cartella in **Claude Code**, **Antigravity**, **Cursor**, **OpenCode** o **Codex** e incolla questo messaggio:
@@ -26,6 +26,33 @@ Questa guida spiega passo per passo come replicare **ogni singolo pezzo** di Jar
 9. [WhatsApp Cloud API (Meta) + Mini-Podcast vocale (`/podcast`)](#9-whatsapp-cloud-api-meta--mini-podcast-vocale-podcast)
 10. [Gmail, Calendari (Google, Apple iCal/CalDAV) e Voli automatici](#10-gmail-calendari-google-apple-icalcaldav-e-voli-automatici)
 11. [Voce neurale, Notifiche Push, iOS Shortcuts e altri moduli opzionali](#11-voce-neurale-notifiche-push-ios-shortcuts-e-altri-moduli-opzionali)
+12. [App nativa Mac 1.8.9 (`desktop-mac/`)](#12-app-nativa-mac-189-desktop-mac)
+13. [Estensione Raycast (`raycast-extension/`)](#13-estensione-raycast-raycast-extension)
+14. [Bot Telegram con menu comandi e risposte vocali](#14-bot-telegram-con-menu-comandi-e-risposte-vocali)
+15. [IA locale di casa, Tavily e Widget iPhone](#15-ia-locale-di-casa-tavily-e-widget-iphone)
+
+### Mappa rapida: ogni app esterna che puoi ricreare
+
+| Modulo | Cartella / Servizio | Variabili principali |
+|---|---|---|
+| **App web + DB + cron giornalieri** | radice + `supabase/` + `vercel.json` | blocco *Required* |
+| **Sveglie frequenti (1–15 min)** | Supabase `pg_cron` (`supabase/cron_*.sql`) | `RICERCHE_CRON_SECRET` |
+| **App nativa Mac `1.8.9`** | `desktop-mac/` (Apple Silicon, macOS 14+) | URL HTTPS del tuo Jarvis |
+| **Bot AI locali sul Mac + MCP sicuro** | `mac-companion/jarvis-mausbot.mjs` + OpenCode CLI | `MAC_SECRET`, `MCP_TOKEN`, `NVIDIA_API_KEY` |
+| **Comandi Mac / Statistiche Messaggi** | `mac-companion/jarvis-mac.mjs` | `MAC_SECRET` (`MUSIC_APP`) |
+| **Scorciatoia schermo Mac** | `mac-companion/jarvis-schermo.mjs` | `SIRI_TOKEN` |
+| **Secondo Cervello + Excel + Note Apple** | `mac-companion/jarvis-docs.mjs` + `~/Jarvis-Documenti` | `docsDirs`, `appleNotesFolders` in `~/.jarvis-mac.json` |
+| **Estensione Raycast** | `raycast-extension/` | `API_SECRET` |
+| **WhatsApp Cloud API (Meta / Twilio)** | `/api/whatsapp/webhook` ([docs/whatsapp.md](whatsapp.md)) | `WHATSAPP_*` (o `TWILIO_*`) |
+| **Bot Telegram** | `/api/telegram/webhook` + `/api/telegram/setup` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_USER_ID`, `TELEGRAM_WEBHOOK_SECRET` |
+| **Google (Gmail + Calendar)** | `/api/auth/google/callback` + iCal | `GOOGLE_CLIENT_*`, `GOOGLE_REDIRECT_URI`, `CALENDAR_ICAL_URLS` |
+| **Apple Calendar (CalDAV)** | iCloud app password | `APPLE_ID_EMAIL`, `APPLE_CALDAV_APP_PASSWORD`, `APPLE_CALENDAR_NAME` |
+| **Voce TTS / WebRTC** | Cartesia / Deepgram / Azure / Gemini Charon / OpenAI | `CARTESIA_*`, `DEEPGRAM_*`, `AZURE_SPEECH_*`, `GEMINI_API_KEY`, `OPENAI_API_KEY` |
+| **Notifiche Push PWA** | VAPID | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` |
+| **Scorciatoie iPhone (`/api/siri`)** | iOS Shortcuts | `SIRI_TOKEN` |
+| **Widget iPhone (Scriptable)** | `/api/widget` + `/api/widget/script` | `WIDGET_TOKEN` |
+| **IA locale di casa** | Ollama / MLX / LM Studio (o Tailscale) | `LOCAL_LLM_URL`, `LOCAL_LLM_MODEL`, `LOCAL_LLM_PRIVATE` |
+| **Ricerca web di riserva** | Tavily | `TAVILY_API_KEY` |
 
 ---
 
@@ -55,7 +82,7 @@ cp .env.example .env.local
 Genera le chiavi casuali di sicurezza (una stringa diversa per ciascuna variabile):
 
 ```bash
-openssl rand -hex 32   # ripetilo per AUTH_SECRET, CRON_SECRET, RICERCHE_CRON_SECRET, API_SECRET, MAC_SECRET, MCP_TOKEN
+openssl rand -hex 32   # ripetilo per AUTH_SECRET, CRON_SECRET, RICERCHE_CRON_SECRET, API_SECRET, SIRI_TOKEN, MAC_SECRET, MCP_TOKEN, WIDGET_TOKEN
 ```
 
 Compila il blocco **Required** dentro `.env.local`:
@@ -67,7 +94,8 @@ DASHBOARD_PASSWORD=una-password-robusta
 AUTH_SECRET=stringa-casuale-1
 CRON_SECRET=stringa-casuale-2
 RICERCHE_CRON_SECRET=stringa-casuale-3      # per le sveglie Supabase pg_cron
-API_SECRET=stringa-casuale-4                # per iOS Shortcuts (/api/siri)
+API_SECRET=stringa-casuale-4                # per Raycast / cattura rapida (/api/capture, /api/health/import)
+SIRI_TOKEN=stringa-casuale-5                # per iOS Shortcuts e scorciatoia schermo Mac (/api/siri)
 ANTHROPIC_API_KEY=sk-ant-...
 
 # Profilo app (vedi lib/app.js)
@@ -93,8 +121,8 @@ GEMINI_API_KEY=AIza...          # opzionale: Google Gemini 2.5 Flash gratis
 2. Vai in **Project Settings → API** e copia `Project URL` (`NEXT_PUBLIC_SUPABASE_URL`) e la chiave `service_role` (`SUPABASE_SERVICE_ROLE_KEY`) dentro `.env.local`.
 3. Apri **SQL Editor** su Supabase ed esegui:
    - **`supabase/schema_jarvis.sql`** (idempotente: crea tutte le tabelle con **Row Level Security attiva e zero policy pubbliche**, così nessuno può leggere il DB senza chiave server).
-   - Le migrazioni numerate più recenti in **`supabase/migration_*.sql`** che aggiungono le tabelle/colonne introdotte dopo lo schema base (in particolare `migration_058_mac_commands.sql` per il ponte Mac, `migration_060_fase_b.sql` per le automazioni, `migration_063_notifiche.sql` per la pagina Notifiche, `migration_070_altre_caselle.sql` per caselle email secondarie).
-   > Puoi stampare una singola migrazione da terminale con `npm run migrazione -- 070`.
+   - Le migrazioni numerate più recenti in **`supabase/migration_*.sql`** che aggiungono le tabelle/colonne introdotte dopo lo schema base (in ordine, verifica almeno: `058_mac_commands`, `060_fase_b`, `061_ricerca_indice`, `062_indici_per_tempo`, `063_notifiche`, `064_mail_urgenti`, `065_messaggi_contatti`, `070_altre_caselle`, **`071_sessioni_studio`**).
+   > Puoi stampare una singola migrazione da terminale con `npm run migrazione -- 071`.
 
 ---
 
@@ -311,9 +339,9 @@ Il modulo `mac-companion/jarvis-docs.mjs` (già incluso nel ponte `jarvis-mausbo
    ```bash
    mkdir -p ~/Jarvis-Documenti/Università ~/Jarvis-Documenti/Contratti ~/Jarvis-Documenti/Appunti
    ```
-2. Metti lì i tuoi PDF, Word/RTF/ODT, PowerPoint (`.pptx`) o file Markdown/testo.
+2. Metti lì i tuoi PDF, Word/RTF/ODT, PowerPoint (`.pptx`), **Excel (`.xlsx`)** o file Markdown/testo.
    - **PDF:** letti nativamente con Apple PDFKit (<100 ms, nessuna dipendenza esterna).
-   - **Office:** `.docx`/`.rtf`/`.odt` via `textutil` di macOS; `.pptx` via Python stdlib.
+   - **Office:** `.docx`/`.rtf`/`.odt` via `textutil` di macOS; `.pptx` e **`.xlsx`** (con coordinate celle, ordine fogli, date reali e avvisi di taglio) via Python stdlib.
    - **Note di Apple (opzionale):** crea nell'app Note le cartelle elencate in `appleNotesFolders` (di default `"Jarvis"` e `"Università"`). Alla prima lettura macOS chiederà il permesso *Automazione → Note*. Il ponte legge in sola lettura solo quelle cartelle e non apre mai l'app Note se è chiusa.
 3. **Scudo privacy automatico (`lib/macDocsSicuri.js` + `lib/scudoTesto.js`):**
    - Blocca automaticamente file con nomi sensibili (carta d'identità, passaporto, patente, codice fiscale, banca, estratti conto, buste paga, 730, ISEE, referti medici, password).
@@ -338,6 +366,8 @@ WHATSAPP_MIO_NUMERO=39333...       # solo cifre con prefisso internazionale
 - **Webhook Meta:** `https://IL-TUO-JARVIS.vercel.app/api/whatsapp/webhook` (iscriviti al campo `messages`).
 - **Trucco gratuito (finestra 24 ore di Meta):** crea un'automazione su **Comandi Rapidi (iPhone)** che ogni mattina alle 9 invia il messaggio `oggi` al numero di Jarvis. Così ricevi il piano della giornata e tieni aperta gratis per 24 ore la finestra per tutte le notifiche (compresi gli avvisi check-in voli e le risposte dei bot Mac).
 - **Mini-Podcast vocale (`/podcast`):** manda `/podcast` su WhatsApp per ricevere una vera nota vocale audio con impegni, task, meteo e prossimi esami (usa una delle chiavi TTS allo Step 11).
+- **Comandi rapidi a 0 token:** `/libero`, `/spese`, `/esami`, `/sera`, `/debiti`, `/calorie`, `/abitudini`, `/prestiti`, `/incarichi` (oltre a `oggi`, `spesa`, `peso`, `/agenti`, `/doc`, `/voli`, `/podcast` — elenco completo in [docs/whatsapp.md](whatsapp.md)).
+- **Risposte vocali e Ray-Ban Meta:** rispondendo a un vocale (o su richiesta) Jarvis manda una nota vocale audio; mandando la foto di un piatto, una lavagna/appunti o una scena la analizza e può rispondere anche a voce.
 
 ---
 
@@ -369,10 +399,7 @@ APPLE_CALENDAR_NAME=Jarvis
 
 ### Voce neurale (Modalità Jarvis + `/podcast` WhatsApp)
 Imposta almeno una chiave TTS (Jarvis usa una catena automatica di fallback):
-- `CARTESIA_API_KEY` *(consigliata, latenza bassissima)*
-- `DEEPGRAM_API_KEY` *(voci neurali italiane, credito iniziale gratuito)*
-- `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` (es. `westeurope`)
-- `OPENAI_API_KEY` *(per la Modalità Voce Live WebRTC)*
+- **Cartesia / Deepgram / Azure / Gemini Charon / OpenAI** (`CARTESIA_API_KEY`, `DEEPGRAM_API_KEY`, `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION`, `GEMINI_API_KEY` per la voce **Gemini Charon** con scudo privacy, `OPENAI_API_KEY` per la Modalità Voce Live WebRTC).
 
 ### Notifiche Push del browser / PWA su iPhone
 Genera una coppia di chiavi VAPID una volta sola:
@@ -389,8 +416,76 @@ Usa **Comandi Rapidi (iOS Shortcuts)** per inviare una `POST` a:
 - Per screenshot dal menu Condividi: invia l'immagine come **File** (oppure modulo multipart con campo `immagine`, più opzionalmente `modo=domanda` e `testo=...` per fare una domanda sullo screenshot!).
 
 ### Altri moduli opzionali (tutti attivabili solo mettendo le variabili in `.env.example`)
-- **Telegram:** `TELEGRAM_BOT_TOKEN`, `TELEGRAM_USER_ID`, `TELEGRAM_WEBHOOK_SECRET`
 - **Mercati finanziari:** `TWELVE_DATA_API_KEY` (chiave gratuita)
 - **Allenamenti:** `LYFTA_API_KEY`
 - **Open Banking PSD2:** `ENABLE_BANKING_APP_ID`, `ENABLE_BANKING_PRIVATE_KEY_B64`
-- **Posta IMAP alternativa (es. Libero):** `LIBERO_IMAP_*` / `LIBERO_EMAIL_*`
+- **Posta IMAP alternativa:** `LIBERO_IMAP_*` / `LIBERO_EMAIL_*`
+
+---
+
+## 12. App nativa Mac 1.8.9 (`desktop-mac/`)
+
+App nativa Swift per **Mac Apple Silicon** (macOS 14 o successivo) con **VoceMotore v2** (cancellazione eco hardware Apple), voce locale Kokoro (`voce_locale.py`), **Mini-HUD vetro** (`⌘⇧U`), allarme batteria Mac (`< 20%`), lettura schermo **Freefall** (ScreenCaptureKit + Apple Vision OCR + azioni con conferma) e memoria locale stile **Obsidian** (`~/Jarvis-Memoria`).
+
+1. Configura prima il tuo Jarvis online su HTTPS (Step 5).
+2. Apri la guida dettagliata **[desktop-mac/README.md](../desktop-mac/README.md)** e lancia dalla radice del progetto:
+   ```bash
+   bash desktop-mac/Installa.command
+   ```
+   *(Richiede gli strumenti da riga di comando di Xcode: `xcode-select --install`.)*
+3. Scegli il nome dell'app e inserisci l'indirizzo HTTPS del tuo Jarvis.
+4. Per controllare che la compilazione e i moduli audio/schermo siano a posto: `bash desktop-mac/verifica.sh`.
+
+---
+
+## 13. Estensione Raycast (`raycast-extension/`)
+
+Cattura veloce dal Mac premendo `⌘ Spazio` (usa la toolchain TypeScript di Raycast in una cartella separata). Guida completa in **[raycast-extension/README.md](../raycast-extension/README.md)**:
+
+1. Aggiungi `API_SECRET` su Vercel (Production) e ripubblica.
+2. Da terminale:
+   ```bash
+   cd raycast-extension
+   npm install
+   npm run dev
+   ```
+3. Inserisci l'indirizzo HTTPS del tuo Jarvis e lo stesso valore di `API_SECRET`.
+
+---
+
+## 14. Bot Telegram con menu comandi e risposte vocali
+
+Alternativa o affiancamento gratuito a WhatsApp, con gli stessi **comandi istantanei a 0 token** (`/oggi`, `/sera`, `/libero`, `/spese`, `/debiti`, `/calorie`, `/abitudini`, `/prestiti`, `/esami`, ecc.) e **risposta vocale automatica** ai messaggi vocali o su richiesta:
+
+1. Apri **@BotFather** su Telegram → `/newbot` → copia il token (`TELEGRAM_BOT_TOKEN`).
+2. Recupera il tuo ID numerico Telegram (es. con **@userinfobot**) → `TELEGRAM_USER_ID`. *(Così il bot risponde solo a te.)*
+3. Genera un segreto casuale (`openssl rand -hex 32`) → `TELEGRAM_WEBHOOK_SECRET`.
+4. Imposta le tre variabili su Vercel (Production) e ripubblica.
+5. Collega il webhook una sola volta:
+   ```bash
+   curl -X POST "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook" \
+     -d "url=https://IL-TUO-JARVIS.vercel.app/api/telegram/webhook" \
+     -d "secret_token=<TELEGRAM_WEBHOOK_SECRET>"
+   ```
+6. Per registrare il menu `/` con tutti i comandi, apri `https://IL-TUO-JARVIS.vercel.app/api/telegram/setup` dal browser mentre sei loggato in Jarvis.
+
+---
+
+## 15. IA locale di casa, Tavily e Widget iPhone
+
+### IA locale di casa (Ollama / MLX / LM Studio)
+Opzionale, per far girare richieste gratuite sul tuo Mac o Mini PC con circuit breaker automatico da 60 secondi (se è spento passa subito al cloud senza attese):
+```env
+LOCAL_LLM_URL=http://127.0.0.1:11434   # oppure l'IP Tailscale del Mini PC
+LOCAL_LLM_MODEL=gemma4:12b             # facoltativo
+LOCAL_LLM_API_KEY=                     # facoltativo, se il server richiede Bearer token
+LOCAL_LLM_PRIVATE=1                    # facoltativo: vieta il ripiego cloud sulle richieste private
+```
+
+### Ricerca web di riserva (Tavily)
+Imposta `TAVILY_API_KEY` (chiave gratuita su [tavily.com](https://tavily.com)) come paracadute automatico quando la ricerca web gratuita di Groq non trova risultati.
+
+### Widget iPhone (Scriptable)
+1. Genera un segreto casuale (`openssl rand -hex 32`) e impostalo in **`WIDGET_TOKEN`** su Vercel (sola lettura).
+2. Apri nel browser `https://IL-TUO-JARVIS.vercel.app/api/widget/script?t=IL_TUO_WIDGET_TOKEN` per ottenere lo script pronto da incollare nell'app gratuita **Scriptable** su iPhone.
+3. L'endpoint dati in sola lettura risponde su `https://IL-TUO-JARVIS.vercel.app/api/widget?t=IL_TUO_WIDGET_TOKEN`.
