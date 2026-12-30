@@ -8,7 +8,7 @@ import { DESTINATION_LABELS } from "@/lib/captureTesti";
 // components/CaptureBar.js e arrivano qui come props (spostato il 4 dic 2026, step "spezzare la barra": il file era di 1.400 righe).
 export default function CaptureProposte(p) {
   const { ticketPrompt, ticketFileRef, handleTicketFileChange, ticketStatus, handleTicketYes, handleTicketNo, movePrompt, moveStatus, handleMoveConfirm, handleMoveDismiss, bookingPrompt, bookingStatus, callState, setCallState, handleCallStart, callError, handleBookingConfirm, handleBookingDismiss, flightPrompt, handleFlightDismiss, tripPrompt, handleTripDismiss, multiCapturePrompt, multiCaptureStatus, handleMultiCaptureConfirm, handleMultiCaptureDismiss, emailDraft, setEmailDraft, handleSendEmail, sendingEmail, answer, setAnswer, answerAgent, answerCopied, setAnswerCopied } = p;
-  const [inoltroStato, setInoltroStato] = useState("idle"); // idle | sending | done | err
+  const [inoltroStato, setInoltroStato] = useState("idle"); // idle | sending | whatsapp | telegram | err
   return (
     <>
         {ticketPrompt && (
@@ -229,14 +229,15 @@ export default function CaptureProposte(p) {
                       headers: { "Content-Type": "application/json" },
                       body: JSON.stringify({ testo: answer, titolo: answerAgent || "Risposta Jarvis" }),
                     });
-                    setInoltroStato(r.ok ? "done" : "err");
+                    const canale = r.ok ? (await r.json()).canali?.[0] : null;
+                    setInoltroStato(canale === "whatsapp" || canale === "telegram" ? canale : "err");
                   } catch {
                     setInoltroStato("err");
                   }
                   setTimeout(() => setInoltroStato("idle"), 2000);
                 }}
               >
-                {inoltroStato === "sending" ? "Invio…" : inoltroStato === "done" ? "Inviata ✓" : inoltroStato === "err" ? "Non inviata" : "Invia in chat"}
+                {inoltroStato === "sending" ? "Invio…" : inoltroStato === "whatsapp" ? "Inviata su WhatsApp ✓" : inoltroStato === "telegram" ? "Inviata su Telegram ✓" : inoltroStato === "err" ? "Invio non confermato" : "Invia in chat"}
               </button>
               <button
                 type="button"

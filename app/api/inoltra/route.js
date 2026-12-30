@@ -17,11 +17,13 @@ export async function POST(request) {
   const puoTg = Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_USER_ID);
   const puoWa = puoInviareWhatsAppNotifica(process.env);
   const inviati = [];
+  let tentato = false;
 
   if ((canale === "whatsapp" || canale === "auto") && puoWa) {
     try {
-      await inviaNotificaWhatsApp({ title: titolo, body: testo.slice(0, 90), testo });
-      inviati.push("whatsapp");
+      tentato = true;
+      const esito = await inviaNotificaWhatsApp({ title: titolo, body: testo.slice(0, 90), testo });
+      if (esito?.ok === true) inviati.push("whatsapp");
     } catch (error) {
       console.error("inoltra whatsapp fallito:", error);
     }
@@ -29,14 +31,16 @@ export async function POST(request) {
 
   if ((canale === "telegram" || (canale === "auto" && inviati.length === 0)) && puoTg) {
     try {
-      await sendMessage(process.env.TELEGRAM_USER_ID, `${titolo}\n\n${testo}`.slice(0, 4000));
-      inviati.push("telegram");
+      tentato = true;
+      const id = await sendMessage(process.env.TELEGRAM_USER_ID, `${titolo}\n\n${testo}`.slice(0, 4000));
+      if (id != null) inviati.push("telegram");
     } catch (error) {
       console.error("inoltra telegram fallito:", error);
     }
   }
 
   if (inviati.length === 0) {
+    if (tentato) return NextResponse.json({ error: "Invio non confermato dal servizio" }, { status: 502 });
     return NextResponse.json({ error: "nessun canale configurato" }, { status: 503 });
   }
   return NextResponse.json({ ok: true, canali: inviati });

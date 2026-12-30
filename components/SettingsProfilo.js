@@ -202,7 +202,9 @@ export default function SettingsProfilo({ cat, chooseOrbMode, form, handleSubmit
 
         {APP.id === "jarvis" && (
           <div className="card c6">
-            <h3 className="card-title">Università e interessi</h3>
+            <div className="card-head">
+              <h3 className="card-title" tabIndex={0} role="button" aria-expanded="false">Università e interessi</h3>
+            </div>
             <p className="dim" style={{ margin: "10px 0" }}>Scegli quali sezioni e notizie vedere sui tuoi dispositivi.</p>
             <button type="button" className="refresh-btn" style={{ minHeight: 44 }} onClick={() => window.dispatchEvent(new Event("jarvis:interessi"))}>Modifica interessi</button>
           </div>
